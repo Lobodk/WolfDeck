@@ -2,14 +2,22 @@ using System;
 using System.Drawing;
 using Microsoft.Win32;
 using System.Windows.Forms;
+using WolfDeck.Updates;
 
 namespace WolfDeck;
 
 internal sealed class DesktopTray : IDisposable
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string Entry = "WolfDeck";
-    private static string Launch => $"\"{Environment.ProcessPath}\" --tray";
+    private static string Entry => InstallLayout.User().IsInstalledProcess ? "WolfDeckInstalled" : "WolfDeck";
+    private static string Launch
+    {
+        get
+        {
+            var layout = InstallLayout.User();
+            return layout.IsInstalledProcess ? $"\"{layout.Maintenance}\" --launch --tray" : $"\"{Environment.ProcessPath}\" --tray";
+        }
+    }
     private readonly Icon icon;
     private readonly NotifyIcon tray;
     private readonly ContextMenuStrip menu;

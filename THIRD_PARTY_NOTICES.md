@@ -7,6 +7,7 @@ La licencia MIT de WolfDeck se aplica al código propio. El nombre y el logotipo
 | Componente incluido | Licencia y avisos |
 |---|---|
 | QRCoder 1.7.0 (Windows) | MIT. Raffael Herrmann y Shane Krueger. Texto en `licenses/` del ZIP. |
+| BouncyCastle.Cryptography 2.7.0 (Windows) | Licencia Bouncy Castle. Verificación Ed25519 de instalador y actualizaciones. Texto en `licenses/` del ZIP. |
 | Microsoft .NET, Windows Desktop y ASP.NET Core 10.0.11 x64 (Windows) | MIT y avisos de componentes de terceros. Textos de los paquetes oficiales en `licenses/` del ZIP. |
 | Java-WebSocket 1.6.1 y SLF4J API 2.0.16 (Android) | MIT. Textos en `assets/licenses/` del APK. |
 | ZXing Core 3.5.4, Kotlin y AndroidX/Jetpack Compose (Android) | Apache-2.0. Texto de licencia en `assets/licenses/` del APK y avisos empaquetados por AndroidX. |
@@ -22,6 +23,7 @@ WolfDeck's MIT license covers its original code. The official name and logo iden
 | Included component | License and notices |
 |---|---|
 | QRCoder 1.7.0 (Windows) | MIT. Raffael Herrmann and Shane Krueger. Text in the ZIP under `licenses/`. |
+| BouncyCastle.Cryptography 2.7.0 (Windows) | Bouncy Castle license. Ed25519 verification for setup and updates. Text in the ZIP under `licenses/`. |
 | Microsoft .NET, Windows Desktop, and ASP.NET Core 10.0.11 x64 (Windows) | MIT and third-party component notices. Official package texts in the ZIP under `licenses/`. |
 | Java-WebSocket 1.6.1 and SLF4J API 2.0.16 (Android) | MIT. Texts in the APK under `assets/licenses/`. |
 | ZXing Core 3.5.4, Kotlin, and AndroidX/Jetpack Compose (Android) | Apache-2.0. License text in the APK under `assets/licenses/`, plus notices packaged by AndroidX. |

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Globalization;
 using System.Media;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -24,6 +25,9 @@ internal static class Program
         if (args is ["--native-actions"]) return CheckActions(application);
         if (args is ["--mixer-check"]) return CheckMixer(application);
         if (args is ["--watch-shortcut"]) return WatchShortcut(application);
+        if (args is ["--watch-keyboard"]) return WatchShortcut(application, true);
+        if (args is ["--keyboard-recorder", var keyboardPath]) return CheckKeyboardRecorder(application, keyboardPath);
+        if (args is ["--update-settings", var settingsPath]) return CheckUpdateSettings(application, settingsPath);
         if (args is ["--action-tools", var toolsPath]) return CheckTools(application, Path.GetFullPath(toolsPath));
         if (args is ["--animated-preview", var gif]) return CheckGif(application, gif);
         if (args is ["--native-video", var video]) return CheckVideo(application, video);
@@ -115,6 +119,132 @@ internal static class Program
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
 
+    private static int CheckUpdateSettings(Application application, string directory)
+    {
+        Directory.CreateDirectory(directory);
+        var pane = new UpdatePane(directory, key => key, _ => { }, () => { });
+        var window = new Window { Title = "WolfDeck Update QA", Content = pane, Width = 400, Height = 350 };
+        int result = 1;
+        window.Loaded += (_, _) =>
+        {
+            try
+            {
+                var automatic = pane.Children.OfType<CheckBox>().Single();
+                automatic.IsChecked = true;
+                automatic.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                pane.Children.OfType<ComboBox>().Single().SelectedIndex = 0;
+                using var restored = new UpdatePane(directory, key => key, _ => { }, () => { });
+                if (restored.Children.OfType<CheckBox>().Single().IsChecked != true ||
+                    restored.Children.OfType<ComboBox>().Single().SelectedIndex != 0)
+                    throw new InvalidOperationException("The update channel or startup preference did not persist.");
+                Console.WriteLine("PASS WPF update channel and optional startup-check preference persistence");
+                result = 0;
+            }
+            catch (Exception error) { Console.Error.WriteLine(error.Message); }
+            finally { pane.Dispose(); window.Close(); }
+        };
+        application.Run(window);
+        return result;
+    }
+
+    private static int CheckKeyboardRecorder(Application application, string directory)
+    {
+        var window = new MainWindow(directory) { Topmost = true, Title = "WolfDeck Keyboard QA" };
+        var panel = new StackPanel { Margin = new Thickness(18) };
+        var target = new TextBox();
+        string saved = "";
+        window.Content = panel;
+        window.AddRecorder(panel, "", value => saved = value);
+        panel.Children.Add(target);
+        var record = (Button)((WrapPanel)panel.Children[1]).Children[0];
+        var capture = (TextBox)panel.Children[2];
+        var native = new WindowsActions.NativeKeys();
+        int result = 1;
+        window.Loaded += async (_, _) =>
+        {
+            try
+            {
+                var handle = new WindowInteropHelper(window).Handle;
+                var until = DateTime.UtcNow.AddSeconds(35);
+                while (GetForegroundWindow() != handle && DateTime.UtcNow < until)
+                {
+                    window.Activate();
+                    await Task.Delay(225);
+                }
+                var layout = KeyboardNative.GetKeyboardLayout(0);
+                Console.WriteLine($"Active keyboard layout: {((long)layout & 0xFFFF):X4}");
+                uint letter = KeyboardNative.MapVirtualKeyEx(0x27, 3, layout);
+                var control = new KeyboardKey(0xA3, 0x1D, true);
+                var enye = new KeyboardKey((ushort)letter, 0x27);
+                var keypad = new KeyboardKey(0x6F, 0x35, true);
+                async Task Record(KeyTransition[] given)
+                {
+                    saved = "";
+                    record.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await Task.Delay(60);
+                    if (GetForegroundWindow() != handle || !capture.IsKeyboardFocused)
+                        throw new InvalidOperationException($"The isolated recorder did not own foreground focus " +
+                            $"(window: {GetForegroundWindow() == handle}, control: {capture.IsKeyboardFocused}).");
+                    var held = new List<KeyboardKey>();
+                    try
+                    {
+                        foreach (var step in given)
+                        {
+                            if (!native.Send(step.Key, step.Up)) throw new InvalidOperationException("Could not send test key.");
+                            if (step.Up) held.Remove(step.Key);
+                            else held.Add(step.Key);
+                        }
+                    }
+                    finally
+                    {
+                        foreach (var key in held.AsEnumerable().Reverse()) native.Send(key, true);
+                    }
+                    await Task.Delay(120);
+                    if (!KeyChord.TryParse(saved, out var actual) ||
+                        !given.Select(x => (x.Key.Scan, x.Key.Extended, x.Up)).SequenceEqual(
+                            actual.Select(x => (x.Key.Scan, x.Key.Extended, x.Up))))
+                        throw new InvalidOperationException("Unexpected recording: " +
+                            string.Join(", ", actual.Select(x => $"{x.Key.VirtualKey:X2}/{x.Key.Scan:X2}/{x.Key.Extended}/{x.Up}")));
+                }
+                await Record([new(control), new(enye), new(enye, true), new(control, true)]);
+                var savedEnye = saved;
+                if (((long)layout & 0x3FF) == 0x0A && KeyChord.Display(enye, key => key) != "Ñ")
+                    throw new InvalidOperationException($"Spanish OEM key was displayed as '{KeyChord.Display(enye, key => key)}' (VK {letter:X2}).");
+                var alt = new KeyboardKey(0xA4, 0x38);
+                await Record([new(alt), new(keypad), new(keypad, true), new(alt, true)]);
+
+                target.Focus();
+                await Task.Delay(80);
+                if (!target.IsKeyboardFocused || GetForegroundWindow() != handle)
+                    throw new InvalidOperationException("The replay test did not own foreground focus.");
+                var seen = new List<KeyTransition>();
+                void Observe(ref MSG message, ref bool handled)
+                {
+                    if (message.hwnd == handle && message.message is 0x100 or 0x101 or 0x104 or 0x105)
+                        seen.Add(new(KeyboardKey.FromMessage(message.wParam.ToInt32(), message.lParam),
+                            message.message is 0x101 or 0x105));
+                }
+                ComponentDispatcher.ThreadFilterMessage += Observe;
+                try
+                {
+                    if (!await new WindowsActions().Run([new("key", savedEnye)], _ => { }, CancellationToken.None))
+                        throw new InvalidOperationException("The recorded shortcut could not be replayed.");
+                    await Task.Delay(120);
+                    if (!seen.SequenceEqual([new(control), new(enye), new(enye, true), new(control, true)]) ||
+                        native.IsDown(control) || native.IsDown(enye))
+                        throw new InvalidOperationException("The target did not receive the recorded sequence and releases.");
+                }
+                finally { ComponentDispatcher.ThreadFilterMessage -= Observe; }
+                Console.WriteLine("PASS WPF recorder and native replay: OEM key, right Ctrl, NumPad divide, exact press/release order.");
+                result = 0;
+            }
+            catch (Exception error) { Console.Error.WriteLine(error.Message); }
+            finally { window.Close(); }
+        };
+        application.Run(window);
+        return result;
+    }
+
     private static int CheckMixer(Application application)
     {
         // A silent, looped PCM stream creates a session belonging only to this QA process.
@@ -159,27 +289,32 @@ internal static class Program
         return result;
     }
 
-    private static int WatchShortcut(Application application)
+    private static int WatchShortcut(Application application, bool physical = false)
     {
         var target = new TextBox { Margin = new Thickness(18), Text = "QA shortcut target" };
         var window = new Window
         {
-            Title = "WolfDeck shortcut QA", Content = target, Width = 340, Height = 115, Topmost = true,
+            Title = physical ? "WolfDeck Android Keyboard QA" : "WolfDeck shortcut QA",
+            Content = target, Width = 340, Height = 115, Topmost = true,
             WindowStartupLocation = WindowStartupLocation.CenterScreen
         };
         int result = 1;
         target.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key != Key.S || Keyboard.Modifiers != (ModifierKeys.Control | ModifierKeys.Shift)) return;
+            uint letter = KeyboardNative.MapVirtualKeyEx(0x27, 3, KeyboardNative.GetKeyboardLayout(0));
+            if (physical ? KeyInterop.VirtualKeyFromKey(e.Key) != letter || !Keyboard.IsKeyDown(Key.RightCtrl)
+                : e.Key != Key.S || Keyboard.Modifiers != (ModifierKeys.Control | ModifierKeys.Shift)) return;
             e.Handled = true;
             target.Text = "Shortcut received";
         };
         target.PreviewKeyUp += async (_, e) =>
         {
-            if (e.Key is not (Key.S or Key.LeftCtrl or Key.LeftShift) || target.Text != "Shortcut received") return;
+            if (target.Text != "Shortcut received") return;
             await Task.Delay(150);
             if (result == 0 || !window.IsLoaded) return;
-            if (new[] { 0x11, 0x10, 0x53 }.Any(key => (GetAsyncKeyState(key) & 0x8000) != 0)) return;
+            int letter = (int)KeyboardNative.MapVirtualKeyEx(0x27, 3, KeyboardNative.GetKeyboardLayout(0));
+            if ((physical ? new[] { 0xA3, letter } : [0x11, 0x10, 0x53])
+                .Any(key => (GetAsyncKeyState(key) & 0x8000) != 0)) return;
             result = 0;
             Console.WriteLine("PASS Android shortcut received by the QA window and all keys are up");
             window.Close();
@@ -188,6 +323,12 @@ internal static class Program
         {
             window.Activate();
             Keyboard.Focus(target);
+            if (physical)
+            {
+                var until = DateTime.UtcNow.AddSeconds(35);
+                while (GetForegroundWindow() != new WindowInteropHelper(window).Handle && DateTime.UtcNow < until)
+                    await Task.Delay(150);
+            }
             await Task.Delay(250);
             if (!target.IsKeyboardFocused || GetForegroundWindow() != new WindowInteropHelper(window).Handle)
             {
@@ -196,7 +337,7 @@ internal static class Program
                 return;
             }
             Console.WriteLine("READY shortcut QA");
-            await Task.Delay(TimeSpan.FromSeconds(25));
+            await Task.Delay(TimeSpan.FromSeconds(physical ? 70 : 25));
             if (window.IsLoaded) window.Close();
         };
         application.Run(window);

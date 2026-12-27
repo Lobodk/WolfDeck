@@ -20,8 +20,8 @@ android {
         applicationId = "com.wolfdeck.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 900
-        versionName = "0.9.0-beta"
+        versionCode = 901
+        versionName = "0.9.1-beta"
     }
 
     compileOptions {

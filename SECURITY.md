@@ -1,5 +1,13 @@
 # Seguridad y comunicaciones
 
+## Instalador y actualizaciones / Setup and updates
+
+**Español.** WolfDeck verifica la autorización firmada del contenido del instalador, y comprueba los manifiestos de GitHub Releases con la clave pública Ed25519 integrada. El manifiesto firma la identidad del repositorio, versión, canal, plataforma, tamaño y SHA-256 de cada paquete. Windows rechaza manifiestos alterados, caducados y retrocesos de versión, secuencia o generación de clave. La instalación mantiene sus datos bajo `%LOCALAPPDATA%\WolfDeckInstalled`. La versión portable conserva su ubicación anterior. La firma Ed25519 no es Authenticode. El primer ejecutable se obtiene del repositorio oficial y sigue sujeto a las protecciones de Windows.
+
+**English.** WolfDeck verifies the signed authorization for setup's payload and checks GitHub Releases manifests with the embedded Ed25519 public key. The signed manifest binds the repository, version, channel, platform, package size, and SHA-256. Windows rejects changed or expired manifests and version, sequence, or key-generation rollbacks. Installed data lives under `%LOCALAPPDATA%\WolfDeckInstalled`. The portable edition keeps its original location. Ed25519 update signing does not confer Authenticode. Obtain the initial executable from the official repository and keep Windows protections enabled.
+
+**Custodia / Custody.** La raíz privada pertenece al mantenedor, se almacena cifrada fuera del repositorio y se respalda por separado. El cliente admite claves de publicación delegadas por la raíz. Perder la raíz y su respaldo exige instalar manualmente una nueva raíz de confianza. / The maintainer keeps the encrypted root private key outside the repository and backs it up separately. The client supports root-signed release-key delegations. Losing the root and its backup requires manual installation of a new trust root.
+
 ## Informes privados / Private reporting
 
 **Español.** Reporta vulnerabilidades y asuntos de privacidad en el [canal privado de GitHub](https://github.com/Lobodk/WolfDeck/security/advisories/new). Incluye versión, impacto y pasos con datos sintéticos. Omite claves, credenciales, invitaciones QR y direcciones de tu red.

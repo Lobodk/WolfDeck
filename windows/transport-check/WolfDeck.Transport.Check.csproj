@@ -10,6 +10,7 @@
     <Compile Include="../BoardAssets.cs" Link="BoardAssets.cs" />
     <Compile Include="../BoardRuntime.cs" Link="BoardRuntime.cs" />
     <Compile Include="../WindowsActions.cs" Link="WindowsActions.cs" />
+    <Compile Include="../KeyboardChord.cs" Link="KeyboardChord.cs" />
     <Compile Include="../WindowsLan.cs" Link="WindowsLan.cs" />
     <Compile Include="../integrations/*.cs" Link="integrations/%(Filename)%(Extension)" />
     <ProjectReference Include="../identity/WolfDeck.Identity.csproj" />

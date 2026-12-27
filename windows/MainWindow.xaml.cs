@@ -11,11 +11,13 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using WolfDeck.Identity;
 using WolfDeck.Transport;
+using WolfDeck.Updates;
 using System.Threading.Tasks;
 using System.Threading;
 
@@ -27,6 +29,8 @@ public partial class MainWindow : Window
     private readonly ActionIcons actionIcons;
     private readonly IntegrationHub integrations;
     private readonly DesktopTray tray;
+    private readonly UpdatePane updater;
+    private readonly string dataDirectory;
     private readonly Dictionary<DeckButton, TextBlock> indicators = new();
     private AudioMixer.Session[] mixerChoices = [];
     private (string Name, string Category)[] starChoices = [];
@@ -52,13 +56,21 @@ public partial class MainWindow : Window
     private const string DragFormat = "WolfDeck/EditorSlot";
     private const string ActionDragFormat = "WolfDeck/EditorAction";
 
-    public MainWindow() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WolfDeck"))
+    internal static string UserDataDirectory()
+    {
+        var layout = InstallLayout.User();
+        return layout.IsInstalledProcess ? layout.DataRoot :
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WolfDeck");
+    }
+
+    public MainWindow() : this(UserDataDirectory())
     {
     }
 
     internal MainWindow(string dataDirectory)
     {
         InitializeComponent();
+        this.dataDirectory = dataDirectory;
         Title = "WolfDeck";
         Language = System.Windows.Markup.XmlLanguage.GetLanguage(CultureInfo.CurrentUICulture.IetfLanguageTag);
         var directory = Path.Combine(dataDirectory, "Board");
@@ -78,14 +90,16 @@ public partial class MainWindow : Window
         AddDeviceButton.Content = "＋ " + Resource("EditorAddDevice");
         tray = new(Resource("EditorShowWolfDeck"), Resource("EditorExitWolfDeck"),
             () => Dispatcher.Invoke(ShowFromTray), () => Dispatcher.Invoke(Close));
+        updater = new(dataDirectory, Resource, value => Notice.Text = value, Close);
         StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) Hide(); };
-        Closed += (_, _) => { refresh.Stop(); editorClosed.Cancel(); lan.Dispose(); integrations.Dispose(); tray.Dispose(); };
+        Closed += (_, _) => { updater.Dispose(); refresh.Stop(); editorClosed.Cancel(); lan.Dispose(); integrations.Dispose(); tray.Dispose(); };
         Loaded += async (_, _) =>
         {
             RefreshStatus();
             if (Environment.GetCommandLineArgs().Contains("--tray")) Hide();
             refresh.Tick += (_, _) => RefreshStatus();
             refresh.Start();
+            updater.CheckAtStartup();
             try { await lan.StartAsync(); }
             catch (Exception error) when (LocalFailure(error)) { Notice.Text = Resource("EditorNetworkUnavailable"); }
         };
@@ -908,48 +922,85 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AddRecorder(Panel panel, string initial, Action<string> change)
+    internal void AddRecorder(Panel panel, string initial, Action<string> change)
     {
         var keys = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
         var capture = new TextBox { IsReadOnly = true, Visibility = Visibility.Collapsed, Text = Resource("EditorPressShortcut") };
         var controls = new WrapPanel();
-        void Show(string chord)
+        ChordCapture? recording = null;
+        void Show(IEnumerable<KeyboardKey> chord)
         {
             keys.Children.Clear();
-            foreach (var key in chord.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            foreach (var key in chord)
             {
-                var badge = Card(Text(key, 13), 5, "#101622");
+                var badge = Card(Text(KeyChord.Display(key, Resource), 13), 5, "#101622");
                 badge.Margin = new Thickness(0, 0, 4, 4);
                 keys.Children.Add(badge);
             }
         }
-        void Stop() => capture.Visibility = Visibility.Collapsed;
-        capture.LostKeyboardFocus += (_, _) => Stop();
-        capture.PreviewKeyDown += (_, e) =>
+        void ShowSaved() => Show(KeyChord.TryParse(initial, out var chord) ?
+            chord.Where(step => !step.Up).Select(step => step.Key) : []);
+        void Stop()
         {
-            e.Handled = true;
-            var key = e.Key == Key.System ? e.SystemKey : e.Key;
-            var name = KeyChord.Name(KeyInterop.VirtualKeyFromKey(key));
-            if (e.IsRepeat || name is null || name is "WIN" or "CTRL" or "ALT" or "SHIFT") return;
-            var modifiers = Keyboard.Modifiers;
-            var parts = new List<string>(5);
-            if (modifiers.HasFlag(ModifierKeys.Control)) parts.Add("CTRL");
-            if (modifiers.HasFlag(ModifierKeys.Alt)) parts.Add("ALT");
-            if (modifiers.HasFlag(ModifierKeys.Shift)) parts.Add("SHIFT");
-            if (modifiers.HasFlag(ModifierKeys.Windows)) parts.Add("WIN");
-            parts.Add(name);
-            var chord = string.Join("+", parts);
-            change(chord);
-            Show(chord);
+            if (recording is null) return;
+            recording = null;
+            ComponentDispatcher.ThreadFilterMessage -= ReceiveKey;
+            KeyChord.EndRecording();
+            capture.Visibility = Visibility.Collapsed;
+            ShowSaved();
+        }
+        void ReceiveKey(ref MSG message, ref bool handled)
+        {
+            const int keyDown = 0x100, keyUp = 0x101, systemDown = 0x104, systemUp = 0x105;
+            if (recording is null || !capture.IsKeyboardFocused ||
+                PresentationSource.FromVisual(capture) is not HwndSource source || message.hwnd != source.Handle ||
+                message.message is not (keyDown or keyUp or systemDown or systemUp)) return;
+            // Handle native window messages before WPF turns them into System/DeadChar/IME events.
+            handled = true;
+            int previous = recording.Transitions.Count;
+            bool done = recording.Record(KeyboardKey.FromMessage(message.wParam.ToInt32(), message.lParam),
+                message.message is keyUp or systemUp);
+            if (recording.Transitions.Count > KeyChord.MaxTransitions)
+            {
+                Stop();
+                Notice.Text = Resource("EditorShortcutTooLong");
+                return;
+            }
+            if (!done)
+            {
+                if (recording.Transitions.Count != previous && !recording.Transitions[^1].Up)
+                    Show(recording.Transitions.Where(step => !step.Up).Select(step => step.Key));
+                return;
+            }
+            string value = KeyChord.Encode(recording.Transitions);
+            if (!KeyChord.TryParse(value, out _))
+            {
+                Stop();
+                Notice.Text = Resource("EditorShortcutTooLong");
+                return;
+            }
+            initial = value;
             Stop();
-        };
+            change(value);
+        }
+        capture.LostKeyboardFocus += (_, _) => Stop();
+        capture.Unloaded += (_, _) => Stop();
         controls.Children.Add(Button(Resource("EditorRecordShortcut"), () =>
         {
+            if (!KeyChord.BeginRecording()) return;
+            recording = new();
+            ComponentDispatcher.ThreadFilterMessage += ReceiveKey;
             capture.Visibility = Visibility.Visible;
-            capture.Focus();
+            if (!capture.Focus()) Stop();
         }));
-        controls.Children.Add(Button(Resource("EditorClearShortcut"), () => { change(""); Show(""); Stop(); }));
-        Show(initial);
+        controls.Children.Add(Button(Resource("EditorClearShortcut"), () =>
+        {
+            initial = "";
+            Stop();
+            change("");
+            ShowSaved();
+        }));
+        ShowSaved();
         panel.Children.Add(keys);
         panel.Children.Add(controls);
         panel.Children.Add(capture);
@@ -1333,7 +1384,7 @@ public partial class MainWindow : Window
         HighlightNavigation(Resource("EditorSettings"));
         var p = Screen(Resource("EditorSettings"));
         p.Children.Add(Text(Resource("EditorWolfdeckLocalData"), 18));
-        p.Children.Add(Text(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WolfDeck")));
+        p.Children.Add(Text(dataDirectory));
         p.Children.Add(Button(Resource("EditorAdvancedNetwork"), OpenNetwork));
         p.Children.Add(Button(Resource("EditorIntegrationSettings"), EditIntegrations));
         p.Children.Add(Button(Resource("EditorMinimizeToTray"), () => WindowState = WindowState.Minimized));
@@ -1345,6 +1396,8 @@ public partial class MainWindow : Window
             catch (Exception error) when (LocalFailure(error)) { Notice.Text = Resource("EditorIntegrationUnavailable"); }
         };
         p.Children.Add(startup);
+        if (updater.Parent is Panel previous) previous.Children.Remove(updater);
+        p.Children.Add(updater);
         p.Children.Add(Text(Resource("EditorTheInterfaceUsesTheSystemLanguage")));
     }
 

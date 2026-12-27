@@ -2,7 +2,7 @@
 
 ![Logotipo de WolfDeck](assets/brand/wolfdeck.png)
 
-# WolfDeck · v0.9.0 Beta
+# WolfDeck · v0.9.1 Beta
 
 Convierte un móvil o una tablet Android en una botonera para controlar tu PC Windows en una red local privada. WolfDeck es una alternativa independiente a las botoneras tipo Stream Deck. Elgato, OBS y Cloud Imperium Games son proyectos y marcas independientes de WolfDeck.
 
@@ -10,13 +10,15 @@ Convierte un móvil o una tablet Android en una botonera para controlar tu PC Wi
 
 | Plataforma | Requisitos | Archivo |
 |---|---|---|
-| Windows | Windows 11 x64 o Windows 10 x64 22H2. Runtime .NET incluido. | [ZIP portable](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.0-beta/WolfDeck-Windows-x64-v0.9.0-beta.zip) |
-| Android | Android 10 (API 29) o posterior. Cámara para leer el QR. | [APK Release firmado](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.0-beta/WolfDeck-Android-v0.9.0-beta.apk) |
+| Windows | Windows 11 x64 o Windows 10 x64 22H2. Runtime .NET incluido. | [Instalador](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.1-beta/WolfDeck-Setup-x64.exe) · [ZIP portable](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.1-beta/WolfDeck-Portable-x64.zip) |
+| Android | Android 10 (API 29) o posterior. Cámara para leer el QR. | [APK Release firmado](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.1-beta/WolfDeck-Android.apk) |
 
-[Notas de la beta](docs/releases/v0.9.0-beta.md) · [Sumas SHA-256](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.0-beta/SHA256SUMS.txt)
+[Notas de la beta](docs/releases/v0.9.1-beta.md) · [Sumas SHA-256](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.1-beta/SHA256SUMS.txt)
+
+La [v0.9.1 Beta](docs/releases/v0.9.1-beta.md) incorpora un instalador Windows por cuenta y actualizaciones desde **Ajustes**. La instalación comienza con sus propios datos y conserva esos datos al actualizar. La edición portable se actualiza manualmente. El instalador carece de firma Authenticode. WolfDeck comprueba la firma Ed25519 de las actualizaciones y verifica el tamaño y el SHA-256 antes de instalarlas.
 
 1. Verifica las descargas comparando su SHA-256 con el publicado. En PowerShell usa `Get-FileHash -Algorithm SHA256 <archivo>`.
-2. Descomprime el ZIP en una carpeta de usuario y ejecuta `WolfDeck.exe`. Para actualizar, extrae el ZIP nuevo en otra carpeta. Los perfiles, los ajustes y los vínculos se conservan en los datos locales de la cuenta.
+2. Ejecuta `WolfDeck-Setup-x64.exe` para instalar en tu cuenta. Windows SmartScreen puede mostrar una advertencia. Busca nuevas versiones desde **Ajustes → Actualizaciones**. Si prefieres el portable, descomprime el ZIP en una carpeta de usuario y ejecuta `WolfDeck.exe`. Para actualizar el portable, extrae el ZIP nuevo en otra carpeta.
 3. Abre el APK en Android. Si Android lo solicita, autoriza la instalación para la aplicación desde la que abriste el archivo. Una compilación Debug con otra firma puede impedir la instalación encima. Conserva los datos que necesites antes de retirar una compilación anterior.
 4. Conecta el PC y Android a la misma red privada de confianza. En Windows abre **Añadir dispositivo**. En Android pulsa **Escanear QR**, concede permiso a la cámara y apunta al QR de Windows.
 5. Comprueba que ambos dispositivos muestren el mismo código y confirma en Windows. Android abre la botonera y se vuelve a conectar automáticamente. Desde **Dispositivos** puedes asignar perfiles y revocar un vínculo.

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>WolfDeck.Maintenance</AssemblyName>
+    <ApplicationIcon>../../assets/brand/wolfdeck.ico</ApplicationIcon>
+    <ApplicationManifest>../app.manifest</ApplicationManifest>
+    <Version>0.9.1-beta</Version>
+    <FileVersion>0.9.1.0</FileVersion>
+    <Product>WolfDeck</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../updates/WolfDeck.Updates.csproj" />
+  </ItemGroup>
+</Project>

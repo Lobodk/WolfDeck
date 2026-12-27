@@ -46,7 +46,55 @@ internal static class BoardChecks
         Check(WebTarget.TryParse("youtube.com/watch?v=example", out var url) && url!.Scheme == "https" &&
             !WebTarget.TryParse("file:///C:/Windows", out _) &&
             !WebTarget.TryParse("https://user@youtube.com/", out _), "web action validation failed");
-        Check(KeyChord.Code("F24") == 0x87 && KeyChord.Name(0x34) == "4", "shortcut names did not round trip");
+        Check(KeyChord.TryParse("CTRL+SHIFT+F24", out var legacyKeys) && legacyKeys[2].Key.VirtualKey == 0x87 &&
+            KeyChord.TryParse("ALT+4", out _) && !KeyChord.TryParse("CTRL+CTRL", out _), "invalid legacy shortcuts");
+        var leftCtrl = new KeyboardKey(0xA2, 0x1D);
+        var rightAlt = new KeyboardKey(0xA5, 0x38, true);
+        var enye = new KeyboardKey(0xC0, 0x27);
+        var divide = new KeyboardKey(0x6F, 0x35, true);
+        var capture = new ChordCapture();
+        foreach (var key in new[] { leftCtrl, rightAlt, enye, divide })
+            Check(!capture.Record(key, false), "capture completed before release");
+        Check(!capture.Record(divide, false) && capture.Transitions.Count == 4, "auto-repeat was recorded");
+        Check(!capture.Record(enye, true) && !capture.Record(divide, true) && !capture.Record(rightAlt, true) &&
+            capture.Record(leftCtrl, true), "release order was not captured");
+        string recorded = KeyChord.Encode(capture.Transitions);
+        Check(KeyChord.TryParse(recorded, out var decoded) && decoded.SequenceEqual(capture.Transitions) &&
+            !KeyChord.TryParse(recorded[..^4], out _), "new shortcut did not round trip or accepted a missing release");
+        var many = Enumerable.Range(0x41, 12).Select(vk => (ushort)vk);
+        Check(KeyChord.TryParse(KeyChord.Encode(KeyChord.FromVirtualKeys(many)), out var wide) && wide.Length == 24,
+            "chord still has a small key-count limit");
+        var navigation = KeyboardKey.FromMessage(0x2D, 0x01520001);
+        var numpad = KeyboardKey.FromMessage(0x2D, 0x00520001);
+        Check(navigation.Extended && !numpad.Extended && navigation.Scan == numpad.Scan, "numpad position was lost");
+        Check(new ChordCapture().Record(new(0x13, 0x45), false) &&
+            new ChordCapture().Record(new(0x2C, 0x37, true), true), "special Windows key messages were not captured");
+        KeyboardKey[] representative =
+        [
+            new(0x41, 0x1E), new(0x32, 0x03), enye, new(0xBA, 0x1A), new(0xBD, 0x0C),
+            new(0x65, 0x4C), new(0x6A, 0x37), new(0x6B, 0x4E), new(0x6D, 0x4A), divide,
+            new(0x70, 0x3B), new(0x87, 0x76), new(0x25, 0x4B, true), new(0x21, 0x49, true),
+            new(0x22, 0x51, true), new(0x23, 0x4F, true), new(0x24, 0x47, true), navigation,
+            new(0x2E, 0x53, true), new(0x1B, 1), new(0x09, 0x0F), new(0x0D, 0x1C),
+            new(0x0D, 0x1C, true), new(0x08, 0x0E), new(0x20, 0x39), new(0x14, 0x3A),
+            new(0x90, 0x45, true), new(0x91, 0x46), new(0x2C, 0x37, true), new(0x13, 0x45),
+            new(0x5D, 0x5D, true), new(0xB3, 0x22, true), new(0x5B, 0x5B, true), new(0x5C, 0x5C, true),
+            new(0xA0, 0x2A), new(0xA1, 0x36), leftCtrl, new(0xA3, 0x1D, true), new(0xA4, 0x38), rightAlt
+        ];
+        foreach (var key in representative)
+        {
+            KeyTransition[] single = [new(key), new(key, true)];
+            Check(KeyChord.TryParse(KeyChord.Encode(single), out var roundTrip) &&
+                roundTrip.SequenceEqual(single), $"keyboard category round trip failed for VK {key.VirtualKey:X2}");
+        }
+        var recordedProfile = profile with { Pages = [page with { Buttons = [tile with
+            { Tap = [new("key", recorded, true)] }] }, next] };
+        store.Update(d => d with { Profiles = [recordedProfile] });
+        var reloaded = new BoardStore(root).Snapshot().Document.Profiles[0].Pages[0].Buttons[0];
+        Check(reloaded.Tap[0].Target == recorded, "encoded shortcut did not survive storage");
+        var boardView = AsJson(await runtime.Handle(Guid.NewGuid(), "board.get", AsJson(new { revision = "" }), token));
+        Check(boardView.GetProperty("cells").GetArrayLength() > 0 &&
+            !boardView.GetRawText().Contains("keys1:", StringComparison.Ordinal), "shortcut material was sent to Android");
         string painting = new string('a', 64) + ".png";
         string automatic = new string('b', 64) + ".png";
         var pictured = tile with { Art = new(Asset: painting), AutoIcon = automatic };
@@ -64,16 +112,23 @@ internal static class BoardChecks
         catch (InvalidDataException) { }
 
         var sink = new Keys();
-        Check(KeyChord.Pulse(sink, [17, 67], token) && sink.Held.Count == 0 &&
+        var legacy = KeyChord.FromVirtualKeys([17, 67]);
+        Check(KeyChord.Pulse(sink, legacy, token) && sink.Held.Count == 0 &&
             sink.Events.SequenceEqual(["17 down", "67 down", "67 up", "17 up"]), "chord release failed");
         sink.Events.Clear();
+        Check(KeyChord.Pulse(sink, decoded, token) && sink.Events.SequenceEqual(decoded.Select(step =>
+            $"{step.Key.VirtualKey} {(step.Up ? "up" : "down")}")), "native sequence did not follow recorded release order");
+        Check(KeyChord.BeginRecording(), "recorder did not become active");
+        try { Check(!KeyChord.Pulse(sink, legacy, token), "shortcut executed while recording"); }
+        finally { KeyChord.EndRecording(); }
+        sink.Events.Clear();
         sink.FailAt = 67;
-        Check(!KeyChord.Pulse(sink, [17, 67], token) && sink.Held.Count == 0 && sink.Events.Last() == "17 up",
+        Check(!KeyChord.Pulse(sink, legacy, token) && sink.Held.Count == 0 && sink.Events.Last() == "17 up",
             "partial injection did not release a modifier");
         using var cancellation = new CancellationTokenSource();
         sink.FailAt = 0;
         sink.AfterDown = cancellation.Cancel;
-        try { _ = KeyChord.Pulse(sink, [17, 67], cancellation.Token); }
+        try { _ = KeyChord.Pulse(sink, legacy, cancellation.Token); }
         catch (OperationCanceledException) { }
         Check(sink.Held.Count == 0, "cancellation did not release the acquired key");
         Console.WriteLine("PASS board save, per-device snapshot/delta, stale revision, navigation, safe import and key release");
@@ -109,13 +164,17 @@ internal static class BoardChecks
         var profile = store.Snapshot().Document.Profiles[0];
         var page = profile.Pages[0];
         string? preview = icon is null ? null : assets.ImportFile(icon);
+        var ctrl = new KeyboardKey(0xA3, 0x1D, true);
+        var letter = new KeyboardKey(0xC0, 0x27);
+        string physical = KeyChord.Encode([new(ctrl), new(letter), new(letter, true), new(ctrl, true)]);
         store.Update(d => d with
         {
             Profiles = [profile with { Pages = [page with { Buttons =
             [
                 new(Guid.NewGuid(), 0, "Web QA", new(), null, [new("web", $"http://127.0.0.1:{browserPort}/wolfdeck-test", true)],
                     [], AutoIcon: preview),
-                new(Guid.NewGuid(), 1, "Shortcut QA", new(), null, [new("key", "CTRL+SHIFT+S", true)], [])
+                new(Guid.NewGuid(), 1, "Shortcut QA", new(), null, [new("key", "CTRL+SHIFT+S", true)], []),
+                new(Guid.NewGuid(), 2, "Physical shortcut QA", new(), null, [new("key", physical, true)], [])
             ] }] }]
         });
         return new BoardRuntime(store, assets);
@@ -148,9 +207,10 @@ internal static class BoardChecks
         internal readonly List<string> Events = [];
         internal ushort FailAt;
         internal Action? AfterDown;
-        public bool IsDown(ushort key) => Held.Contains(key);
-        public bool Send(ushort key, bool up)
+        public bool IsDown(KeyboardKey key) => Held.Contains(key.VirtualKey);
+        public bool Send(KeyboardKey stroke, bool up)
         {
+            ushort key = stroke.VirtualKey;
             if (!up && key == FailAt) return false;
             Events.Add($"{key} {(up ? "up" : "down")}");
             if (up) Held.Remove(key);

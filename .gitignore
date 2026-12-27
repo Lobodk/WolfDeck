@@ -11,6 +11,8 @@ android/local.properties
 *.p12
 *.pfx
 *.key
+*.pem
+*.p8
 *.dpapi
 *.apk
 *.aab

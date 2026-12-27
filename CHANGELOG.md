@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## v0.9.1 Beta
+
+- Añadidos el instalador Windows por cuenta y la actualización desde GitHub con firma Ed25519, control de versión y recuperación de los archivos anteriores. La primera instalación usa datos independientes de la versión portable. Consulta las [notas bilingües](docs/releases/v0.9.1-beta.md).
+- El grabador de Windows conserva las teclas físicas, los modificadores de cada lado y el orden de pulsación y liberación. Admite Ñ, AltGr, teclado numérico y combinaciones de varias teclas. Los atajos anteriores siguen funcionando.
+- Los botones de Android siguen enviando el identificador de la acción autorizada. Windows interpreta y ejecuta el atajo según la distribución activa de la aplicación de destino.
+- Windows reserva combinaciones como Ctrl + Alt + Supr y puede interceptar atajos del sistema antes de entregarlos al editor. Fn depende del teclado. El envío de teclas a aplicaciones elevadas está sujeto a las restricciones de Windows.
+
 ## v0.9.0 Beta
 
 - Preparada la distribución portable Windows x64 autocontenida con .NET 10.0.11 y el APK Android Release firmado con `versionCode 900`.

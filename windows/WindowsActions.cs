@@ -11,65 +11,6 @@ using System.Threading.Tasks;
 
 namespace WolfDeck;
 
-internal interface IKeySink
-{
-    bool IsDown(ushort key);
-    bool Send(ushort key, bool up);
-}
-
-internal static class KeyChord
-{
-    private static readonly Dictionary<string, ushort> Named = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["CTRL"] = 0x11, ["ALT"] = 0x12, ["SHIFT"] = 0x10, ["WIN"] = 0x5B,
-        ["ENTER"] = 0x0D, ["TAB"] = 0x09, ["SPACE"] = 0x20, ["ESC"] = 0x1B,
-        ["LEFT"] = 0x25, ["UP"] = 0x26, ["RIGHT"] = 0x27, ["DOWN"] = 0x28,
-        ["BACKSPACE"] = 0x08, ["DELETE"] = 0x2E, ["INSERT"] = 0x2D, ["HOME"] = 0x24,
-        ["END"] = 0x23, ["PAGEUP"] = 0x21, ["PAGEDOWN"] = 0x22
-    };
-
-    internal static ushort Code(string key)
-    {
-        string value = key.ToUpperInvariant();
-        if (value.Length == 1 && char.IsAsciiLetterOrDigit(value[0])) return value[0];
-        if (value.StartsWith('F') && int.TryParse(value.AsSpan(1), out var f) && f is >= 1 and <= 24)
-            return (ushort)(0x6F + f);
-        return Named.GetValueOrDefault(value);
-    }
-
-    internal static string? Name(int code)
-    {
-        if (code is >= '0' and <= '9' or >= 'A' and <= 'Z') return ((char)code).ToString();
-        if (code is >= 0x70 and <= 0x87) return "F" + (code - 0x6F);
-        return Named.FirstOrDefault(entry => entry.Value == code).Key;
-    }
-
-    internal static bool Pulse(IKeySink sink, IReadOnlyList<ushort> keys, CancellationToken token)
-    {
-        if (keys.Count is < 1 or > 5 || keys.Distinct().Count() != keys.Count || keys.Any(sink.IsDown))
-            return false;
-        var pressed = new Stack<ushort>();
-        bool ok = true;
-        try
-        {
-            foreach (ushort key in keys)
-            {
-                token.ThrowIfCancellationRequested();
-                if (!sink.Send(key, false)) { ok = false; break; }
-                pressed.Push(key);
-            }
-        }
-        finally
-        {
-            while (pressed.TryPop(out ushort key))
-            {
-                if (!sink.Send(key, true) && !sink.Send(key, true)) ok = false;
-            }
-        }
-        return ok;
-    }
-}
-
 internal sealed class WindowsActions(IntegrationHub? integrations = null)
 {
     private static readonly HashSet<string> Documents = new(StringComparer.OrdinalIgnoreCase)
@@ -145,8 +86,7 @@ internal sealed class WindowsActions(IntegrationHub? integrations = null)
                 Process.Start(new ProcessStartInfo(url!.AbsoluteUri) { UseShellExecute = true, Verb = "open" })?.Dispose();
                 return true;
             case "key":
-                var chord = action.Target.Split('+', StringSplitOptions.TrimEntries).Select(KeyChord.Code).ToArray();
-                return chord.All(k => k != 0) && KeyChord.Pulse(keys, chord, token);
+                return KeyChord.TryParse(action.Target, out var chord) && KeyChord.Pulse(keys, chord, token);
             case "media" or "volume":
                 ushort media = (action.Kind, action.Target.Trim().ToLowerInvariant()) switch
                 {
@@ -155,7 +95,7 @@ internal sealed class WindowsActions(IntegrationHub? integrations = null)
                     ("volume", "up") => 0xAF, ("volume", "down") => 0xAE, ("volume", "mute") => 0xAD,
                     _ => 0
                 };
-                return media != 0 && KeyChord.Pulse(keys, [media], token);
+                return media != 0 && KeyChord.Pulse(keys, KeyChord.FromVirtualKeys([media]), token);
             default: return false;
         }
     }
@@ -177,15 +117,29 @@ internal sealed class WindowsActions(IntegrationHub? integrations = null)
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint id);
 
-    private sealed class NativeKeys : IKeySink
+    internal sealed class NativeKeys : IKeySink
     {
-        public bool IsDown(ushort key) => (GetAsyncKeyState(key) & 0x8000) != 0;
+        public bool IsDown(KeyboardKey key)
+        {
+            uint actual = key.VirtualKey;
+            if (key.UseScan)
+            {
+                var window = GetForegroundWindow();
+                var thread = GetWindowThreadProcessId(window, out _);
+                uint mapped = KeyboardNative.MapVirtualKeyEx((uint)key.Scan | (key.Extended ? 0xE000u : 0), 3,
+                    KeyboardNative.GetKeyboardLayout(thread));
+                if (mapped != 0) actual = mapped;
+            }
+            return (GetAsyncKeyState((int)actual) & 0x8000) != 0;
+        }
 
-        public bool Send(ushort key, bool up)
+        public bool Send(KeyboardKey key, bool up)
         {
             uint flags = up ? 2u : 0u;
-            if (key is 0x5B or >= 0x25 and <= 0x28 or 0x2E or >= 0xAD and <= 0xB3) flags |= 1;
-            var input = new Input { Type = 1, Union = new InputUnion { Keyboard = new Keyboard { Key = key, Flags = flags } } };
+            if (key.Extended) flags |= 1;
+            if (key.UseScan) flags |= 8;
+            var input = new Input { Type = 1, Union = new InputUnion { Keyboard =
+                new Keyboard { Key = key.UseScan ? (ushort)0 : key.VirtualKey, Scan = key.UseScan ? key.Scan : (ushort)0, Flags = flags } } };
             return SendInput(1, ref input, Marshal.SizeOf<Input>()) == 1;
         }
 

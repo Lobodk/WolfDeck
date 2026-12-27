@@ -183,7 +183,50 @@
   <data name="EditorInvalidApplication" xml:space="preserve"><value>Select a local executable or a local shortcut to an executable.</value></data>
   <data name="EditorShortcutArgumentsOmitted" xml:space="preserve"><value>WolfDeck will open the shortcut’s executable without arguments.</value></data>
   <data name="EditorIconUnavailable" xml:space="preserve"><value>The automatic icon could not be saved.</value></data>
-  <data name="EditorPressShortcut" xml:space="preserve"><value>Press the shortcut now…</value></data>
+  <data name="EditorPressShortcut" xml:space="preserve"><value>Release all keys to save the shortcut.</value></data>
+  <data name="EditorShortcutTooLong" xml:space="preserve"><value>The shortcut exceeds the allowed size.</value></data>
+  <data name="KeyNumpad" xml:space="preserve"><value>NumPad</value></data>
+  <data name="KeyShift" xml:space="preserve"><value>Shift</value></data>
+  <data name="KeyCtrl" xml:space="preserve"><value>Ctrl</value></data>
+  <data name="KeyAlt" xml:space="preserve"><value>Alt</value></data>
+  <data name="KeyLeftShift" xml:space="preserve"><value>Left Shift</value></data>
+  <data name="KeyRightShift" xml:space="preserve"><value>Right Shift</value></data>
+  <data name="KeyLeftCtrl" xml:space="preserve"><value>Left Ctrl</value></data>
+  <data name="KeyRightCtrl" xml:space="preserve"><value>Right Ctrl</value></data>
+  <data name="KeyLeftAlt" xml:space="preserve"><value>Left Alt</value></data>
+  <data name="KeyRightAlt" xml:space="preserve"><value>AltGr / Right Alt</value></data>
+  <data name="KeyLeftWin" xml:space="preserve"><value>Left Windows</value></data>
+  <data name="KeyRightWin" xml:space="preserve"><value>Right Windows</value></data>
+  <data name="KeyMenu" xml:space="preserve"><value>Context menu</value></data>
+  <data name="KeyNumpadEnter" xml:space="preserve"><value>NumPad Enter</value></data>
+  <data name="KeyBackspace" xml:space="preserve"><value>Backspace</value></data>
+  <data name="KeyTab" xml:space="preserve"><value>Tab</value></data>
+  <data name="KeyEnter" xml:space="preserve"><value>Enter</value></data>
+  <data name="KeyPause" xml:space="preserve"><value>Pause</value></data>
+  <data name="KeyCapsLock" xml:space="preserve"><value>Caps Lock</value></data>
+  <data name="KeyEscape" xml:space="preserve"><value>Esc</value></data>
+  <data name="KeySpace" xml:space="preserve"><value>Space</value></data>
+  <data name="KeyPageUp" xml:space="preserve"><value>Page Up</value></data>
+  <data name="KeyPageDown" xml:space="preserve"><value>Page Down</value></data>
+  <data name="KeyEnd" xml:space="preserve"><value>End</value></data>
+  <data name="KeyHome" xml:space="preserve"><value>Home</value></data>
+  <data name="KeyLeft" xml:space="preserve"><value>Left arrow</value></data>
+  <data name="KeyUp" xml:space="preserve"><value>Up arrow</value></data>
+  <data name="KeyRight" xml:space="preserve"><value>Right arrow</value></data>
+  <data name="KeyDown" xml:space="preserve"><value>Down arrow</value></data>
+  <data name="KeyPrint" xml:space="preserve"><value>Print Screen</value></data>
+  <data name="KeyInsert" xml:space="preserve"><value>Insert</value></data>
+  <data name="KeyDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="KeyNumLock" xml:space="preserve"><value>Num Lock</value></data>
+  <data name="KeyScrollLock" xml:space="preserve"><value>Scroll Lock</value></data>
+  <data name="KeyMute" xml:space="preserve"><value>Mute</value></data>
+  <data name="KeyVolumeDown" xml:space="preserve"><value>Volume down</value></data>
+  <data name="KeyVolumeUp" xml:space="preserve"><value>Volume up</value></data>
+  <data name="KeyNext" xml:space="preserve"><value>Next track</value></data>
+  <data name="KeyPrevious" xml:space="preserve"><value>Previous track</value></data>
+  <data name="KeyStopMedia" xml:space="preserve"><value>Stop playback</value></data>
+  <data name="KeyPlayMedia" xml:space="preserve"><value>Play / Pause</value></data>
+  <data name="KeyUnknown" xml:space="preserve"><value>Key</value></data>
   <data name="EditorRecordShortcut" xml:space="preserve"><value>Record</value></data>
   <data name="EditorClearShortcut" xml:space="preserve"><value>Clear</value></data>
   <data name="EditorBackgroundColor" xml:space="preserve"><value>Background color</value></data>
@@ -231,4 +274,25 @@
   <data name="EditorShowWolfDeck" xml:space="preserve"><value>Open WolfDeck</value></data>
   <data name="EditorExitWolfDeck" xml:space="preserve"><value>Quit WolfDeck</value></data>
   <data name="EditorStartup" xml:space="preserve"><value>Start WolfDeck with Windows</value></data>
+  <data name="UpdateHeading" xml:space="preserve"><value>Updates</value></data>
+  <data name="UpdateInstalled" xml:space="preserve"><value>Installed version: {0}</value></data>
+  <data name="UpdateLatest" xml:space="preserve"><value>Latest available version: {0}</value></data>
+  <data name="UpdateChannel" xml:space="preserve"><value>Update channel</value></data>
+  <data name="UpdateStable" xml:space="preserve"><value>Stable</value></data>
+  <data name="UpdateBeta" xml:space="preserve"><value>Beta</value></data>
+  <data name="UpdateAutomatic" xml:space="preserve"><value>Check at startup</value></data>
+  <data name="UpdateCheck" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="UpdateDownload" xml:space="preserve"><value>Download</value></data>
+  <data name="UpdateOpenRelease" xml:space="preserve"><value>Open download on GitHub</value></data>
+  <data name="UpdateCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="UpdateInstall" xml:space="preserve"><value>Install and restart</value></data>
+  <data name="UpdateNoTrust" xml:space="preserve"><value>This build has no official update public key.</value></data>
+  <data name="UpdateChecking" xml:space="preserve"><value>Checking for a signed update…</value></data>
+  <data name="UpdateCurrent" xml:space="preserve"><value>No newer signed update is available on this channel.</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>A signed update is available.</value></data>
+  <data name="UpdateCancelled" xml:space="preserve"><value>Download or check cancelled.</value></data>
+  <data name="UpdateFailed" xml:space="preserve"><value>The update could not be verified or completed. Try again.</value></data>
+  <data name="UpdateDownloading" xml:space="preserve"><value>Downloading the update package…</value></data>
+  <data name="UpdateTransfer" xml:space="preserve"><value>{0:F1}% · {1:F1} of {2:F1} MiB · {3:F2} MiB/s</value></data>
+  <data name="UpdateReady" xml:space="preserve"><value>Download verified. Installation will close and restart WolfDeck.</value></data>
 </root>

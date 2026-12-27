@@ -153,5 +153,6 @@ internal sealed class BoardStore
 
     private static bool Actions(BoardAction[]? actions) => actions is { Length: <= 12 } && actions.All(a =>
         a != null && (a.Kind is "app" or "file" or "folder" or "web" or "key" or "media" or "volume"
-            or "page" or "profile" or "delay" || IntegrationSpec.Supports(a.Kind)) && Text(a.Target, 300));
+            or "page" or "profile" or "delay" || IntegrationSpec.Supports(a.Kind)) &&
+        Text(a.Target, a.Kind == "key" ? KeyChord.MaxTargetLength : 300));
 }
