@@ -2,7 +2,7 @@
 
 ![WolfDeck logo](assets/brand/wolfdeck.png)
 
-# WolfDeck · v0.10.0
+# WolfDeck · v0.10.1
 
 WolfDeck's first stable release brings redesigned Windows and Android interfaces, a built-in icon library, adaptive and customizable buttons, integrated updates, and 191 Star Citizen actions translated into English and Spanish.
 
@@ -12,10 +12,10 @@ Turn an Android phone or tablet into a control deck for your Windows PC over a p
 
 | Platform | Requirements | File |
 |---|---|---|
-| Windows | Windows 11 x64 or Windows 10 x64 22H2. .NET runtime included. | [Installer](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.0/WolfDeck-Setup-x64.exe) · [Portable ZIP](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.0/WolfDeck-Portable-x64.zip) |
-| Android | Android 10 (API 29) or later. Camera for QR scanning. | [Signed Release APK](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.0/WolfDeck-Android.apk) |
+| Windows | Windows 11 x64 or Windows 10 x64 22H2. .NET runtime included. | [Installer](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.1/WolfDeck-Setup-x64.exe) · [Portable ZIP](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.1/WolfDeck-Portable-x64.zip) |
+| Android | Android 10 (API 29) or later. Camera for QR scanning. | [Signed Release APK](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.1/WolfDeck-Android.apk) |
 
-[Release notes](docs/releases/v0.10.0.md) · [SHA-256 checksums](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.0/SHA256SUMS.txt)
+[Release notes](docs/releases/v0.10.1.md) · [SHA-256 checksums](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.1/SHA256SUMS.txt)
 
 The Windows editor and Android deck share a local vector icon library. To update an installed copy from v0.9.1, select **Stable** in **Settings → Updates**. Setup keeps existing installed data and carries no Authenticode signature. WolfDeck verifies Ed25519, size, and SHA-256 before installing an update.
 
@@ -53,7 +53,7 @@ From v0.10.0, Android also offers **Settings → Updates**. After verifying the 
 
 **Does it require administrator access?** The executable uses `asInvoker` and ships without an Authenticode signature. SmartScreen may show a warning. Windows restrictions may prevent sending shortcuts to elevated applications. [Security policy](SECURITY.md)
 
-**What still needs testing?** OBS and Star Citizen with the real applications running, temperature readings on compatible hardware, and more physical Android devices. WebM preview on Windows failed in the tested environment. MP4 worked in the native player, and the user confirmed WebM playback on Android. See the [release notes](docs/releases/v0.10.0.md) and [roadmap](ROADMAP.md).
+**What still needs testing?** OBS and Star Citizen with the real applications running, temperature readings on compatible hardware, and more physical Android devices. WebM preview on Windows failed in the tested environment. MP4 worked in the native player, and the user confirmed WebM playback on Android. See the [release notes](docs/releases/v0.10.1.md) and [roadmap](ROADMAP.md).
 
 ## Get involved
 

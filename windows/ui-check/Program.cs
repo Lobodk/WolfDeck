@@ -28,6 +28,7 @@ internal static class Program
         if (args is ["--watch-keyboard"]) return WatchShortcut(application, true);
         if (args is ["--keyboard-recorder", var keyboardPath]) return CheckKeyboardRecorder(application, keyboardPath);
         if (args is ["--update-settings", var settingsPath]) return CheckUpdateSettings(application, settingsPath);
+        if (args is ["--startup-check", var data]) return CheckStartup(application, data);
         if (args is ["--star-search"]) return CheckStarSearch();
         if (args is ["--star-picker", var starPath]) return CheckStarPicker(application, starPath);
         if (args is ["--design-fixture", var designPath]) return CheckDesign(application, designPath);
@@ -40,6 +41,101 @@ internal static class Program
         if (!File.Exists(Path.Combine(boardPath, "board-v1.json"))) Seed(directory, boardPath, media);
         var window = new MainWindow(directory) { Topmost = true };
         return application.Run(window);
+    }
+
+    private static int CheckStartup(Application application, string directory)
+    {
+        var storage = Path.Combine(directory, "Board");
+        var board = new BoardStore(storage);
+        var first = board.Snapshot().Document.Profiles[0];
+        var alternate = BoardStore.NewProfile("QA profile two", "QA page");
+        var firstPhone = Guid.NewGuid();
+        var otherPhone = Guid.NewGuid();
+        var pairings = new PairedDeviceStore(Path.Combine(directory, "PairedDevices"));
+        pairings.Register(firstPhone, RandomNumberGenerator.GetBytes(32));
+        pairings.Register(otherPhone, RandomNumberGenerator.GetBytes(32));
+        board.Update(d => d with
+        {
+            Profiles = [first, alternate],
+            Assignments = [new(firstPhone, first.Id), new(otherPhone, first.Id)],
+            DeviceNames = new() { [firstPhone] = "QA Android one", [otherPhone] = "QA Android two" }
+        });
+        var scope = Guid.NewGuid().ToString("N");
+        using var owner = new DesktopInstance(scope);
+        int result = 1;
+        var window = new MainWindow(directory);
+        application.MainWindow = window;
+        var watchdog = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        watchdog.Tick += (_, _) => { watchdog.Stop(); application.Shutdown(1); };
+        window.ContentRendered += TrayRendered;
+        window.Start(startInTray: true);
+        watchdog.Start();
+        window.Dispatcher.BeginInvoke(() =>
+        {
+            bool duplicateDenied = Task.Run(() =>
+            {
+                using var duplicate = new DesktopInstance(scope);
+                if (duplicate.IsPrimary) return false;
+                duplicate.RequestShow();
+                return true;
+            }).GetAwaiter().GetResult();
+            if (!owner.IsPrimary || !duplicateDenied || window.IsVisible || window.IsLoaded)
+            {
+                window.Close();
+                return;
+            }
+            owner.Listen(window.Dispatcher, window.ShowFromTray);
+        });
+        application.Run();
+        return result;
+
+        void TrayRendered(object? sender, EventArgs args)
+        {
+            window.ContentRendered -= TrayRendered;
+            if (!window.IsVisible || !window.IsLoaded) { window.Close(); return; }
+            window.WindowState = WindowState.Minimized;
+            if (window.IsVisible) { window.Close(); return; }
+            window.ShowFromTray();
+            if (!window.IsVisible || window.WindowState == WindowState.Minimized) { window.Close(); return; }
+            application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            window.Close();
+            var normal = new MainWindow(directory);
+            application.MainWindow = normal;
+            normal.ContentRendered += (_, _) =>
+            {
+                try
+                {
+                    if (!normal.IsVisible || !normal.IsLoaded) throw new InvalidOperationException("Normal startup was hidden.");
+                    Select(normal, "QA Android one");
+                    normal.UpdateLayout();
+                    Select(normal, alternate.Name);
+                    var saved = new BoardStore(storage).Snapshot().Document;
+                    if (saved.ProfileFor(firstPhone) != alternate.Id || saved.ProfileFor(otherPhone) != first.Id)
+                        throw new InvalidOperationException("Editor selection changed the wrong device.");
+                    Console.WriteLine("PASS hidden startup, duplicate activation, tray restoration, normal WPF render");
+                    Console.WriteLine("PASS actual editor selection persisted only for the selected phone");
+                    result = 0;
+                }
+                catch (Exception error) { Console.Error.WriteLine(error.Message); }
+                watchdog.Stop();
+                application.Shutdown(result);
+            };
+            normal.Start(startInTray: false);
+        }
+
+        static void Select(Window window, string label)
+        {
+            var combo = Controls(window).OfType<ComboBox>()
+                .Single(c => c.Items.Cast<object>().Any(item => Equals(item, label)));
+            combo.SelectedItem = label;
+        }
+
+        static IEnumerable<DependencyObject> Controls(DependencyObject node)
+        {
+            yield return node;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                foreach (var child in Controls(VisualTreeHelper.GetChild(node, i))) yield return child;
+        }
     }
 
     private static void Seed(string directory, string boardPath, string media)

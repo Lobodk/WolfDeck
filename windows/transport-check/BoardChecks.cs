@@ -135,7 +135,55 @@ internal static class BoardChecks
         try { _ = KeyChord.Pulse(sink, legacy, cancellation.Token); }
         catch (OperationCanceledException) { }
         Check(sink.Held.Count == 0, "cancellation did not release the acquired key");
+        await CheckProfileSwitch(root, token);
         Console.WriteLine("PASS board save, per-device snapshot/delta, stale revision, navigation, safe import and key release");
+    }
+
+    private static async Task CheckProfileSwitch(string root, CancellationToken token)
+    {
+        var path = Path.Combine(root, "profile-switch");
+        var store = new BoardStore(path);
+        var assets = new BoardAssets(Path.Combine(path, "media"));
+        var runtime = new BoardRuntime(store, assets);
+        var first = store.Snapshot().Document.Profiles[0];
+        var second = BoardStore.NewProfile("Second profile", "Second home");
+        var folder = new DeckPage(Guid.NewGuid(), "Video folder", second.Pages[0].Id, []);
+        var image = assets.ImportPng(Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7ZkAAAAASUVORK5CYII="));
+        var video = new string('a', 64) + ".mp4";
+        File.WriteAllBytes(Path.Combine(path, "media", video), []);
+        var move = new DeckButton(Guid.NewGuid(), 0, "Open folder", new(Asset: image), null,
+            [new("page", folder.Id.ToString())], [], true);
+        var media = new DeckButton(Guid.NewGuid(), 0, "Video", new(Asset: video), null, [], []);
+        second = second with { Pages = [second.Pages[0] with { Buttons = [move] }, folder with { Buttons = [media] }] };
+        var phone = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var shared = Guid.NewGuid();
+        store.Update(d => d with { Profiles = [first, second], Assignments = [new(other, first.Id)] });
+        async Task<JsonElement> Get(BoardRuntime board, Guid id, string? revision = "") =>
+            AsJson(await board.Handle(id, "board.get", AsJson(new { revision }), token));
+        var before = await Get(runtime, phone);
+        store.SelectProfile(phone, second.Id);
+        var switched = await Get(runtime, phone, before.GetProperty("revision").GetString());
+        Check(switched.GetProperty("reset").GetBoolean() &&
+            switched.GetProperty("profileName").GetString() == second.Name && runtime.Find(phone, image) is not null,
+            "windows selection did not publish the new profile and authorized image");
+        Check((await Get(runtime, other)).GetProperty("profileName").GetString() == first.Name &&
+            runtime.Find(other, image) is null, "other phone inherited the targeted profile");
+        _ = await runtime.Handle(phone, "board.press", AsJson(new
+        {
+            button = move.Id, gesture = "tap", revision = switched.GetProperty("revision").GetString()
+        }), token);
+        var reopened = await Get(runtime, phone);
+        Check(reopened.GetProperty("pageName").GetString() == folder.Name &&
+            runtime.Find(phone, video) is not null && runtime.Find(phone, image) is null, "folder or media on reconnect incorrect");
+        store.SelectProfile(Guid.Empty, second.Id);
+        var restarted = new BoardRuntime(new BoardStore(path), assets);
+        Check((await Get(restarted, phone)).GetProperty("profileName").GetString() == second.Name &&
+            (await Get(restarted, shared)).GetProperty("profileName").GetString() == second.Name &&
+            (await Get(restarted, other)).GetProperty("profileName").GetString() == first.Name,
+            "device assignments or common profile did not survive a restart");
+        Console.WriteLine("PASS profile switch on next board.get, two independent assignments, folder media and reconnect");
     }
 
     internal static BoardRuntime CreateEmulatorBoard(string directory, string fixtures)

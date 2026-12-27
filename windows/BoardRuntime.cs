@@ -18,8 +18,6 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
     {
         internal readonly object Gate = new();
         internal Guid Profile;
-        internal Guid Selected;
-        internal Guid? Assigned;
         internal Guid Page;
         internal long Change;
         internal readonly System.Collections.Generic.HashSet<Guid> Active = [];
@@ -33,6 +31,7 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
     {
         var state = devices.GetOrAdd(device, _ => new DeviceView());
         DeckButton button;
+        Guid pressedProfile, pressedPage;
         BoardAction[] steps;
         lock (state.Gate)
         {
@@ -64,6 +63,8 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
             if (configured is null || clientRev != view.Revision)
                 return new { status = "denied" };
             button = configured;
+            pressedProfile = view.Profile;
+            pressedPage = view.Page;
             bool hold = payload.GetProperty("gesture").GetString() == "hold";
             steps = (hold ? button.Hold : button.Tap).Where(a => !IntegrationSpec.IsDisplay(a.Kind)).ToArray();
             if (!steps.All(button.Allows) ||
@@ -80,7 +81,8 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
                 if (action.Kind == "profile" && Guid.TryParse(action.Target, out var profile) &&
                     document.Profiles.Any(p => p.Id == profile))
                 {
-                    state.Selected = profile;
+                    Store.SelectProfile(device, profile);
+                    state.Profile = profile;
                     state.Page = Guid.Empty;
                     state.Active.Clear();
                 }
@@ -99,8 +101,13 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
         {
             lock (state.Gate)
             {
-                if (!state.Active.Add(button.Id)) state.Active.Remove(button.Id);
-                state.Change++;
+                var (document, revision) = Store.Snapshot();
+                var current = Build(device, state, document, revision);
+                if (current.Profile == pressedProfile && current.Page == pressedPage)
+                {
+                    if (!state.Active.Add(button.Id)) state.Active.Remove(button.Id);
+                    state.Change++;
+                }
             }
         }
         return new { status = ok ? "ok" : "failed" };
@@ -108,17 +115,10 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
 
     private View Build(Guid device, DeviceView state, DeckDocument document, long revision)
     {
-        var configured = document.Assignments.FirstOrDefault(a => a.Device == device)?.Profile;
         var active = document.Profiles.Any(p => p.ForegroundApp.Length != 0) ? WindowsActions.ForegroundApp() : "";
         var foreground = active.Length == 0 ? null : document.Profiles.FirstOrDefault(p =>
             p.ForegroundApp.Equals(active, StringComparison.OrdinalIgnoreCase));
-        if (state.Assigned != configured)
-        {
-            state.Assigned = configured;
-            state.Selected = configured ?? Guid.Empty;
-        }
-        var profile = foreground ?? document.Profiles.FirstOrDefault(p => p.Id == state.Selected)
-            ?? document.Profiles.FirstOrDefault(p => p.Id == configured) ?? document.Profiles[0];
+        var profile = foreground ?? document.Profiles.First(p => p.Id == document.ProfileFor(device));
         if (profile.Id != state.Profile)
         {
             state.Profile = profile.Id;

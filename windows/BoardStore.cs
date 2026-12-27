@@ -64,7 +64,12 @@ internal sealed record DeckProfile(Guid Id, string Name, int Rows, int Columns, 
     DeckPage[] Pages, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Rectangular = false);
 internal sealed record DeckAssignment(Guid Device, Guid Profile);
 internal sealed record DeckDocument(int Version, DeckProfile[] Profiles, DeckAssignment[] Assignments,
-    Dictionary<Guid, string>? DeviceNames = null);
+    Dictionary<Guid, string>? DeviceNames = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? DefaultProfile = null)
+{
+    internal Guid ProfileFor(Guid device) =>
+        Assignments.FirstOrDefault(a => a.Device == device)?.Profile ?? DefaultProfile ?? Profiles[0].Id;
+}
 
 internal sealed class BoardStore
 {
@@ -101,6 +106,7 @@ internal sealed class BoardStore
         lock (gate)
         {
             var next = edit(current);
+            if (ReferenceEquals(next, current)) return;
             Validate(next);
             var bytes = JsonSerializer.SerializeToUtf8Bytes(next, Json);
             if (bytes.Length > MaxBytes) throw new InvalidDataException("Profile store is too large.");
@@ -120,6 +126,18 @@ internal sealed class BoardStore
         }
     }
 
+    internal void SelectProfile(Guid device, Guid profile) => Update(document =>
+    {
+        if (device == Guid.Empty)
+            return (document.DefaultProfile ?? document.Profiles[0].Id) == profile ? document
+                : document with { DefaultProfile = profile };
+        if (document.Assignments.Any(a => a.Device == device && a.Profile == profile)) return document;
+        return document with
+        {
+            Assignments = [.. document.Assignments.Where(a => a.Device != device), new(device, profile)]
+        };
+    });
+
     internal static T Read<T>(string file)
     {
         using var stream = File.OpenRead(file);
@@ -134,6 +152,7 @@ internal sealed class BoardStore
         if (document.Version != 1 || document.Profiles is not { Length: >= 1 and <= 16 } ||
             document.Assignments is not { Length: <= 128 } || !Unique(document.Profiles.Select(p => p.Id)) ||
             !Unique(document.Assignments.Select(a => a.Device)) ||
+            (document.DefaultProfile is Guid defaultProfile && !document.Profiles.Any(p => p.Id == defaultProfile)) ||
             (document.DeviceNames is { } names && (names.Count > 128 ||
                 names.Any(x => x.Key == Guid.Empty || !Text(x.Value, 60)))) ||
             document.Assignments.Any(a => !document.Profiles.Any(p => p.Id == a.Profile)))

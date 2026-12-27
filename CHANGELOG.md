@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## v0.10.1
+
+- El editor aplica el perfil directamente al dispositivo elegido. La botonera se actualiza sin reconectar y conserva las asignaciones individuales.
+- El arranque en bandeja inicializa los servicios con la ventana oculta. Las aperturas posteriores reutilizan la instancia activa.
+- The editor applies profile changes to the chosen device without reconnecting. Tray startup keeps the window hidden, and subsequent launches reuse the running instance.
+
 ## v0.10.0 · Primera versión estable / First stable release
 
 ### Español

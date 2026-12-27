@@ -11,6 +11,8 @@ namespace WolfDeck;
 
 public partial class App : Application
 {
+    private DesktopInstance? instance;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -18,6 +20,14 @@ public partial class App : Application
         Guid health = default;
         bool check = layout.IsInstalledProcess && e.Args is ["--health", var healthId] &&
             Guid.TryParseExact(healthId, "N", out health);
+        bool startInTray = !check && Array.IndexOf(e.Args, "--tray") >= 0;
+        instance = new DesktopInstance();
+        if (!instance.IsPrimary)
+        {
+            if (!check && !startInTray) instance.RequestShow();
+            Shutdown(check ? 1 : 0);
+            return;
+        }
         try
         {
             using var identity = new TlsIdentityStore(Path.Combine(WolfDeck.MainWindow.UserDataDirectory(), "TlsIdentity")).LoadOrCreate();
@@ -46,6 +56,13 @@ public partial class App : Application
             }
             main.ContentRendered += Ready;
         }
-        main.Show();
+        instance.Listen(Dispatcher, main.ShowFromTray);
+        main.Start(startInTray);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        instance?.Dispose();
+        base.OnExit(e);
     }
 }

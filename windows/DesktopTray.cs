@@ -9,15 +9,9 @@ namespace WolfDeck;
 internal sealed class DesktopTray : IDisposable
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private static string Entry => InstallLayout.User().IsInstalledProcess ? "WolfDeckInstalled" : "WolfDeck";
-    private static string Launch
-    {
-        get
-        {
-            var layout = InstallLayout.User();
-            return layout.IsInstalledProcess ? $"\"{layout.Maintenance}\" --launch --tray" : $"\"{Environment.ProcessPath}\" --tray";
-        }
-    }
+    private const string Entry = "WolfDeckInstalled";
+    internal static bool CanConfigureStartup => InstallLayout.User().IsInstalledProcess;
+    private static string Launch => $"\"{InstallLayout.User().Maintenance}\" --launch --tray";
     private readonly Icon icon;
     private readonly NotifyIcon tray;
     private readonly ContextMenuStrip menu;
@@ -34,12 +28,14 @@ internal sealed class DesktopTray : IDisposable
 
     internal static bool StartsWithWindows()
     {
+        if (!CanConfigureStartup) return false;
         using var key = Registry.CurrentUser.OpenSubKey(RunKey);
         return key?.GetValue(Entry) is string command && command == Launch;
     }
 
     internal static void SetStartup(bool enabled)
     {
+        if (!CanConfigureStartup) return;
         using var key = Registry.CurrentUser.CreateSubKey(RunKey, true);
         if (enabled) key.SetValue(Entry, Launch, RegistryValueKind.String);
         else key.DeleteValue(Entry, throwOnMissingValue: false);

@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     private Guid selectedDevice;
     private PairingWindow? pairingWindow;
     private bool pairing;
+    private bool servicesStarted, closing;
     private Guid selectedProfile, selectedPage;
     private int selectedSlot;
     private bool secondary;
@@ -96,18 +97,36 @@ public partial class MainWindow : Window
             () => Dispatcher.Invoke(ShowFromTray), () => Dispatcher.Invoke(Close));
         updater = new(dataDirectory, Resource, value => Notice.Text = value, Close);
         StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) Hide(); };
-        Closed += (_, _) => { updater.Dispose(); refresh.Stop(); editorClosed.Cancel(); lan.Dispose(); integrations.Dispose(); tray.Dispose(); };
-        Loaded += async (_, _) =>
+        Closed += (_, _) =>
         {
-            RefreshStatus();
-            if (Environment.GetCommandLineArgs().Contains("--tray")) Hide();
-            refresh.Tick += (_, _) => RefreshStatus();
-            refresh.Start();
-            updater.CheckAtStartup();
-            try { await lan.StartAsync(); }
-            catch (Exception error) when (LocalFailure(error)) { Notice.Text = Resource("EditorNetworkUnavailable"); }
+            closing = true;
+            updater.Dispose(); refresh.Stop(); editorClosed.Cancel(); lan.Dispose(); integrations.Dispose(); tray.Dispose();
         };
+        Loaded += (_, _) => StartServices();
+        var document = board.Store.Snapshot().Document;
+        var paired = ActiveDevices();
+        selectedProfile = document.ProfileFor(paired.Length == 1 ? paired[0].Id : Guid.Empty);
         Editor();
+    }
+
+    internal void Start(bool startInTray)
+    {
+        if (startInTray)
+            Dispatcher.BeginInvoke(StartServices);
+        else
+            Show();
+    }
+
+    private async void StartServices()
+    {
+        if (servicesStarted || closing) return;
+        servicesStarted = true;
+        RefreshStatus();
+        refresh.Tick += (_, _) => RefreshStatus();
+        refresh.Start();
+        updater.CheckAtStartup();
+        try { await lan.StartAsync(); }
+        catch (Exception error) when (LocalFailure(error)) { Notice.Text = Resource("EditorNetworkUnavailable"); }
     }
 
     private static readonly System.Resources.ResourceManager EditorResources = new("WolfDeck.Strings", typeof(MainWindow).Assembly);
@@ -117,7 +136,13 @@ public partial class MainWindow : Window
     private void Maximize(object sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void CloseWindow(object sender, RoutedEventArgs e) => Close();
-    private void ShowFromTray() { Show(); WindowState = WindowState.Normal; Activate(); }
+    internal void ShowFromTray()
+    {
+        if (closing) return;
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        if (!IsVisible) Show();
+        Activate();
+    }
 
     private void AddNav(string icon, string label, Action click)
     {
@@ -179,10 +204,13 @@ public partial class MainWindow : Window
         new() { Text = text, FontSize = size, Margin = new Thickness(0, 0, 0, 8) };
 
     private bool Save(Func<DeckDocument, DeckDocument> edit)
+        => SaveChange(() => board.Store.Update(edit));
+
+    private bool SaveChange(Action edit)
     {
         try
         {
-            board.Store.Update(edit);
+            edit();
             Notice.Text = Resource("EditorChangesSaved");
             return true;
         }
@@ -196,7 +224,8 @@ public partial class MainWindow : Window
     private (DeckProfile Profile, DeckPage Page) Selection()
     {
         var document = board.Store.Snapshot().Document;
-        var profile = document.Profiles.FirstOrDefault(p => p.Id == selectedProfile) ?? document.Profiles[0];
+        var profile = document.Profiles.FirstOrDefault(p => p.Id == selectedProfile)
+            ?? document.Profiles.First(p => p.Id == document.ProfileFor(selectedDevice));
         var page = profile.Pages.FirstOrDefault(p => p.Id == selectedPage) ?? profile.Pages[0];
         selectedProfile = profile.Id;
         selectedPage = page.Id;
@@ -253,13 +282,23 @@ public partial class MainWindow : Window
             Array.FindIndex(deviceList, d => d.Id == selectedDevice) + 1, i =>
             {
                 selectedDevice = i == 0 ? Guid.Empty : deviceList[i - 1].Id;
-                var assigned = document.Assignments.FirstOrDefault(x => x.Device == selectedDevice)?.Profile;
-                if (selectedDevice != Guid.Empty) { selectedProfile = assigned ?? all[0].Id; selectedPage = Guid.Empty; }
+                selectedProfile = document.ProfileFor(selectedDevice == Guid.Empty && deviceList.Length == 1
+                    ? deviceList[0].Id : selectedDevice);
+                selectedPage = Guid.Empty;
                 Editor();
             });
         AddChoice(settings, Resource("EditorProfile"), all.Select(x => x.Name).ToArray(),
             Array.FindIndex(all, x => x.Id == profile.Id), index =>
-            { selectedProfile = all[index].Id; selectedPage = Guid.Empty; secondary = false; Editor(); });
+            {
+                var target = selectedDevice == Guid.Empty && deviceList.Length == 1 ? deviceList[0].Id : selectedDevice;
+                if (AssignProfile(target, all[index].Id))
+                {
+                    selectedProfile = all[index].Id;
+                    selectedPage = Guid.Empty;
+                    secondary = false;
+                }
+                Editor();
+            });
         AddChoice(settings, Resource("EditorPageFolder"), profile.Pages
             .Select(x => x.Parent is null ? x.Name : "↳ " + x.Name).ToArray(),
             Array.FindIndex(profile.Pages, x => x.Id == page.Id), index =>
@@ -1465,10 +1504,7 @@ public partial class MainWindow : Window
         document.DeviceNames?.GetValueOrDefault(id) is { Length: > 0 } label ? label :
             "Android · " + id.ToString("N")[..6].ToUpperInvariant();
 
-    private void AssignProfile(Guid device, Guid profile) => Save(d => d with
-    {
-        Assignments = [.. d.Assignments.Where(x => x.Device != device), new DeckAssignment(device, profile)]
-    });
+    private bool AssignProfile(Guid device, Guid profile) => SaveChange(() => board.Store.SelectProfile(device, profile));
 
     private void Devices()
     {
@@ -1497,9 +1533,9 @@ public partial class MainWindow : Window
             deviceStatus.Add(device.Id, indicator);
             row.Children.Add(Text("▯  " + DeviceName(document, device.Id), 18));
             row.Children.Add(indicator);
-            var assigned = document.Assignments.FirstOrDefault(x => x.Device == device.Id)?.Profile;
+            var assigned = document.ProfileFor(device.Id);
             AddChoice(row, Resource("EditorProfile"), document.Profiles.Select(x => x.Name).ToArray(),
-                assigned is null ? 0 : Array.FindIndex(document.Profiles, p => p.Id == assigned),
+                Array.FindIndex(document.Profiles, p => p.Id == assigned),
                 i => AssignProfile(device.Id, document.Profiles[i].Id));
             var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
             row.Children.Add(actions);
@@ -1692,6 +1728,7 @@ public partial class MainWindow : Window
         p.Children.Add(Button(Resource("EditorIntegrationSettings"), EditIntegrations));
         p.Children.Add(Button(Resource("EditorMinimizeToTray"), () => WindowState = WindowState.Minimized));
         var startup = new CheckBox { Content = Resource("EditorStartup"), IsChecked = DesktopTray.StartsWithWindows(),
+            IsEnabled = DesktopTray.CanConfigureStartup,
             Margin = new Thickness(0, 8, 0, 12) };
         startup.Click += (_, _) =>
         {
