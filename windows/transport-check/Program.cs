@@ -32,14 +32,14 @@ if (args is ["--board-check"])
     await BoardChecks.Run(fixture.BoardDirectory, timeout.Token);
     return;
 }
-if (args is [("--emulator-fixture" or "--emulator-board" or "--emulator-actions" or "--emulator-monitor"), var emulatorOutput, ..])
+if (args is [("--emulator-fixture" or "--emulator-board" or "--emulator-actions" or "--emulator-monitor" or "--emulator-design"), var emulatorOutput, ..])
 {
     using var fixture = IdentityChecks.Create();
     var store = new WolfDeck.Identity.PairedDeviceStore(fixture.DeviceDirectory);
     using var pair = new PairingSession(store.Register);
     using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(6));
     using var browser = new TcpListener(IPAddress.Loopback, 0);
-    using var integrations = args[0] == "--emulator-monitor"
+    using var integrations = args[0] is "--emulator-monitor" or "--emulator-design"
         ? new IntegrationHub(new WolfDeck.Identity.IntegrationCredentials(Path.Combine(fixture.BoardDirectory, "integrations"))) : null;
     Task? browserCheck = null;
     BoardRuntime? board = args[0] == "--emulator-board"
@@ -51,7 +51,7 @@ if (args is [("--emulator-fixture" or "--emulator-board" or "--emulator-actions"
         board = BoardChecks.CreateEmulatorActions(fixture.BoardDirectory, ((IPEndPoint)browser.LocalEndpoint).Port,
             args.Length == 3 ? args[2] : null);
     }
-    if (integrations is not null) board = BoardChecks.CreateDenseBoard(fixture.BoardDirectory, integrations);
+    if (integrations is not null) board = BoardChecks.CreateDenseBoard(fixture.BoardDirectory, integrations, args[0] == "--emulator-design");
     pair.ConfirmationRequested += prompt =>
     {
         Console.WriteLine($"Test confirmation: {prompt.Code}");

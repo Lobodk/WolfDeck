@@ -27,7 +27,7 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
     }
     private sealed record Cell(Guid Id, int Slot, string Label, ButtonArt Art, TileReading? Reading = null);
     private sealed record View(string Revision, Guid Profile, Guid Page, string ProfileName, string PageName,
-        int Rows, int Columns, int Gap, Cell[] Cells);
+        int Rows, int Columns, int Gap, bool Rectangular, Cell[] Cells);
 
     internal async Task<object> Handle(Guid device, string type, JsonElement payload, CancellationToken token)
     {
@@ -47,10 +47,11 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
                 state.Sent = view;
                 bool delta = previous is not null && previous.Revision == clientRev &&
                     previous.Profile == view.Profile && previous.Page == view.Page &&
-                    previous.Rows == view.Rows && previous.Columns == view.Columns && previous.Gap == view.Gap;
+                    previous.Rows == view.Rows && previous.Columns == view.Columns && previous.Gap == view.Gap &&
+                    previous.Rectangular == view.Rectangular;
                 return new
                 {
-                    status = "board", view.Revision, view.ProfileName, view.PageName, view.Rows, view.Columns, view.Gap,
+                    status = "board", view.Revision, view.ProfileName, view.PageName, view.Rows, view.Columns, view.Gap, view.Rectangular,
                     reset = !delta,
                     cells = delta ? view.Cells.Where(c => !previous!.Cells.Contains(c)).ToArray() : view.Cells,
                     removed = delta ? previous!.Cells.Where(c => !view.Cells.Any(n => n.Id == c.Id)).Select(c => c.Id).ToArray() : []
@@ -128,7 +129,7 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
         var page = profile.Pages.FirstOrDefault(p => p.Id == state.Page) ?? profile.Pages[0];
         state.Page = page.Id;
         return new View($"{revision}:{state.Change}:{page.Id:N}", profile.Id, page.Id, profile.Name, page.Name,
-            profile.Rows, profile.Columns, profile.Gap, page.Buttons.Select(b =>
+            profile.Rows, profile.Columns, profile.Gap, profile.Rectangular, page.Buttons.Select(b =>
             {
                 var reading = integrations?.Read(b);
                 return new Cell(b.Id, b.Slot, b.Label, b.Appearance(reading?.Active ?? state.Active.Contains(b.Id)), reading);

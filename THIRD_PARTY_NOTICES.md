@@ -11,6 +11,7 @@ La licencia MIT de WolfDeck se aplica al código propio. El nombre y el logotipo
 | Microsoft .NET, Windows Desktop y ASP.NET Core 10.0.11 x64 (Windows) | MIT y avisos de componentes de terceros. Textos de los paquetes oficiales en `licenses/` del ZIP. |
 | Java-WebSocket 1.6.1 y SLF4J API 2.0.16 (Android) | MIT. Textos en `assets/licenses/` del APK. |
 | ZXing Core 3.5.4, Kotlin y AndroidX/Jetpack Compose (Android) | Apache-2.0. Texto de licencia en `assets/licenses/` del APK y avisos empaquetados por AndroidX. |
+| Bouncy Castle Java 1.87 (Android) | MIT. Verificación Ed25519 de actualizaciones. Texto en `META-INF/LICENSE.md` del APK. |
 
 WolfDeck usa el protocolo oficial de OBS para conectarse a una instancia local que el usuario configura. La integración gratuita y opcional con Star Citizen usa únicamente la API oficial de RSI, bajo sus condiciones. WolfDeck es independiente y no está respaldado ni mantenido por RSI o Cloud Imperium Games. WolfDeck distribuye su adaptador original. El SDK de CIG y el arte del juego quedan fuera de la distribución. [Documentación oficial](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/) · [SDK y condiciones](https://github.com/cig-oss/starcitizen-sdk)
 
@@ -27,6 +28,7 @@ WolfDeck's MIT license covers its original code. The official name and logo iden
 | Microsoft .NET, Windows Desktop, and ASP.NET Core 10.0.11 x64 (Windows) | MIT and third-party component notices. Official package texts in the ZIP under `licenses/`. |
 | Java-WebSocket 1.6.1 and SLF4J API 2.0.16 (Android) | MIT. Texts in the APK under `assets/licenses/`. |
 | ZXing Core 3.5.4, Kotlin, and AndroidX/Jetpack Compose (Android) | Apache-2.0. License text in the APK under `assets/licenses/`, plus notices packaged by AndroidX. |
+| Bouncy Castle Java 1.87 (Android) | MIT. Ed25519 verification for updates. License in `META-INF/LICENSE.md` in the APK. |
 
 WolfDeck uses the official OBS protocol to connect to a local instance the user configures. The free, optional Star Citizen integration uses the official RSI API under its terms. WolfDeck is independent and is neither endorsed nor supported by RSI or Cloud Imperium Games. WolfDeck distributes its original adapter. The distribution excludes the CIG SDK and game artwork. [Official documentation](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/) · [SDK and terms](https://github.com/cig-oss/starcitizen-sdk)
 

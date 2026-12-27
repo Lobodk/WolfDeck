@@ -42,7 +42,7 @@ internal sealed class IntegrationHub : IDisposable
 
     internal TileReading? Read(DeckButton button)
     {
-        var action = button.Tap.Concat(button.Hold).FirstOrDefault(a => IntegrationSpec.Supports(a.Kind));
+        var action = button.Tap.Concat(button.Hold).FirstOrDefault(a => IntegrationSpec.Supports(a.Kind) && a.Kind != "sc_action");
         if (action is null) return null;
         var key = action with { Approved = null };
         if (lifetime.IsCancellationRequested || needed.Count >= 128 && !needed.ContainsKey(key))

@@ -2,7 +2,9 @@
 
 ![WolfDeck logo](assets/brand/wolfdeck.png)
 
-# WolfDeck · v0.9.1 Beta
+# WolfDeck · v0.10.0
+
+WolfDeck's first stable release brings redesigned Windows and Android interfaces, a built-in icon library, adaptive and customizable buttons, integrated updates, and 191 Star Citizen actions translated into English and Spanish.
 
 Turn an Android phone or tablet into a control deck for your Windows PC over a private local network. WolfDeck is an independent alternative to Stream Deck-style controllers. Elgato, OBS, and Cloud Imperium Games are projects and brands independent of WolfDeck.
 
@@ -10,12 +12,14 @@ Turn an Android phone or tablet into a control deck for your Windows PC over a p
 
 | Platform | Requirements | File |
 |---|---|---|
-| Windows | Windows 11 x64 or Windows 10 x64 22H2. .NET runtime included. | [Installer](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.1-beta/WolfDeck-Setup-x64.exe) · [Portable ZIP](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.1-beta/WolfDeck-Portable-x64.zip) |
-| Android | Android 10 (API 29) or later. Camera for QR scanning. | [Signed Release APK](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.1-beta/WolfDeck-Android.apk) |
+| Windows | Windows 11 x64 or Windows 10 x64 22H2. .NET runtime included. | [Installer](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.0/WolfDeck-Setup-x64.exe) · [Portable ZIP](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.0/WolfDeck-Portable-x64.zip) |
+| Android | Android 10 (API 29) or later. Camera for QR scanning. | [Signed Release APK](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.0/WolfDeck-Android.apk) |
 
-[Beta release notes](docs/releases/v0.9.1-beta.md) · [SHA-256 checksums](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.1-beta/SHA256SUMS.txt)
+[Release notes](docs/releases/v0.10.0.md) · [SHA-256 checksums](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.0/SHA256SUMS.txt)
 
-[v0.9.1 Beta](docs/releases/v0.9.1-beta.md) introduces per-user Windows setup and updates from **Settings**. The first install starts with its own data and later updates preserve it. Update the portable edition manually. Setup does not carry an Authenticode signature. WolfDeck verifies the Ed25519 signature, size, and SHA-256 before installing an update.
+The Windows editor and Android deck share a local vector icon library. To update an installed copy from v0.9.1, select **Stable** in **Settings → Updates**. Setup keeps existing installed data and carries no Authenticode signature. WolfDeck verifies Ed25519, size, and SHA-256 before installing an update.
+
+From v0.10.0, Android also offers **Settings → Updates**. After verifying the APK, WolfDeck opens the Android installer for confirmation. If Android asks, allow WolfDeck to install from this source.
 
 1. Verify the downloads by comparing their SHA-256 hashes with the published values. In PowerShell, use `Get-FileHash -Algorithm SHA256 <file>`.
 2. Run `WolfDeck-Setup-x64.exe` to install for your account. Windows SmartScreen may show a warning. Use **Settings → Updates** to check for new versions. For the portable edition, extract the ZIP to a user folder, run `WolfDeck.exe`, and update by extracting the new ZIP to a separate folder.
@@ -34,8 +38,8 @@ Turn an Android phone or tablet into a control deck for your Windows PC over a p
 
 ## Screenshots
 
-![Windows editor and key properties](docs/screenshots/editor.png)
-![48-key Android deck in the emulator](docs/screenshots/android.png)
+![Windows editor and key properties](docs/screenshots/v010-editor.png)
+![Android deck in landscape mode](docs/screenshots/v010-android.png)
 
 | Customization | Local integrations |
 |---|---|
@@ -49,7 +53,7 @@ Turn an Android phone or tablet into a control deck for your Windows PC over a p
 
 **Does it require administrator access?** The executable uses `asInvoker` and ships without an Authenticode signature. SmartScreen may show a warning. Windows restrictions may prevent sending shortcuts to elevated applications. [Security policy](SECURITY.md)
 
-**What still needs testing?** OBS and Star Citizen with the real applications running, temperature readings on compatible hardware, and more physical Android devices. WebM preview on Windows failed in the tested environment. MP4 worked in the native player, and the user confirmed WebM playback on Android. See the [beta notes](docs/releases/v0.9.0-beta.md) and [roadmap](ROADMAP.md).
+**What still needs testing?** OBS and Star Citizen with the real applications running, temperature readings on compatible hardware, and more physical Android devices. WebM preview on Windows failed in the tested environment. MP4 worked in the native player, and the user confirmed WebM playback on Android. See the [release notes](docs/releases/v0.10.0.md) and [roadmap](ROADMAP.md).
 
 ## Get involved
 

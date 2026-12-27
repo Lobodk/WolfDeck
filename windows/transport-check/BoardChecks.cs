@@ -20,6 +20,10 @@ internal static class BoardChecks
         store.Update(d => d with { Profiles = [profile], Assignments = [new(device, profile.Id)] });
         var loaded = new BoardStore(root).Snapshot().Document;
         Check(loaded.Profiles[0].Pages[0].Buttons[0].Id == tile.Id, "autosave did not survive reopen");
+        var modern = tile with { Art = tile.Art with { Icon = "landing", IconSize = 42 },
+            ActiveArt = tile.Art with { Icon = "rocket", IconColor = "#17DDF2" } };
+        Check(modern.Allows(modern.Tap[0]) && modern.Appearance(false).Icon == "landing" &&
+            modern.Appearance(true).Icon == "rocket" && !loaded.Profiles[0].Rectangular, "presentation or legacy board defaults changed");
 
         var first = AsJson(await runtime.Handle(device, "board.get", AsJson(new { revision = "" }), token));
         Check(first.GetProperty("reset").GetBoolean(), "initial board missing");
@@ -180,7 +184,7 @@ internal static class BoardChecks
         return new BoardRuntime(store, assets);
     }
 
-    internal static BoardRuntime CreateDenseBoard(string directory, IntegrationHub integrations)
+    internal static BoardRuntime CreateDenseBoard(string directory, IntegrationHub integrations, bool design = false)
     {
         var store = new BoardStore(directory);
         var assets = new BoardAssets(Path.Combine(directory, "media"));
@@ -189,7 +193,21 @@ internal static class BoardChecks
         var buttons = Enumerable.Range(0, 48).Select(slot => new DeckButton(Guid.NewGuid(), slot,
             slot == 0 ? "CPU" : slot == 1 ? "RAM" : $"K{slot + 1:00}", new(), null,
             slot is 0 or 1 ? [new("monitor", slot == 0 ? "cpu" : "ram")] : [], [])).ToArray();
-        store.Update(d => d with { Profiles = [profile with { Rows = 6, Columns = 8, Gap = 6,
+        if (design)
+        {
+            var sample = new (string Label, string Icon, string Color)[]
+            {
+                ("Inicio", "home", "#18DDF2"), ("Archivos", "folder", "#FFE35D"), ("Reproducir", "play", "#39F4D4"),
+                ("Navegador", "web", "#E1F7FF"), ("Silenciar", "mute", "#F5FAFF"), ("Volumen +", "volume_up", "#F5FAFF"),
+                ("Luces", "lights", "#FFE35D"), ("Escudos", "shield", "#18DDF2"), ("Motores", "engine", "#39F4D4"),
+                ("Tren de aterrizaje", "landing", "#F5FAFF"), ("Combustible", "fuel", "#39F4D4"), ("Radar", "radar", "#18DDF2")
+            };
+            buttons = sample.Select((item, slot) => new DeckButton(Guid.NewGuid(), slot, item.Label,
+                new ButtonArt(slot is 1 or 6 ? "#3E321A" : "#163E5B", "#0D2539", Icon: item.Icon,
+                    IconColor: item.Color), null, [], [])).ToArray();
+        }
+        store.Update(d => d with { Profiles = [profile with { Rows = design ? 3 : 6, Columns = design ? 4 : 8, Gap = 6,
+            Rectangular = design,
             Pages = [page with { Buttons = buttons }] }] });
         return new BoardRuntime(store, assets, integrations);
     }

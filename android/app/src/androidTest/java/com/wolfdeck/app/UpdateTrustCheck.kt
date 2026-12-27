@@ -1,0 +1,99 @@
+package com.wolfdeck.app
+
+import android.app.Activity
+import android.app.Instrumentation
+import android.os.Bundle
+import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
+import org.bouncycastle.crypto.signers.Ed25519Signer
+import org.bouncycastle.crypto.util.SubjectPublicKeyInfoFactory
+import java.security.SecureRandom
+import java.time.Instant
+import java.util.Base64
+
+class UpdateTrustCheck : Instrumentation() {
+    override fun onCreate(arguments: Bundle?) {
+        super.onCreate(arguments)
+        start()
+    }
+
+    override fun onStart() {
+        val report = Bundle()
+        try {
+            runChecks()
+            report.putString("stream", "\nPASS: Ed25519 root, delegation, invalid signature, invalid key, " +
+                "expired manifest/delegation, duplicate keys, asset inventory, version order\n")
+            finish(Activity.RESULT_OK, report)
+        } catch (error: Throwable) {
+            report.putString("stream", "\nFAIL: ${error.stackTraceToString()}")
+            finish(Activity.RESULT_CANCELED, report)
+        }
+    }
+
+    private fun runChecks() {
+        val random = SecureRandom()
+        val root = Ed25519PrivateKeyParameters(random)
+        val child = Ed25519PrivateKeyParameters(random)
+        val trust = UpdateTrust(publicKey(root))
+        val now = Instant.parse("2026-12-27T18:00:00Z")
+        val manifest = """
+            {"schema":1,"repository":"Lobodk/WolfDeck","version":"0.10.1","channel":"stable",
+            "sequence":3,"keyEpoch":0,"issuedAt":"2026-12-27T00:00:00Z","expiresAt":"2027-01-27T00:00:00Z",
+            "notes":"","assets":[
+                {"name":"WolfDeck-Android.apk","platform":"android","size":1000,"sha256":"${"a".repeat(64)}"},
+                {"name":"WolfDeck-Portable-x64.zip","platform":"win-x64","size":2000,"sha256":"${"b".repeat(64)}"},
+                {"name":"WolfDeck-Setup-x64.exe","platform":"win-x64","size":3000,"sha256":"${"c".repeat(64)}"}]}
+        """.trimIndent()
+        val delegation = """
+            {"schema":1,"repository":"Lobodk/WolfDeck","epoch":1,"publicKey":"${publicKey(child)}",
+            "notBefore":"2026-12-27T00:00:00Z","notAfter":"2027-01-20T00:00:00Z"}
+        """.trimIndent().encodeToByteArray()
+        val payload = manifest.encodeToByteArray()
+        val signature = sign(root, payload)
+        val tag = "v0.10.1"
+        val verified = trust.verify(tag, payload, signature, null, null, now)
+        check(verified.size == 1000L && verified.sequence == 3L && verified.sha256.hex() == "a".repeat(64))
+        val delegatedPayload = manifest.replace("\"keyEpoch\":0", "\"keyEpoch\":1").encodeToByteArray()
+        val delegationSignature = sign(root, delegation)
+        val delegatedSignature = sign(child, delegatedPayload)
+        check(trust.verify(tag, delegatedPayload, delegatedSignature, delegation, delegationSignature, now).epoch == 1)
+
+        rejected { trust.verify(tag, payload + byteArrayOf(32), signature, null, null, now) }
+        rejected { trust.verify(tag, payload, sign(child, payload), null, null, now) }
+        rejected { trust.verify("v0.10.2", payload, signature, null, null, now) }
+        rejected { trust.verify(tag, payload, signature, null, null, Instant.parse("2027-01-28T00:00:00Z")) }
+        rejected { trust.verify(tag, delegatedPayload, delegatedSignature, delegation, null, now) }
+        rejected {
+            trust.verify(tag, delegatedPayload, delegatedSignature, delegation, delegationSignature,
+                Instant.parse("2027-01-21T00:00:00Z"))
+        }
+        for (invalid in listOf(
+            manifest.replace("\"schema\":1", "\"schema\":1,\"schema\":1"),
+            manifest.replace("WolfDeck-Setup-x64.exe", "unknown.exe"),
+            manifest.replace("\"size\":1000", "\"size\":536870913"),
+            manifest.replace("\"channel\":\"stable\"", "\"channel\":\"beta\"")
+        )) {
+            val input = invalid.encodeToByteArray()
+            rejected { trust.verify(tag, input, sign(root, input), null, null, now) }
+        }
+        check(UpdateVersion.parse("0.10.0")!! > UpdateVersion.parse("0.10.0-beta.2")!!)
+        check(UpdateVersion.parse("0.10.0-preview") == null)
+    }
+
+    private fun rejected(action: () -> Unit) {
+        try {
+            action()
+        } catch (_: InvalidUpdate) {
+            return
+        }
+        error("Untrusted update was accepted")
+    }
+
+    private fun publicKey(key: Ed25519PrivateKeyParameters) = Base64.getEncoder().encodeToString(
+        SubjectPublicKeyInfoFactory.createSubjectPublicKeyInfo(key.generatePublicKey()).encoded)
+
+    private fun sign(key: Ed25519PrivateKeyParameters, data: ByteArray): ByteArray =
+        Ed25519Signer().apply {
+            init(true, key)
+            update(data, 0, data.size)
+        }.generateSignature()
+}

@@ -10,6 +10,7 @@ import android.webkit.WebView
 import android.widget.ImageView
 import android.widget.VideoView
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -23,10 +24,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,7 +54,13 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
     val playing = remember(positions) { positions.entries.sortedBy { it.key }.filter { (_, tile) ->
         tile.art.asset?.substringAfterLast('.') in setOf("gif", "mp4", "webm")
     }.take(2).map { it.key }.toSet() }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val context = LocalContext.current
+    val icons = remember(context.assets) {
+        context.assets.open("catalog.txt").bufferedReader().useLines { lines ->
+            lines.associate { line -> val parts = line.split('|'); parts[0] to PathParser().parsePathString(parts[4]).toPath() }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF081522))) {
         val compact = maxWidth > maxHeight
         Column(Modifier.fillMaxSize().padding(if (compact) 6.dp else 12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -59,8 +75,10 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
                 if (compact && status == R.string.lan_connected) {
                     Text(state.page, Modifier.weight(.6f), maxLines = 1, color = MaterialTheme.colorScheme.secondary)
                 }
-                TextButton(onClick = devices) { Text(stringResource(R.string.deck_devices), maxLines = 1) }
-                TextButton(onClick = settings) { Text(stringResource(R.string.deck_settings), maxLines = 1) }
+                val devicesText = stringResource(R.string.deck_devices)
+                val settingsText = stringResource(R.string.deck_settings)
+                TextButton(onClick = devices, modifier = Modifier.semantics { contentDescription = devicesText }) { Text("▣") }
+                TextButton(onClick = settings, modifier = Modifier.semantics { contentDescription = settingsText }) { Text("⚙") }
             }
             if (!compact || status != R.string.lan_connected)
                 Text(stringResource(status), Modifier.padding(bottom = 4.dp), maxLines = 1, style = MaterialTheme.typography.labelMedium)
@@ -68,7 +86,8 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
                 val density = LocalDensity.current
                 val gapPixels = minOf(with(density) { state.gap.dp.roundToPx() },
                     constraints.maxWidth / (state.columns * 2), constraints.maxHeight / (state.rows * 2))
-                val cellPixels = minOf((constraints.maxWidth - gapPixels * (state.columns - 1)) / state.columns,
+                val ratio = if (state.rectangular) 1.65 else 1.0
+                val cellPixels = minOf(((constraints.maxWidth - gapPixels * (state.columns - 1)) / (state.columns * ratio)).toInt(),
                     (constraints.maxHeight - gapPixels * (state.rows - 1)) / state.rows).coerceAtLeast(0)
                 val gap = with(density) { gapPixels.toDp() }
                 val size = with(density) { cellPixels.toDp() }
@@ -78,7 +97,10 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
                             repeat(state.columns) { column ->
                                 val slot = row * state.columns + column
                                 val tile = positions[slot]
-                                key(tile?.id ?: slot) { DeckKey(tile, size, slot in playing, fps, asset, press) }
+                                key(tile?.id ?: slot) {
+                                    DeckKey(tile, size * ratio.toFloat(), size, tile?.art?.icon?.let(icons::get),
+                                        slot in playing, fps, asset, press)
+                                }
                             }
                         }
                     }
@@ -90,12 +112,14 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DeckKey(tile: DeckTile?, size: androidx.compose.ui.unit.Dp, animate: Boolean, fps: Int,
+private fun DeckKey(tile: DeckTile?, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp,
+    icon: androidx.compose.ui.graphics.Path?, animate: Boolean, fps: Int,
     asset: (String) -> File?, press: (DeckTile, Boolean) -> Unit) {
+    val size = minOf(width, height)
     val shape = RoundedCornerShape(minOf(12.dp, size / 5))
-    val modifier = Modifier.size(size)
+    val modifier = Modifier.size(width, height)
     if (tile == null) {
-        Box(modifier.border(1.dp, Color(0xFF334155), shape))
+        Box(modifier.clip(shape).background(Color(0xFF102131)).border(1.dp, Color(0xFF314758), shape))
         return
     }
     val art = tile.art
@@ -115,16 +139,30 @@ private fun DeckKey(tile: DeckTile?, size: androidx.compose.ui.unit.Dp, animate:
         .border(1.dp, edge, shape)
         .semantics { if (stateLabel.isNotEmpty()) stateDescription = stateLabel }
         .combinedClickable(onClick = { press(tile, false) }, onLongClick = { press(tile, true) })) {
-        if (art.asset != null) TileMedia(art.asset, art, animate, fps, asset)
+        if (art.asset != null && !art.assetIcon && art.content != "text") TileMedia(art.asset, art, animate, fps, asset)
         val alignment = when (art.textPosition) {
             "top" -> Alignment.TopCenter
             "bottom" -> Alignment.BottomCenter
             else -> Alignment.Center
         }
-        val textSize = minOf(art.size.toFloat(), (size.value * .24f).coerceAtLeast(5f))
+        val hasIcon = art.content != "text" && (icon != null && art.asset == null || art.assetIcon && art.asset != null)
+        val textSize = minOf(art.size.toFloat(), (size.value * .16f).coerceIn(5f, 18f))
         val padding = minOf(5.dp, size / 10)
-        Column(Modifier.align(if (reading != null) Alignment.Center else alignment).fillMaxWidth().padding(padding),
+        Column(Modifier.align(if (reading != null || hasIcon) Alignment.Center else alignment).fillMaxWidth().padding(padding),
             horizontalAlignment = Alignment.CenterHorizontally) {
+            if (hasIcon) {
+                val iconSize = minOf(64.dp, size * minOf(art.iconSize / 100f, if (reading != null) .36f else .65f))
+                val iconTint = art.iconColor?.let(::color) ?: Color(0xFFD9F6FF)
+                if (art.assetIcon && art.asset != null) Box(Modifier.size(iconSize)) {
+                    TileMedia(art.asset, art, false, fps, asset)
+                } else if (icon != null) Canvas(Modifier.size(iconSize)) {
+                    scale(this.size.width / 24f, this.size.height / 24f, androidx.compose.ui.geometry.Offset.Zero) {
+                        drawPath(icon, iconTint, style = Stroke(width = 1.65f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    }
+                }
+            }
+            if (art.content != "icon")
+                DeckLabel(tile.label, art, textSize, size.value * if (reading == null) .36f else .26f)
             if (reading != null) {
                 val value = reading.value?.let {
                     val number = java.text.NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(it)
@@ -132,10 +170,6 @@ private fun DeckKey(tile: DeckTile?, size: androidx.compose.ui.unit.Dp, animate:
                 } ?: when (reading.active) { true -> "●"; false -> "○"; null -> "—" }
                 Text(value, color = tint, maxLines = 1, fontSize = (textSize * 1.1f).sp, lineHeight = (textSize * 1.2f).sp)
             }
-            Text(tile.label, color = color(art.textColor), fontSize = textSize.sp, lineHeight = (textSize * 1.14f).sp,
-                maxLines = if (reading != null) 1 else if (size < 70.dp) 2 else 3,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                fontFamily = when (art.font) { "serif" -> FontFamily.Serif; "monospace" -> FontFamily.Monospace; else -> FontFamily.SansSerif })
         }
         if (reading?.value != null && reading.unit == "%") {
             LinearProgressIndicator(progress = { (reading.value.toFloat() / 100).coerceIn(0f, 1f) },
@@ -143,6 +177,51 @@ private fun DeckKey(tile: DeckTile?, size: androidx.compose.ui.unit.Dp, animate:
                     .fillMaxWidth().height(2.dp), color = tint)
         }
     }
+}
+
+@Composable
+private fun DeckLabel(label: String, art: TileArt, maximum: Float, height: Float) {
+    val measure = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val family = when (art.font) { "serif" -> FontFamily.Serif; "monospace" -> FontFamily.Monospace; else -> FontFamily.SansSerif }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val widthPx = constraints.maxWidth
+        val heightPx = with(density) { height.dp.toPx() }
+        val result = remember(label, widthPx, heightPx, maximum, family, density) {
+            var fallback = "" to 5
+            for (size in maximum.toInt().coerceAtLeast(5) downTo 5) {
+                val style = TextStyle(fontFamily = family, fontSize = size.sp)
+                val lines = (heightPx / with(density) { (size * 1.16f).sp.toPx() }).toInt().coerceIn(1, 2)
+                fun fits(text: String) = measure.measure(text, style = style, softWrap = false, maxLines = 1).size.width <= widthPx
+                val formatted = wrapLabel(label, lines, size == 5, ::fits)
+                if (formatted != null) { fallback = formatted to size; break }
+            }
+            fallback
+        }
+        Text(result.first, Modifier.fillMaxWidth(), color = color(art.textColor), fontFamily = family,
+            fontSize = result.second.sp, lineHeight = (result.second * 1.16f).sp, maxLines = 2,
+            softWrap = false, textAlign = TextAlign.Center)
+    }
+}
+
+private fun wrapLabel(value: String, limit: Int, trim: Boolean, fits: (String) -> Boolean): String? {
+    val lines = mutableListOf<String>()
+    var current = ""
+    for (word in value.split(Regex("\\s+")).filter(String::isNotEmpty)) {
+        val candidate = if (current.isEmpty()) word else "$current $word"
+        if (fits(candidate)) current = candidate
+        else if (current.isNotEmpty() && lines.size + 1 < limit && fits(word)) {
+            lines.add(current)
+            current = word
+        } else {
+            if (!trim) return null
+            while (current.isNotEmpty() && !fits("$current…")) current = current.substringBeforeLast(' ', "")
+            lines.add(if (fits("…")) "$current…" else "")
+            return lines.joinToString("\n")
+        }
+    }
+    if (current.isNotEmpty()) lines.add(current)
+    return lines.joinToString("\n")
 }
 
 private fun color(text: String): Color = try { Color(parseColor(text)) } catch (_: IllegalArgumentException) { Color.White }

@@ -444,6 +444,7 @@ private fun ScreenSettings(awake: Boolean, immersive: Boolean, orientation: Int,
             Slider(value = idle.toFloat(), onValueChange = { dim(it.toInt()) }, valueRange = 0f..180f, steps = 5)
             Text(stringResource(R.string.deck_fps, fps))
             Slider(value = fps.toFloat(), onValueChange = { rate(it.toInt()) }, valueRange = 15f..60f, steps = 2)
+            AndroidUpdateSettings()
             Button(onClick = back) { Text(stringResource(R.string.deck_board)) }
         }
     }

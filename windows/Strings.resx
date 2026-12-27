@@ -166,7 +166,7 @@
   <data name="EditorActionConfig" xml:space="preserve"><value>Acciones</value></data>
   <data name="EditorAppearanceConfig" xml:space="preserve"><value>Apariencia</value></data>
   <data name="EditorMediaConfig" xml:space="preserve"><value>Multimedia</value></data>
-  <data name="EditorButtonProperties" xml:space="preserve"><value>Botón seleccionado</value></data>
+  <data name="EditorButtonProperties" xml:space="preserve"><value>Inspector de botón</value></data>
   <data name="EditorEmptyKeyHint" xml:space="preserve"><value>Elige una acción o añade un botón vacío.</value></data>
   <data name="EditorBrowse" xml:space="preserve"><value>Examinar…</value></data>
   <data name="EditorVideoCodecUnavailable" xml:space="preserve"><value>Windows no pudo reproducir este archivo con los códecs disponibles.</value></data>
@@ -295,4 +295,52 @@
   <data name="UpdateDownloading" xml:space="preserve"><value>Descargando el paquete verificado…</value></data>
   <data name="UpdateTransfer" xml:space="preserve"><value>{0:F1} % · {1:F1} de {2:F1} MiB · {3:F2} MiB/s</value></data>
   <data name="UpdateReady" xml:space="preserve"><value>Descarga verificada. La instalación cerrará WolfDeck y volverá a abrirlo.</value></data>
+  <data name="EditorStarBrowseActions" xml:space="preserve"><value>Buscar acción del juego…</value></data>
+  <data name="EditorStarChooseAction" xml:space="preserve"><value>Sin acción seleccionada</value></data>
+  <data name="EditorStarSearch" xml:space="preserve"><value>Buscar por nombre, identificador o categoría</value></data>
+  <data name="EditorStarNoActions" xml:space="preserve"><value>El juego no devolvió acciones disponibles.</value></data>
+  <data name="EditorStarNoMatches" xml:space="preserve"><value>No hay acciones que coincidan.</value></data>
+  <data name="EditorStarMatches" xml:space="preserve"><value>{0} acciones</value></data>
+  <data name="EditorStarSelect" xml:space="preserve"><value>Seleccionar acción</value></data>
+  <data name="EditorStarNameLights" xml:space="preserve"><value>Luces</value></data>
+  <data name="EditorStarNameMobiglas" xml:space="preserve"><value>Abrir mobiGlas</value></data>
+  <data name="EditorStarNameStarMap" xml:space="preserve"><value>Mapa estelar</value></data>
+  <data name="EditorStarNameWipeVisor" xml:space="preserve"><value>Limpiar visor</value></data>
+  <data name="EditorStarNameInventory" xml:space="preserve"><value>Inventario personal</value></data>
+  <data name="EditorStarNamePing" xml:space="preserve"><value>Pulso de escáner</value></data>
+  <data name="EditorStarTabAll" xml:space="preserve"><value>Todas</value></data>
+  <data name="EditorStarTabCharacter" xml:space="preserve"><value>Personaje</value></data>
+  <data name="EditorStarTabShips" xml:space="preserve"><value>Naves</value></data>
+  <data name="EditorStarRestrictSearch" xml:space="preserve"><value>Solo en esta pestaña</value></data>
+  <data name="EditorStarUntranslated" xml:space="preserve"><value>Sin traducción</value></data>
+  <data name="EditorPanels" xml:space="preserve"><value>Paneles</value></data>
+  <data name="EditorShowLibrary" xml:space="preserve"><value>Mostrar biblioteca</value></data>
+  <data name="EditorHideLibrary" xml:space="preserve"><value>Ocultar biblioteca</value></data>
+  <data name="EditorShowInspector" xml:space="preserve"><value>Mostrar inspector</value></data>
+  <data name="EditorHideInspector" xml:space="preserve"><value>Ocultar inspector</value></data>
+  <data name="EditorKeyShape" xml:space="preserve"><value>Forma</value></data>
+  <data name="EditorSquare" xml:space="preserve"><value>Cuadrados</value></data>
+  <data name="EditorRectangle" xml:space="preserve"><value>Rectangulares</value></data>
+  <data name="EditorPageCount" xml:space="preserve"><value>Página {0} de {1}</value></data>
+  <data name="EditorIconConfig" xml:space="preserve"><value>Icono</value></data>
+  <data name="EditorChooseIcon" xml:space="preserve"><value>Elegir icono</value></data>
+  <data name="EditorIconColor" xml:space="preserve"><value>Color del icono</value></data>
+  <data name="EditorIconSize" xml:space="preserve"><value>Tamaño del icono (%)</value></data>
+  <data name="EditorButtonContent" xml:space="preserve"><value>Mostrar en el botón</value></data>
+  <data name="EditorIconAndText" xml:space="preserve"><value>Icono y texto</value></data>
+  <data name="EditorIconOnly" xml:space="preserve"><value>Solo icono</value></data>
+  <data name="EditorTextOnly" xml:space="preserve"><value>Solo texto</value></data>
+  <data name="EditorSearchIcons" xml:space="preserve"><value>Buscar iconos</value></data>
+  <data name="EditorToggleFavorite" xml:space="preserve"><value>Añadir o quitar favorito</value></data>
+  <data name="EditorSelectIcon" xml:space="preserve"><value>Usar icono</value></data>
+  <data name="EditorIconGroupAll" xml:space="preserve"><value>Todos</value></data>
+  <data name="EditorIconGroupsystem" xml:space="preserve"><value>General y sistema</value></data>
+  <data name="EditorIconGroupaudio" xml:space="preserve"><value>Audio y multimedia</value></data>
+  <data name="EditorIconGroupstar" xml:space="preserve"><value>Star Citizen</value></data>
+  <data name="EditorIconGroupobs" xml:space="preserve"><value>OBS Studio</value></data>
+  <data name="EditorIconGrouphardware" xml:space="preserve"><value>Hardware</value></data>
+  <data name="EditorIconGroupCustom" xml:space="preserve"><value>Personalizados</value></data>
+  <data name="EditorIconGroupFavorites" xml:space="preserve"><value>Favoritos</value></data>
+  <data name="EditorNoIcons" xml:space="preserve"><value>No hay iconos en esta selección.</value></data>
+  <data name="EditorIconsFound" xml:space="preserve"><value>{0} iconos</value></data>
 </root>

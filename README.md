@@ -2,7 +2,9 @@
 
 ![Logotipo de WolfDeck](assets/brand/wolfdeck.png)
 
-# WolfDeck · v0.9.1 Beta
+# WolfDeck · v0.10.0
+
+Primera versión estable de WolfDeck. Renueva las interfaces de Windows y Android e incorpora una biblioteca local de iconos, botones adaptativos y personalizables, actualizaciones integradas y un selector con 191 acciones de Star Citizen traducidas al español y al inglés.
 
 Convierte un móvil o una tablet Android en una botonera para controlar tu PC Windows en una red local privada. WolfDeck es una alternativa independiente a las botoneras tipo Stream Deck. Elgato, OBS y Cloud Imperium Games son proyectos y marcas independientes de WolfDeck.
 
@@ -10,12 +12,14 @@ Convierte un móvil o una tablet Android en una botonera para controlar tu PC Wi
 
 | Plataforma | Requisitos | Archivo |
 |---|---|---|
-| Windows | Windows 11 x64 o Windows 10 x64 22H2. Runtime .NET incluido. | [Instalador](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.1-beta/WolfDeck-Setup-x64.exe) · [ZIP portable](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.1-beta/WolfDeck-Portable-x64.zip) |
-| Android | Android 10 (API 29) o posterior. Cámara para leer el QR. | [APK Release firmado](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.1-beta/WolfDeck-Android.apk) |
+| Windows | Windows 11 x64 o Windows 10 x64 22H2. Runtime .NET incluido. | [Instalador](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.0/WolfDeck-Setup-x64.exe) · [ZIP portable](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.0/WolfDeck-Portable-x64.zip) |
+| Android | Android 10 (API 29) o posterior. Cámara para leer el QR. | [APK Release firmado](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.0/WolfDeck-Android.apk) |
 
-[Notas de la beta](docs/releases/v0.9.1-beta.md) · [Sumas SHA-256](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.1-beta/SHA256SUMS.txt)
+[Notas de lanzamiento](docs/releases/v0.10.0.md) · [Sumas SHA-256](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.0/SHA256SUMS.txt)
 
-La [v0.9.1 Beta](docs/releases/v0.9.1-beta.md) incorpora un instalador Windows por cuenta y actualizaciones desde **Ajustes**. La instalación comienza con sus propios datos y conserva esos datos al actualizar. La edición portable se actualiza manualmente. El instalador carece de firma Authenticode. WolfDeck comprueba la firma Ed25519 de las actualizaciones y verifica el tamaño y el SHA-256 antes de instalarlas.
+El editor Windows y la botonera Android comparten una biblioteca local de iconos vectoriales. Para actualizar desde v0.9.1 con el instalador, selecciona **Estable** en **Ajustes → Actualizaciones**. El instalador conserva los datos de las instalaciones existentes y carece de firma Authenticode. WolfDeck comprueba Ed25519, tamaño y SHA-256 antes de instalar una actualización.
+
+Desde v0.10.0, Android también ofrece **Ajustes → Actualizaciones**. Tras verificar el APK, WolfDeck abre el instalador de Android para que confirmes la actualización. Si Android lo pide, concede a WolfDeck permiso para instalar desde esta fuente.
 
 1. Verifica las descargas comparando su SHA-256 con el publicado. En PowerShell usa `Get-FileHash -Algorithm SHA256 <archivo>`.
 2. Ejecuta `WolfDeck-Setup-x64.exe` para instalar en tu cuenta. Windows SmartScreen puede mostrar una advertencia. Busca nuevas versiones desde **Ajustes → Actualizaciones**. Si prefieres el portable, descomprime el ZIP en una carpeta de usuario y ejecuta `WolfDeck.exe`. Para actualizar el portable, extrae el ZIP nuevo en otra carpeta.
@@ -34,8 +38,8 @@ La [v0.9.1 Beta](docs/releases/v0.9.1-beta.md) incorpora un instalador Windows p
 
 ## Capturas
 
-![Editor Windows y propiedades de la tecla](docs/screenshots/editor.png)
-![Botonera Android de 48 teclas en el emulador](docs/screenshots/android.png)
+![Editor Windows y propiedades de la tecla](docs/screenshots/v010-editor.png)
+![Botonera Android en modo horizontal](docs/screenshots/v010-android.png)
 
 | Personalización | Integraciones locales |
 |---|---|
@@ -49,7 +53,7 @@ La [v0.9.1 Beta](docs/releases/v0.9.1-beta.md) incorpora un instalador Windows p
 
 **¿Requiere administrador?** El ejecutable usa `asInvoker` y se distribuye sin firma Authenticode. SmartScreen puede mostrar una advertencia. Las restricciones de Windows pueden impedir enviar atajos a una aplicación elevada. [Política de seguridad](SECURITY.md)
 
-**¿Qué queda por validar?** OBS y Star Citizen con sus aplicaciones reales, temperaturas en hardware compatible y más dispositivos Android físicos. La previsualización WebM en Windows falla en el entorno probado. MP4 funcionó en el reproductor nativo y el usuario confirmó WebM en Android. Consulta las [notas de la beta](docs/releases/v0.9.0-beta.md) y la [hoja de ruta](ROADMAP.md).
+**¿Qué queda por validar?** OBS y Star Citizen con sus aplicaciones reales, temperaturas en hardware compatible y más dispositivos Android físicos. La previsualización WebM en Windows falla en el entorno probado. MP4 funcionó en el reproductor nativo y el usuario confirmó WebM en Android. Consulta las [notas de lanzamiento](docs/releases/v0.10.0.md) y la [hoja de ruta](ROADMAP.md).
 
 ## Participar
 

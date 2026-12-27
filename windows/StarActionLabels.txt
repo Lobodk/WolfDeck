@@ -1,0 +1,191 @@
+emote_agree|Asentir|Agree
+emote_angry|Mostrar enfado|Show anger
+emote_atease|Ponerse en descanso|Stand at ease
+emote_attention|Ponerse firmes|Stand at attention
+emote_blah|Hacer el gesto de «bla, bla»|Make a «blah blah» gesture
+emote_bored|Mostrar aburrimiento|Act bored
+emote_bow|Hacer una reverencia|Bow
+emote_burp|Eructar|Burp
+emote_cheer|Vitorear|Cheer
+emote_chicken|Imitar una gallina|Act like a chicken
+emote_clap|Aplaudir|Clap
+emote_come|Hacer señas para que se acerquen|Beckon
+emote_cry|Llorar|Cry
+emote_dance|Bailar|Dance
+emote_disagree|Mostrar desacuerdo|Disagree
+emote_failure|Hacer un gesto de fracaso|Gesture failure
+emote_flex|Sacar músculo|Flex
+emote_flirt|Coquetear|Flirt
+emote_gasp|Jadear de sorpresa|Gasp
+emote_gloat|Fanfarronear|Gloat
+emote_greet|Saludar|Greet
+emote_laugh|Reír|Laugh
+emote_launch|Hacer la señal de despegue|Signal launch
+emote_point|Señalar|Point
+emote_rude|Hacer un gesto grosero|Make a rude gesture
+emote_salute|Hacer un saludo militar|Salute
+emote_sit|Sentarse|Sit
+emote_sleep|Dormir|Sleep
+emote_smell|Olfatear|Sniff
+emote_taunt|Provocar|Taunt
+emote_threaten|Amenazar|Threaten
+emote_wait|Hacer la señal de esperar|Signal to wait
+emote_wave|Saludar con la mano|Wave
+emote_whistle|Silbar|Whistle
+foip_cyclechannel|Cambiar canal de FOIP|Cycle FOIP channel
+foip_viewownplayer|Ver mi personaje en FOIP|View own character in FOIP
+headtrack_enabled|Activar o desactivar seguimiento de cabeza|Toggle head tracking
+headtrack_recenter_device|Recentrar seguimiento de cabeza|Recenter head tracking
+hmd_recenter|Recentrar visor de realidad virtual|Recenter VR headset
+hmd_theater_mode_toggle|Alternar modo cine del visor VR|Toggle VR theater mode
+hmd_toggle|Activar o desactivar visor VR|Toggle VR headset
+mobiglas|Abrir mobiGlas|Open mobiGlas
+pc_pit_inventory|Inventario personal|Personal inventory
+toggleEquipHelmet|Poner o quitar casco|Equip or remove helmet
+toggle_flashlight|Encender o apagar linterna|Toggle flashlight
+tractor_beam_vehicle_decrease_distance|Reducir distancia del rayo tractor|Decrease tractor beam distance
+tractor_beam_vehicle_increase_distance|Aumentar distancia del rayo tractor|Increase tractor beam distance
+v_atc_loading_area_request|Solicitar zona de carga a control de tráfico|Request loading area from air traffic control
+v_atc_request|Contactar con control de tráfico|Contact air traffic control
+v_close_all_doors|Cerrar todas las puertas|Close all doors
+v_dec_scan_focus_level|Reducir enfoque del escáner|Decrease scan focus
+v_deploy_landing_system|Desplegar tren de aterrizaje|Deploy landing gear
+v_eject|Eyectarse|Eject
+v_emergency_exit|Salida de emergencia|Emergency exit
+v_enter_remote_turret_1|Entrar en torreta remota 1|Enter remote turret 1
+v_enter_remote_turret_2|Entrar en torreta remota 2|Enter remote turret 2
+v_enter_remote_turret_3|Entrar en torreta remota 3|Enter remote turret 3
+v_flight_advanced_hud_off|Desactivar HUD avanzado de vuelo|Disable advanced flight HUD
+v_flight_advanced_hud_on|Activar HUD avanzado de vuelo|Enable advanced flight HUD
+v_flight_advanced_hud_toggle|Alternar HUD avanzado de vuelo|Toggle advanced flight HUD
+v_flightready|Preparar nave para el vuelo|Ready ship for flight
+v_ifcs_command_off|Desactivar modo comando del IFCS|Disable IFCS command mode
+v_ifcs_command_on|Activar modo comando del IFCS|Enable IFCS command mode
+v_ifcs_command_toggle|Alternar modo comando del IFCS|Toggle IFCS command mode
+v_ifcs_core_off|Desactivar núcleo del IFCS|Disable IFCS core
+v_ifcs_core_on|Activar núcleo del IFCS|Enable IFCS core
+v_ifcs_core_toggle|Alternar núcleo del IFCS|Toggle IFCS core
+v_ifcs_gravity_compensation_off|Desactivar compensación de gravedad|Disable gravity compensation
+v_ifcs_gravity_compensation_on|Activar compensación de gravedad|Enable gravity compensation
+v_ifcs_gravity_compensation_toggle|Alternar compensación de gravedad|Toggle gravity compensation
+v_ifcs_gsafe_off|Desactivar protección ante fuerzas G|Disable G-force safety
+v_ifcs_gsafe_on|Activar protección ante fuerzas G|Enable G-force safety
+v_ifcs_proximity_assist_off|Desactivar asistencia de proximidad|Disable proximity assist
+v_ifcs_proximity_assist_on|Activar asistencia de proximidad|Enable proximity assist
+v_ifcs_proximity_assist_toggle|Alternar asistencia de proximidad|Toggle proximity assist
+v_ifcs_reset_gmeter_max|Reiniciar el máximo del medidor de fuerzas G|Reset maximum G-meter reading
+v_ifcs_speed_limiter_down|Reducir el límite de velocidad|Decrease speed limit
+v_ifcs_speed_limiter_off|Desactivar limitador de velocidad|Disable speed limiter
+v_ifcs_speed_limiter_on|Activar limitador de velocidad|Enable speed limiter
+v_ifcs_speed_limiter_toggle|Alternar limitador de velocidad|Toggle speed limiter
+v_ifcs_speed_limiter_up|Aumentar el límite de velocidad|Increase speed limit
+v_ifcs_stability_off|Desactivar asistencia de estabilidad|Disable stability assist
+v_ifcs_stability_on|Activar asistencia de estabilidad|Enable stability assist
+v_ifcs_stability_toggle|Alternar asistencia de estabilidad|Toggle stability assist
+v_ifcs_throttle_set_normal|Acelerador en modo normal|Set normal throttle mode
+v_ifcs_throttle_set_sticky|Mantener posición del acelerador|Hold throttle position
+v_ifcs_throttle_swap_mode|Alternar modo del acelerador|Toggle throttle mode
+v_ifcs_toggle_esp|Alternar precisión mejorada de control (ESP)|Toggle enhanced stick precision (ESP)
+v_ifcs_toggle_gforce_safety|Alternar protección ante fuerzas G|Toggle G-force safety
+v_ifcs_vector_decoupling_off|Desactivar desacoplamiento vectorial|Disable vector decoupling
+v_ifcs_vector_decoupling_on|Activar desacoplamiento vectorial|Enable vector decoupling
+v_ifcs_vector_decoupling_toggle|Alternar desacoplamiento vectorial|Toggle vector decoupling
+v_ifcs_wind_compensation_off|Desactivar compensación del viento|Disable wind compensation
+v_ifcs_wind_compensation_on|Activar compensación del viento|Enable wind compensation
+v_ifcs_wind_compensation_toggle|Alternar compensación del viento|Toggle wind compensation
+v_inc_scan_focus_level|Aumentar enfoque del escáner|Increase scan focus
+v_invoke_ping|Pulso de radar|Radar ping
+v_jettison_volatile_cargo|Expulsar carga volátil|Jettison volatile cargo
+v_light_amplification_off|Desactivar amplificación de luz|Disable light amplification
+v_light_amplification_on|Activar amplificación de luz|Enable light amplification
+v_light_amplification_toggle|Alternar amplificación de luz|Toggle light amplification
+v_lights_off|Apagar luces|Turn off lights
+v_lights_on|Encender luces|Turn on lights
+v_lights|Luces|Lights
+v_lock_all_doors|Bloquear todas las puertas|Lock all doors
+v_lock_all_ports|Bloquear todos los puertos de acceso|Lock all access ports
+v_master_mode_cycle|Cambiar modo maestro|Cycle master mode
+v_master_mode_set_nav|Modo maestro NAV|Set NAV master mode
+v_master_mode_set_scm|Modo maestro SCM|Set SCM master mode
+v_mining_use_consumable1|Usar consumible de minería 1|Use mining consumable 1
+v_mining_use_consumable2|Usar consumible de minería 2|Use mining consumable 2
+v_mining_use_consumable3|Usar consumible de minería 3|Use mining consumable 3
+v_mining_use_permanent_modifier|Usar modificador permanente de minería|Use permanent mining modifier
+v_open_all_doors|Abrir todas las puertas|Open all doors
+v_operator_mode_cycle_back|Modo de operador anterior|Previous operator mode
+v_operator_mode_cycle_forward|Modo de operador siguiente|Next operator mode
+v_power_set_off|Cortar energía de la nave|Turn off ship power
+v_power_set_on|Restablecer energía de la nave|Turn on ship power
+v_power_set_shields_off|Cortar energía de los escudos|Turn off shield power
+v_power_set_shields_on|Restablecer energía de los escudos|Turn on shield power
+v_power_set_thrusters_off|Cortar energía de los propulsores|Turn off thruster power
+v_power_set_thrusters_on|Restablecer energía de los propulsores|Turn on thruster power
+v_power_set_weapons_off|Cortar energía de las armas|Turn off weapon power
+v_power_set_weapons_on|Restablecer energía de las armas|Turn on weapon power
+v_power_toggle_shields|Alternar energía de los escudos|Toggle shield power
+v_power_toggle_thrusters|Alternar energía de los propulsores|Toggle thruster power
+v_power_toggle_weapons|Alternar energía de las armas|Toggle weapon power
+v_power_toggle|Alternar energía de la nave|Toggle ship power
+v_retract_landing_system|Retraer tren de aterrizaje|Retract landing gear
+v_salvage_cycle_modifiers_focused|Cambiar modificador del cabezal seleccionado|Cycle modifiers on focused salvage head
+v_salvage_cycle_modifiers_left|Cambiar modificador de salvamento izquierdo|Cycle left salvage modifiers
+v_salvage_cycle_modifiers_right|Cambiar modificador de salvamento derecho|Cycle right salvage modifiers
+v_salvage_cycle_modifiers_structural|Cambiar modificador de salvamento estructural|Cycle structural salvage modifiers
+v_salvage_decrease_beam_spacing|Reducir separación entre haces de salvamento|Decrease salvage beam spacing
+v_salvage_focus_all_heads|Seleccionar todos los cabezales de salvamento|Focus all salvage heads
+v_salvage_focus_disintegrate|Seleccionar desintegración del casco|Focus hull disintegration
+v_salvage_focus_fracture|Seleccionar fractura del casco|Focus hull fracturing
+v_salvage_focus_left|Seleccionar cabezal de salvamento izquierdo|Focus left salvage head
+v_salvage_focus_right|Seleccionar cabezal de salvamento derecho|Focus right salvage head
+v_salvage_increase_beam_spacing|Aumentar separación entre haces de salvamento|Increase salvage beam spacing
+v_salvage_reset_gimbal|Centrar el láser de salvamento|Reset salvage gimbal
+v_salvage_toggle_beam_spacing_axis|Cambiar eje de separación de los haces|Toggle beam spacing axis
+v_salvage_toggle_gimbal_mode|Alternar modo de orientación del láser de salvamento|Toggle salvage gimbal mode
+v_scanning_trigger_scan|Ejecutar escaneo|Trigger scan
+v_self_destruct|Autodestrucción|Self-destruct
+v_set_flight_mode|Seleccionar modo de vuelo|Select flight mode
+v_set_guns_mode|Seleccionar modo de armamento|Select weapons mode
+v_set_mining_mode|Seleccionar modo de minería|Select mining mode
+v_set_quantum_mode|Seleccionar modo de salto cuántico|Select quantum mode
+v_set_refuel_mode|Seleccionar modo de repostaje|Select refueling mode
+v_set_salvage_mode|Seleccionar modo de salvamento|Select salvage mode
+v_set_scan_mode|Seleccionar modo de escaneo|Select scanning mode
+v_starmap|Mapa estelar|Star map
+v_target_hail|Llamar al objetivo|Hail target
+v_toggle_all_doorlocks|Alternar bloqueo general de puertas|Toggle all door locks
+v_toggle_all_doors|Alternar apertura general de puertas|Toggle all doors
+v_toggle_all_portlocks|Alternar bloqueo general de puertos de acceso|Toggle all access port locks
+v_toggle_docking_request|Solicitar o cancelar acoplamiento|Toggle docking request
+v_toggle_landing_system|Alternar tren de aterrizaje|Toggle landing gear
+v_toggle_mining_laser_type|Cambiar tipo de láser de minería|Toggle mining laser type
+v_toggle_qdrive_engagement|Alternar activación del motor cuántico|Toggle quantum drive engagement
+v_transform_cycle|Alternar transformación de la nave|Cycle ship transformation
+v_transform_deploy|Desplegar transformación de la nave|Deploy ship transformation
+v_transform_retract|Retraer transformación de la nave|Retract ship transformation
+v_unlock_all_doors|Desbloquear todas las puertas|Unlock all doors
+v_unlock_all_ports|Desbloquear todos los puertos de acceso|Unlock all access ports
+v_vtol_off|Desactivar modo VTOL|Disable VTOL mode
+v_vtol_on|Activar modo VTOL|Enable VTOL mode
+v_vtol_toggle|Alternar modo VTOL|Toggle VTOL mode
+v_weapon_gimbals_state_set_locked|Bloquear soportes orientables de armas|Lock weapon gimbals
+v_weapon_gimbals_state_set_unlocked|Desbloquear soportes orientables de armas|Unlock weapon gimbals
+v_weapon_gimbals_state_toggle|Alternar bloqueo de soportes de armas|Toggle weapon gimbal lock
+v_weapon_pip_combination_type_set_combined_weapon_group|Combinar indicadores PIP por grupo de armas|Combine PIPs by weapon group
+v_weapon_pip_combination_type_set_single|Usar un indicador PIP único|Use a single PIP
+v_weapon_pip_combination_type_toggle|Alternar combinación de indicadores PIP|Toggle PIP combination
+v_weapon_pip_fade_off|Desactivar desvanecimiento del indicador PIP|Disable PIP fading
+v_weapon_pip_fade_on|Activar desvanecimiento del indicador PIP|Enable PIP fading
+v_weapon_pip_fade_toggle|Alternar desvanecimiento del indicador PIP|Toggle PIP fading
+v_weapon_pip_prec_line_off|Desactivar línea de precisión del PIP|Disable PIP precision line
+v_weapon_pip_prec_line_on|Activar línea de precisión del PIP|Enable PIP precision line
+v_weapon_pip_prec_line_toggle|Alternar línea de precisión del PIP|Toggle PIP precision line
+v_weapon_pip_set_lag|Usar indicador PIP de retraso|Set lag PIP
+v_weapon_pip_set_lead|Usar indicador PIP de adelanto|Set lead PIP
+v_weapon_pip_toggle_lead_lag|Alternar PIP de adelanto y retraso|Toggle lead and lag PIP
+v_weapon_staggered_fire_off|Desactivar fuego escalonado|Disable staggered fire
+v_weapon_staggered_fire_on|Activar fuego escalonado|Enable staggered fire
+v_weapon_staggered_fire_toggle|Alternar fuego escalonado|Toggle staggered fire
+v_weapon_ui_scale_off|Desactivar escalado de la interfaz de armas|Disable weapon UI scaling
+v_weapon_ui_scale_on|Activar escalado de la interfaz de armas|Enable weapon UI scaling
+v_weapon_ui_scale_toggle|Alternar escalado de la interfaz de armas|Toggle weapon UI scaling
+visor_wipe|Limpiar visor|Wipe visor

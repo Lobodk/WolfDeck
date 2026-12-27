@@ -7,8 +7,8 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);transport/**;transport-check/**;identity/**;ui-check/**;updates/**;setup/**;update-check/**</DefaultItemExcludes>
     <ApplicationIcon>../assets/brand/wolfdeck.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.9.1-beta</Version>
-    <FileVersion>0.9.1.0</FileVersion>
+    <Version>0.10.0</Version>
+    <FileVersion>0.10.0.0</FileVersion>
     <Product>WolfDeck</Product>
     <AssemblyTitle>WolfDeck</AssemblyTitle>
     <Description>Botonera local para Windows y Android</Description>
@@ -16,6 +16,8 @@
     <NeutralLanguage>es</NeutralLanguage>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="StarActionLabels.txt" LogicalName="WolfDeck.StarActionLabels.txt" />
+    <EmbeddedResource Include="../assets/icons/catalog.txt" LogicalName="WolfDeck.Icons.txt" />
     <ProjectReference Include="identity/WolfDeck.Identity.csproj" />
     <ProjectReference Include="transport/WolfDeck.Transport.csproj" />
     <ProjectReference Include="updates/WolfDeck.Updates.csproj" />

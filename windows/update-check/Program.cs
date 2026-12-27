@@ -50,7 +50,8 @@ var oldVersion = UpdateVersion.FromFile(args[1]);
 var nextVersion = UpdateVersion.FromFile(args[2]);
 Check(nextVersion.CompareTo(oldVersion) > 0, "test fixture versions");
 var package = Describe(UpdateTrust.PackageFile, "win-x64", next);
-var manifest = new UpdateManifest(1, UpdateTrust.Repository, nextVersion.ToString(), "beta", 3, 0,
+string channel = nextVersion.Beta.HasValue ? "beta" : "stable";
+var manifest = new UpdateManifest(1, UpdateTrust.Repository, nextVersion.ToString(), channel, 3, 0,
     now.AddMinutes(-1), now.AddDays(1), "fixture",
     [Describe(UpdateTrust.SetupFile, "win-x64", [1]), package, Describe(UpdateTrust.AndroidFile, "android", [2])]);
 byte[] data = Encode(manifest);
@@ -60,7 +61,8 @@ Reject(() => trust.Verify(data, Sign(other, data), null, null, now), "incorrect 
 Reject(() => trust.Verify([.. data, 32], signature, null, null, now), "modified manifest");
 Reject(() => Verify(manifest with { Repository = "local/not-wolfdeck" }), "repository substitution");
 Reject(() => Verify(manifest with { ExpiresAt = now.AddSeconds(-1) }), "expired manifest");
-Reject(() => Verify(manifest with { Channel = "stable" }), "incorrect channel");
+string otherChannel = channel == "beta" ? "stable" : "beta";
+Reject(() => Verify(manifest with { Channel = otherChannel }), "incorrect channel");
 Reject(() => Verify(manifest with { Assets = [package with { Platform = "linux" }, .. manifest.Assets.Where(x => x != package)] }),
     "incorrect platform");
 byte[] delegation = Encode(new SigningDelegation(1, UpdateTrust.Repository, 2, Public(other), now.AddMinutes(-1), now.AddDays(30)));
@@ -77,7 +79,7 @@ Reject(() => layout.Observe(Verify(manifest with { Sequence = 5 }), oldVersion),
 Console.WriteLine("PASS Ed25519, repository, version, expiry, platform, replay and delegated rotation");
 
 var url = new Uri($"https://github.com/{UpdateTrust.Repository}/releases/download/v{nextVersion}/");
-var api = Encode(new[] { new { draft = false, prerelease = true, tag_name = "v" + nextVersion,
+var api = Encode(new[] { new { draft = false, prerelease = nextVersion.Beta.HasValue, tag_name = "v" + nextVersion,
     assets = new[] { UpdateTrust.ManifestFile, UpdateTrust.SignatureFile, UpdateTrust.SetupFile, UpdateTrust.PackageFile, UpdateTrust.AndroidFile }
         .Select(name => new { name }) } });
 var handler = new FakeHttp(uri => uri.Host == "api.github.com" ? new ByteArrayContent(api) : uri.Segments[^1] switch
@@ -88,8 +90,8 @@ var handler = new FakeHttp(uri => uri.Host == "api.github.com" ? new ByteArrayCo
     _ => throw new InvalidOperationException("Unexpected network request")
 });
 using var client = new ReleaseClient(trust, handler);
-var available = await client.Check("beta", oldVersion, default) ?? throw new Exception("Update not detected.");
-Check(await client.Check("stable", oldVersion, default) is null && await client.Check("beta", nextVersion, default) is null,
+var available = await client.Check(channel, oldVersion, default) ?? throw new Exception("Update not detected.");
+Check(await client.Check(otherChannel, oldVersion, default) is null && await client.Check(channel, nextVersion, default) is null,
     "channel or installed version filter");
 await client.Download(available, layout.Download(Guid.NewGuid()), null, default);
 foreach (var failed in new[] { next[..^1], next.Select((v, i) => i == 0 ? (byte)(v ^ 1) : v).ToArray() })

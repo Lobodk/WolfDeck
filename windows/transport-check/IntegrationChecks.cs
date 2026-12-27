@@ -24,7 +24,7 @@ internal static class IntegrationChecks
         Require(storage.Load() == access, "integration settings did not round trip");
         Require(File.ReadAllBytes(Path.Combine(directory, "phase4-private", "credentials.dpapi"))
             .AsSpan().IndexOf(Encoding.UTF8.GetBytes(access.ObsPassword)) < 0, "credential was written in clear text");
-        await CheckObs(access, token);
+        await CheckObs(storage, access, directory, token);
         await CheckStar(token);
         using var hardware = new HardwareMonitor();
         _ = hardware.Sample(true, true);
@@ -36,7 +36,7 @@ internal static class IntegrationChecks
         Console.WriteLine($"Core Audio render sessions discovered: {AudioMixer.Read().Length}");
     }
 
-    private static async Task CheckObs(IntegrationAccess access, CancellationToken token)
+    private static async Task CheckObs(IntegrationCredentials storage, IntegrationAccess access, string directory, CancellationToken token)
     {
         var builder = NewHost(HttpProtocols.Http1);
         await using var host = builder.Build();
@@ -44,9 +44,11 @@ internal static class IntegrationChecks
         var calls = new List<string>();
         string scene = "Initial";
         bool source = false, muted = false, recording = false, streaming = false;
+        int drop = 0, connections = 0;
         host.Map("/", async context =>
         {
             using var socket = await context.WebSockets.AcceptWebSocketAsync("obswebsocket.json");
+            Interlocked.Increment(ref connections);
             await Send(socket, new { op = 0, d = new { rpcVersion = 1, authentication = new { salt = "s", challenge = "c" } } }, context.RequestAborted);
             var identity = await Read(socket, context.RequestAborted);
             if (identity is null || identity.Value.GetProperty("op").GetInt32() != 1 ||
@@ -54,6 +56,7 @@ internal static class IntegrationChecks
             await Send(socket, new { op = 2, d = new { negotiatedRpcVersion = 1 } }, context.RequestAborted);
             while (await Read(socket, context.RequestAborted) is { } message)
             {
+                if (Interlocked.Exchange(ref drop, 0) != 0) { context.Abort(); return; }
                 var request = message.GetProperty("d");
                 string type = request.GetProperty("requestType").GetString()!;
                 calls.Add(type);
@@ -97,8 +100,38 @@ internal static class IntegrationChecks
             await obs.Execute(new("obs_stream_stop", ""), access, token), "OBS stop failed");
         Require(calls.Contains("StopRecord") && calls.Contains("StopStream"), "missing official requests");
         obs.Dispose();
+
+        storage.Save(access);
+        using var hub = new IntegrationHub(storage);
+        var store = new BoardStore(Path.Combine(directory, "obs-board"));
+        var board = new BoardRuntime(store, new BoardAssets(Path.Combine(directory, "obs-media")), hub);
+        var profile = store.Snapshot().Document.Profiles.Single();
+        var tile = new DeckButton(Guid.NewGuid(), 0, "Record", new(), null, [new("obs_record_start", "", true)], []);
+        store.Update(d => d with { Profiles = [profile with { Pages = [profile.Pages[0] with { Buttons = [tile] }] }] });
+        var device = Guid.NewGuid();
+        string revision = "";
+        var first = await Poll(async () => await ReadBoard() is { } cell &&
+            cell.GetProperty("reading").TryGetProperty("active", out var active) && active.ValueKind == JsonValueKind.False, token);
+        Require(first, "OBS status did not reach the Android board contract");
+        int connected = Volatile.Read(ref connections);
+        Interlocked.Exchange(ref drop, 1);
+        Require(await Poll(async () => await ReadBoard() is { } cell &&
+            cell.GetProperty("reading").GetProperty("available").ValueKind == JsonValueKind.False, token), "OBS disconnect was not reflected on the board");
+        Require(await Poll(async () => await ReadBoard() is { } cell &&
+            cell.GetProperty("reading").TryGetProperty("active", out var active) && active.ValueKind == JsonValueKind.False &&
+            Volatile.Read(ref connections) > connected, token), "OBS did not reconnect and restore board state");
+        hub.Dispose();
         await host.StopAsync(token);
-        Console.WriteLine("PASS OBS WebSocket 5 authentication, scenes, recording, broadcast, audio, sources and state (loopback fixture)");
+        Console.WriteLine("PASS OBS WebSocket 5 actions, incremental board state, disconnect and automatic reconnect (loopback fixture)");
+
+        async Task<JsonElement?> ReadBoard()
+        {
+            var result = JsonSerializer.SerializeToElement(await board.Handle(device, "board.get",
+                JsonSerializer.SerializeToElement(new { revision }), token), BoardStore.Json);
+            if (!result.TryGetProperty("cells", out var cells) || cells.GetArrayLength() == 0) return null;
+            revision = result.GetProperty("revision").GetString()!;
+            return cells[0];
+        }
     }
 
     private static async Task CheckStar(CancellationToken token)
@@ -109,9 +142,10 @@ internal static class IntegrationChecks
             Message(10, Float(1, .5f))))),
             Message(6, Message(1, Message(1, Pack(Float(1, 40), Float(2, 80))))),
             Message(9, Message(5, Float(1, 60))));
-        int triggered = 0;
+        int triggered = 0, drop = 0;
         host.MapPost("/sc.game.telemetry.v1.GameTelemetryService/{method}", async context =>
         {
+            if (Interlocked.Exchange(ref drop, 0) != 0) { context.Abort(); return; }
             bool authorized = context.Request.Headers.Authorization == "Bearer fixture";
             context.Response.ContentType = "application/grpc";
             context.Response.DeclareTrailer("grpc-status");
@@ -137,7 +171,11 @@ internal static class IntegrationChecks
             status["shields"].Value == 50 && status["health"].Value == 50 && status["fps"].Value == 60, "telemetry decoding mismatch");
         Require(!await client.Trigger("arbitrary", "fixture", token) &&
             await client.Trigger("v_lights", "fixture", token) && triggered == 1, "game action allowlist mismatch");
-        Console.WriteLine("PASS CIG gRPC/HTTP2 fields, passphrase and official single-tap action (loopback fixture)");
+        Interlocked.Exchange(ref drop, 1);
+        Require((await client.Sample("fixture", token)).Count == 0, "lost CIG connection retained telemetry");
+        Require(await Poll(async () => (await client.Sample("fixture", token)).TryGetValue("speed", out var value) &&
+            value.Value == 123, token), "CIG telemetry did not resume after disconnect");
+        Console.WriteLine("PASS CIG HTTP/2 telemetry, passphrase, catalog-only single tap, disconnect and reconnect (loopback fixture)");
 
         async Task<byte[]> Trigger(HttpContext context)
         {
@@ -184,5 +222,16 @@ internal static class IntegrationChecks
     private static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private static async Task<bool> Poll(Func<Task<bool>> condition, CancellationToken token)
+    {
+        long end = Environment.TickCount64 + 9500;
+        do
+        {
+            if (await condition()) return true;
+            await Task.Delay(150, token);
+        } while (Environment.TickCount64 < end);
+        return false;
     }
 }

@@ -28,6 +28,9 @@ internal static class Program
         if (args is ["--watch-keyboard"]) return WatchShortcut(application, true);
         if (args is ["--keyboard-recorder", var keyboardPath]) return CheckKeyboardRecorder(application, keyboardPath);
         if (args is ["--update-settings", var settingsPath]) return CheckUpdateSettings(application, settingsPath);
+        if (args is ["--star-search"]) return CheckStarSearch();
+        if (args is ["--star-picker", var starPath]) return CheckStarPicker(application, starPath);
+        if (args is ["--design-fixture", var designPath]) return CheckDesign(application, designPath);
         if (args is ["--action-tools", var toolsPath]) return CheckTools(application, Path.GetFullPath(toolsPath));
         if (args is ["--animated-preview", var gif]) return CheckGif(application, gif);
         if (args is ["--native-video", var video]) return CheckVideo(application, video);
@@ -118,6 +121,187 @@ internal static class Program
 
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+
+    private static int CheckStarSearch()
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("es");
+        var lights = StarActionChoice.Create("v_lights", "lights_controller", _ => "Luces");
+        var emote = StarActionChoice.Create("emote_agree", "player_emotes", _ => throw new InvalidOperationException());
+        var unclassified = StarActionChoice.Create("new_id", "new_category", _ => "Sin traducción");
+        StarActionChoice[] choices = [lights, emote, unclassified];
+        if (lights.Label != "v_lights · lights_controller — Luces" || !lights.Matches("LÚCES light") ||
+            !lights.Matches("v_lights") || lights.Matches("fuel") || !emote.Matches("asentir") ||
+            StarActionChoice.Labels.Count != 191 ||
+            !StarActionChoice.Filter(choices, StarActionTab.Character, "luces", false).SequenceEqual([lights]) ||
+            StarActionChoice.Filter(choices, StarActionTab.Character, "luces", true).Any() ||
+            !StarActionChoice.Filter(choices, StarActionTab.Character, " ", false).SequenceEqual([emote]) ||
+            !StarActionChoice.Filter(choices, StarActionTab.Ships, "", false).SequenceEqual([lights]) ||
+            !StarActionChoice.Filter(choices, StarActionTab.All, "", false).SequenceEqual(choices))
+            return 1;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+        if (StarActionChoice.Create("v_lights_off", "lights_controller", _ => "").Friendly != "Turn off lights")
+            return 1;
+        Console.WriteLine("PASS 191 bilingual labels, accents, global search, tab restriction and unclassified actions");
+        return 0;
+    }
+
+    private static int CheckDesign(Application application, string directory)
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("es");
+        directory = Path.GetFullPath(directory);
+        var storage = new BoardStore(Path.Combine(directory, "Board"));
+        var profile = BoardStore.NewProfile("WolfDeck", "Inicio");
+        var tiles = new (int Slot, string Label, string Kind, string Target, string Icon, string Color)[]
+        {
+            (0, "Inicio", "page", "back", "home", "#18DDF2"), (1, "Reproducir", "media", "play", "play", "#39F4D4"),
+            (2, "Pausar", "media", "play", "pause", "#F5FAFF"), (3, "Volumen +", "volume", "up", "volume_up", "#F5FAFF"),
+            (4, "Volumen -", "volume", "down", "volume_down", "#F5FAFF"), (5, "Luces", "sc_action", "v_lights", "lights", "#FFE35D"),
+            (6, "Escudos", "sc_metric", "shields", "shield", "#18DDF2"), (7, "Despegar", "sc_action", "v_flightready", "rocket", "#E0F7FF"),
+            (8, "Abrir puertas", "sc_action", "v_open_all_doors", "door", "#43F3E2"), (9, "Cerrar puertas", "sc_action", "v_close_all_doors", "door", "#43F3E2"),
+            (15, "CPU", "monitor", "cpu", "chip", "#42ECDD"), (16, "Encender", "sc_action", "v_power_set_on", "power", "#FC705F"),
+            (17, "Apagar", "sc_action", "v_power_set_off", "power", "#E8F7FF"), (23, "GPU", "monitor", "gpu", "gpu", "#42ECDD"),
+            (24, "Silenciar", "volume", "mute", "mute", "#F5FAFF"), (25, "Subir volumen", "volume", "up", "volume", "#F5FAFF"),
+            (26, "Bajar volumen", "volume", "down", "volume_down", "#F5FAFF"), (27, "Tren de aterrizaje", "sc_action", "v_toggle_landing_system", "landing", "#F5FAFF"),
+            (31, "RAM", "monitor", "ram", "ram", "#42ECDD")
+        };
+        var home = profile.Pages[0] with { Buttons = tiles.Select(item => new DeckButton(Guid.NewGuid(), item.Slot, item.Label,
+            new ButtonArt("#132638", "#0E1E2D", Icon: item.Icon, IconColor: item.Color), null,
+            [new(item.Kind, item.Target, false)], [])).ToArray() };
+        storage.Update(doc => doc with { Profiles = [profile with { Rows = 4, Columns = 8,
+            Pages = [home, new(Guid.NewGuid(), "Multimedia", null, []), new(Guid.NewGuid(), "Monitorización", null, [])] }] });
+        var window = new MainWindow(directory) { Width = 1400, Height = 880, ShowActivated = false };
+        int result = 1;
+        window.Loaded += async (_, _) =>
+        {
+            try
+            {
+                if (DeckIcons.All.Count < 40 || DeckLabel.Wrap("Tren de aterrizaje", 10, 2, t => t.Length, false) != "Tren de\naterrizaje" ||
+                    DeckLabel.Wrap("Extraordinariamente", 6, 2, t => t.Length, true) != "…")
+                    throw new InvalidOperationException("Catalog or label wrapping failed.");
+                await Task.Delay(350);
+                var grid = Walk(window).OfType<System.Windows.Controls.Primitives.UniformGrid>().Single(g => g.Children.Count == 32);
+                var key = (FrameworkElement)grid.Children[27];
+                var peer = System.Windows.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(key);
+                (peer?.GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)
+                    as System.Windows.Automation.Provider.IInvokeProvider)?.Invoke();
+                await Task.Delay(220);
+                Capture("editor.png");
+                window.Width = 910;
+                window.Height = 650;
+                await Task.Delay(210);
+                if (grid.ActualWidth <= 0 || Walk(window).OfType<GridSplitter>().Count() != 2)
+                    throw new InvalidOperationException("Workspace did not reflow.");
+                window.WindowState = WindowState.Maximized;
+                await Task.Delay(250);
+                Capture("editor-max.png");
+                Exception? pickerFailure = null;
+                _ = window.Dispatcher.BeginInvoke(() =>
+                {
+                    var popup = window.OwnedWindows.Cast<Window>().Single();
+                    try
+                    {
+                        var search = Walk(popup).OfType<TextBox>().Single();
+                        var list = Walk(popup).OfType<ListBox>().Single();
+                        search.Text = "radar";
+                        var icon = list.Items.Cast<ListBoxItem>().Single();
+                        if (!Equals(icon.Tag, "radar")) throw new InvalidOperationException("Icon search failed.");
+                        list.SelectedItem = icon;
+                        var favorite = Walk(popup).OfType<Button>().Single(b => Equals(b.Content, "Añadir o quitar favorito"));
+                        favorite.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        list.SelectedIndex = 0;
+                        var apply = Walk(popup).OfType<Button>().Single(b => Equals(b.Content, "Usar icono"));
+                        apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+                    catch (Exception error) { pickerFailure = error; }
+                    finally { if (popup.IsVisible) popup.Close(); }
+                }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                var picker = typeof(MainWindow).GetMethod("ChooseDeckIcon",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                picker.Invoke(window, null);
+                if (pickerFailure is not null) throw pickerFailure;
+                var saved = new BoardStore(Path.Combine(directory, "Board")).Snapshot().Document.Profiles.Single()
+                    .Pages[0].Buttons.Single(b => b.Slot == 27);
+                if (saved.Art.Icon != "radar" || saved.Tap is not [{ Target: "v_toggle_landing_system", Approved: false }] ||
+                    !File.ReadAllText(Path.Combine(directory, "icon-favorites.json")).Contains("radar", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Changing the icon changed the action, its authorization, or failed to save.");
+                Console.WriteLine("PASS WPF editor 4x8 at normal and maximized sizes, resizable columns, vector catalog and two-line text");
+                Console.WriteLine("PASS icon picker search, favorites and icon change preserving action and authorization");
+                result = 0;
+            }
+            catch (Exception error) { Console.Error.WriteLine(error.Message); }
+            finally { window.Close(); }
+        };
+        application.Run(window);
+        return result;
+
+        void Capture(string name)
+        {
+            var image = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            image.Render(window);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(image));
+            using var output = File.Create(Path.Combine(directory, name));
+            encoder.Save(output);
+        }
+
+        static IEnumerable<DependencyObject> Walk(DependencyObject node)
+        {
+            yield return node;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                foreach (var child in Walk(VisualTreeHelper.GetChild(node, i))) yield return child;
+        }
+    }
+
+    private static int CheckStarPicker(Application application, string directory)
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("es");
+        var window = new MainWindow(directory);
+        int result = 1;
+        window.ContentRendered += (_, _) =>
+        {
+            window.Dispatcher.BeginInvoke(() =>
+            {
+                var dialog = window.OwnedWindows.Cast<Window>().Single();
+                try
+                {
+                    var panel = Descendants(dialog).OfType<StackPanel>()
+                        .Single(p => p.Children.OfType<ListBox>().Any());
+                    var tabs = panel.Children.OfType<TabControl>().Single();
+                    var list = panel.Children.OfType<ListBox>().Single();
+                    var search = panel.Children.OfType<TextBox>().Single();
+                    var limit = panel.Children.OfType<CheckBox>().Single();
+                    tabs.SelectedIndex = 1;
+                    if (list.Items.Count != 1 || ((StarActionChoice)list.Items[0]).Name != "emote_agree")
+                        throw new InvalidOperationException("Character tab did not filter the list.");
+                    search.Text = "apagar luces";
+                    if (list.Items.Count != 1 || ((StarActionChoice)list.Items[0]).Name != "v_lights_off")
+                        throw new InvalidOperationException("Global search did not cross tabs.");
+                    limit.IsChecked = true;
+                    limit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    if (list.Items.Count != 0) throw new InvalidOperationException("Tab restriction was ignored.");
+                    search.Clear();
+                    if (list.Items.Count != 1 || ((StarActionChoice)list.Items[0]).Name != "emote_agree")
+                        throw new InvalidOperationException("Clearing search did not restore the tab.");
+                    Console.WriteLine("PASS WPF Star Citizen dialog, tabs and linked search field");
+                    result = 0;
+                }
+                catch (Exception error) { Console.Error.WriteLine(error.Message); }
+                finally { dialog.Close(); }
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            window.ChooseStarAction([("v_lights_off", "lights_controller"), ("emote_agree", "player_emotes")], "");
+            window.Close();
+        };
+        application.Run(window);
+        return result;
+
+        static IEnumerable<DependencyObject> Descendants(DependencyObject node)
+        {
+            yield return node;
+            foreach (var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())
+                foreach (var nested in Descendants(child))
+                    yield return nested;
+        }
+    }
 
     private static int CheckUpdateSettings(Application application, string directory)
     {

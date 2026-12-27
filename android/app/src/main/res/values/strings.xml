@@ -51,4 +51,17 @@
     <string name="deck_status_active">Activo</string>
     <string name="deck_status_inactive">Inactivo</string>
     <string name="deck_status_unavailable">Sin datos</string>
+    <string name="updates_title">Actualizaciones</string>
+    <string name="updates_check">Buscar actualizaciones</string>
+    <string name="updates_checking">Buscando actualizaciones…</string>
+    <string name="updates_current">No hay una versión más reciente para este canal.</string>
+    <string name="updates_available">Versión %1$s disponible</string>
+    <string name="updates_download">Descargar actualización</string>
+    <string name="updates_downloading">Descargando y verificando la actualización…</string>
+    <string name="updates_install">Instalar actualización</string>
+    <string name="updates_verifying">Verificando el APK…</string>
+    <string name="updates_permission">Permite que WolfDeck instale actualizaciones para esta aplicación. Vuelve aquí y pulsa Instalar actualización.</string>
+    <string name="updates_untrusted">La actualización no superó la verificación de seguridad.</string>
+    <string name="updates_io">No se pudo completar la comprobación o la descarga. Revisa la conexión y el espacio disponible.</string>
+    <string name="updates_failed">No se pudo abrir la actualización.</string>
 </resources>

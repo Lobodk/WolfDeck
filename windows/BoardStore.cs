@@ -11,7 +11,12 @@ namespace WolfDeck;
 internal sealed record BoardAction(string Kind, string Target, bool? Approved = null);
 internal sealed record ButtonArt(string Color = "#1B293B", string Accent = "#1B293B", string TextColor = "#F1F5F9",
     string Font = "sans-serif", int Size = 18, string TextPosition = "center", string Fit = "fit", int Scale = 100,
-    int X = 0, int Y = 0, string? Asset = null);
+    int X = 0, int Y = 0, string? Asset = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Icon = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? IconColor = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? IconSize = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Content = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AssetIcon = false);
 internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art, ButtonArt? ActiveArt,
     BoardAction[] Tap, BoardAction[] Hold, bool Enabled = false, string? AutoIcon = null)
 {
@@ -19,8 +24,34 @@ internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art
     internal ButtonArt Appearance(bool active)
     {
         var art = active ? ActiveArt ?? Art : Art;
-        return art with { Asset = art.Asset ?? AutoIcon };
+        if (art.Asset is not null) return art with { AssetIcon = false };
+        if (art.Icon is not null) return art;
+        if (AutoIcon is not null) return art with { Asset = AutoIcon, AssetIcon = true };
+        return art with { Icon = DefaultIcon(Tap.FirstOrDefault() ?? Hold.FirstOrDefault()) };
     }
+
+    private static string? DefaultIcon(BoardAction? action) => action?.Kind switch
+    {
+        "app" => "app", "folder" => "folder", "file" => "file", "web" => "web", "key" => "keyboard",
+        "page" or "profile" => "home", "media" => action.Target switch { "stop" => "stop", "next" => "next", _ => "play" },
+        "volume" => action.Target switch { "up" => "volume_up", "down" => "volume_down", "mute" => "mute", _ => "volume" },
+        "monitor" => action.Target switch { "cpu" => "chip", "gpu" => "gpu", "ram" => "ram", "temp" => "temperature", _ => "gauge" },
+        "sc_metric" => action.Target switch { "fuel" => "fuel", "shields" => "shield", "speed" => "gauge", _ => "radar" },
+        "sc_action" => action.Target switch
+        {
+            var x when x.Contains("landing", StringComparison.Ordinal) => "landing",
+            var x when x.Contains("light", StringComparison.Ordinal) => "lights",
+            var x when x.Contains("door", StringComparison.Ordinal) => "door",
+            var x when x.Contains("shield", StringComparison.Ordinal) => "shield",
+            var x when x.Contains("power", StringComparison.Ordinal) => "energy",
+            var x when x.Contains("quantum", StringComparison.Ordinal) || x.Contains("qdrive", StringComparison.Ordinal) => "quantum",
+            var x when x.Contains("helmet", StringComparison.OrdinalIgnoreCase) => "helmet",
+            _ => "rocket"
+        },
+        "obs_scene" => "scene", "obs_record_start" or "obs_record_stop" => "record",
+        "obs_stream_start" or "obs_stream_stop" => "broadcast", "obs_mic" => "mic", "obs_audio" => "volume", "obs_source" => "layers",
+        _ => null
+    };
 
     internal DeckButton WithoutApprovals() => this with
     {
@@ -30,7 +61,7 @@ internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art
 }
 internal sealed record DeckPage(Guid Id, string Name, Guid? Parent, DeckButton[] Buttons);
 internal sealed record DeckProfile(Guid Id, string Name, int Rows, int Columns, int Gap, string ForegroundApp,
-    DeckPage[] Pages);
+    DeckPage[] Pages, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Rectangular = false);
 internal sealed record DeckAssignment(Guid Device, Guid Profile);
 internal sealed record DeckDocument(int Version, DeckProfile[] Profiles, DeckAssignment[] Assignments,
     Dictionary<Guid, string>? DeviceNames = null);
@@ -149,7 +180,10 @@ internal sealed class BoardStore
         a.Font is "sans-serif" or "serif" or "monospace" && a.Size is >= 10 and <= 42 &&
         a.TextPosition is "top" or "center" or "bottom" && a.Fit is "fit" or "crop" &&
         a.Scale is >= 50 and <= 200 && a.X is >= -100 and <= 100 && a.Y is >= -100 and <= 100 &&
-        (a.Asset is null || BoardAssets.ValidId(a.Asset));
+        (a.Asset is null || BoardAssets.ValidId(a.Asset)) &&
+        (a.Icon is null || a.Icon is { Length: > 0 and <= 32 } && a.Icon.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')) &&
+        (a.IconColor is null || Color.IsMatch(a.IconColor)) && (a.IconSize is null or >= 20 and <= 65) &&
+        (a.Content is null or "icon" or "text");
 
     private static bool Actions(BoardAction[]? actions) => actions is { Length: <= 12 } && actions.All(a =>
         a != null && (a.Kind is "app" or "file" or "folder" or "web" or "key" or "media" or "volume"

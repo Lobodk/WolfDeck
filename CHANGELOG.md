@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## v0.10.0 · Primera versión estable / First stable release
+
+### Español
+
+- Actualizaciones integradas en Windows y Android con verificación Ed25519 y SHA-256. Android también verifica el certificado del APK y solicita confirmación antes de instalar.
+
+- Rediseñados el editor de Windows y la botonera Android. Añadidos paneles ajustables, cuadrículas cuadradas y rectangulares, y etiquetas que se ajustan a dos líneas.
+- Añadida biblioteca local de iconos vectoriales con búsqueda, categorías, favoritos, color y tamaño por estado. Se conservan multimedia, perfiles y permisos.
+- Incorporado el selector bilingüe de Star Citizen con 191 acciones, búsqueda global y pestañas. Consulta las [notas bilingües](docs/releases/v0.10.0.md).
+- Integraciones locales con OBS Studio y Star Citizen.
+
+### English
+
+- Integrated updates on Windows and Android with Ed25519 and SHA-256 verification. Android also checks the APK signing certificate and prompts before installing.
+- Redesigned Windows editor and Android deck with configurable panels, adaptive square or rectangular buttons, and labels fitted to two lines.
+- Built-in icon library with search, categories, favorites, and per-state color and size. Existing media, profiles, and action permissions carry over.
+- Local OBS Studio and Star Citizen integrations, including a bilingual picker for 191 Star Citizen actions with global search and tabs. See the [release notes](docs/releases/v0.10.0.md).
+
 ## v0.9.1 Beta
 
 - Añadidos el instalador Windows por cuenta y la actualización desde GitHub con firma Ed25519, control de versión y recuperación de los archivos anteriores. La primera instalación usa datos independientes de la versión portable. Consulta las [notas bilingües](docs/releases/v0.9.1-beta.md).

@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Input;
@@ -33,7 +34,6 @@ public partial class MainWindow : Window
     private readonly string dataDirectory;
     private readonly Dictionary<DeckButton, TextBlock> indicators = new();
     private AudioMixer.Session[] mixerChoices = [];
-    private (string Name, string Category)[] starChoices = [];
     private readonly CancellationTokenSource editorClosed = new();
     private readonly Dictionary<(Guid Profile, Guid Page, Guid Button), CancellationTokenSource> iconRequests = new();
     private readonly PairedDeviceStore devices;
@@ -52,6 +52,9 @@ public partial class MainWindow : Window
     private StackPanel? properties;
     private UniformGrid? tiles;
     private ScrollViewer? tileViewport;
+    private bool libraryHidden, inspectorHidden;
+    private double libraryWidth = 246, inspectorWidth = 308;
+    private HashSet<string>? favoriteIcons;
     private Point dragOrigin;
     private const string DragFormat = "WolfDeck/EditorSlot";
     private const string ActionDragFormat = "WolfDeck/EditorAction";
@@ -72,6 +75,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         this.dataDirectory = dataDirectory;
         Title = "WolfDeck";
+        VersionBadge.Text = "WolfDeck v" + typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
         Language = System.Windows.Markup.XmlLanguage.GetLanguage(CultureInfo.CurrentUICulture.IetfLanguageTag);
         var directory = Path.Combine(dataDirectory, "Board");
         integrations = new(new IntegrationCredentials(Path.Combine(dataDirectory, "Integrations")));
@@ -123,6 +127,7 @@ public partial class MainWindow : Window
             click();
         });
         button.Tag = label;
+        button.Style = (Style)FindResource("NavigationButton");
         button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         Navigation.Children.Add(button);
         if (Navigation.Children.Count == 1) HighlightNavigation(label);
@@ -133,7 +138,11 @@ public partial class MainWindow : Window
         deviceStatus.Clear();
         indicators.Clear();
         foreach (Button button in Navigation.Children)
-            button.Foreground = (Brush)FindResource(Equals(button.Tag, label) ? "AccentBrush" : "SecondaryTextBrush");
+        {
+            bool selected = Equals(button.Tag, label);
+            button.Foreground = (Brush)FindResource(selected ? "AccentBrush" : "InkBrush");
+            button.BorderBrush = selected ? (Brush)FindResource("AccentBrush") : Brushes.Transparent;
+        }
     }
 
     private void RefreshStatus()
@@ -213,19 +222,28 @@ public partial class MainWindow : Window
         HighlightNavigation(Resource("EditorEditor"));
         var (profile, page) = Selection();
         var wrapper = new Grid();
-        wrapper.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(204) });
-        wrapper.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        wrapper.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(284) });
+        var left = new ColumnDefinition { Width = new GridLength(libraryHidden ? 0 : libraryWidth), MinWidth = libraryHidden ? 0 : 150, MaxWidth = 360 };
+        var right = new ColumnDefinition { Width = new GridLength(inspectorHidden ? 0 : inspectorWidth), MinWidth = inspectorHidden ? 0 : 190, MaxWidth = 410 };
+        wrapper.ColumnDefinitions.Add(left);
+        wrapper.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(libraryHidden ? 0 : 6) });
+        wrapper.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 210 });
+        wrapper.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(inspectorHidden ? 0 : 6) });
+        wrapper.ColumnDefinitions.Add(right);
         Workspace.Content = wrapper;
         var library = ActionLibrary();
+        if (libraryHidden) library.Visibility = Visibility.Collapsed;
         wrapper.Children.Add(library);
-        var canvas = new DockPanel { Margin = new Thickness(12, 0, 12, 0) };
-        Grid.SetColumn(canvas, 1);
+        AddSplitter(1, libraryHidden);
+        AddSplitter(3, inspectorHidden);
+        var canvas = new DockPanel { Margin = new Thickness(10, 0, 10, 0) };
+        Grid.SetColumn(canvas, 2);
         wrapper.Children.Add(canvas);
         var header = new StackPanel { Margin = new Thickness(0, 2, 0, 9) };
         DockPanel.SetDock(header, Dock.Top);
         canvas.Children.Add(header);
-        header.Children.Add(Text(Resource("EditorDeckEditor"), 27));
+        var heading = Text(Resource("EditorDeckEditor"), 28);
+        heading.FontWeight = FontWeights.SemiBold;
+        header.Children.Add(heading);
         var settings = new WrapPanel { Margin = new Thickness(0, 0, 0, 9) };
         header.Children.Add(settings);
         var document = board.Store.Snapshot().Document;
@@ -252,6 +270,10 @@ public partial class MainWindow : Window
         commands.Children.Add(MenuButton(Resource("EditorPageOrFolder"),
             (Resource("EditorNewPage"), () => AddPage(false)), (Resource("EditorNewFolder"), () => AddPage(true))));
         commands.Children.Add(MenuButton(Resource("EditorEditButton"), EditOptions()));
+        var panels = MenuButton(Resource("EditorPanels"),
+            (Resource(libraryHidden ? "EditorShowLibrary" : "EditorHideLibrary"), () => { libraryHidden = !libraryHidden; Editor(); }),
+            (Resource(inspectorHidden ? "EditorShowInspector" : "EditorHideInspector"), () => { inspectorHidden = !inspectorHidden; Editor(); }));
+        commands.Children.Add(panels);
         if (selectedDevice != Guid.Empty)
             commands.Children.Add(Button(Resource("EditorAssignCurrentProfile"), () => AssignProfile(selectedDevice, profile.Id)));
 
@@ -262,34 +284,69 @@ public partial class MainWindow : Window
         AddField(controls, Resource("EditorRows"), profile.Rows.ToString(), v => GridSize(v, 0), 60);
         AddField(controls, Resource("EditorColumns"), profile.Columns.ToString(), v => GridSize(v, 1), 70);
         AddField(controls, Resource("EditorGap"), profile.Gap.ToString(), v => GridSize(v, 2), 76);
+        AddChoice(controls, Resource("EditorKeyShape"), [Resource("EditorSquare"), Resource("EditorRectangle")],
+            profile.Rectangular ? 1 : 0, index => { if (UpdateProfile(p => p with { Rectangular = index == 1 })) Editor(); });
+        int pageIndex = Array.FindIndex(profile.Pages, p => p.Id == page.Id);
+        void ChangePage(int offset)
+        {
+            int next = pageIndex + offset;
+            if (next < 0 || next >= profile.Pages.Length) return;
+            selectedPage = profile.Pages[next].Id;
+            secondary = false;
+            Editor();
+        }
+        var paging = new WrapPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        paging.Children.Add(Button("‹", () => ChangePage(-1)));
+        paging.Children.Add(new TextBlock { Text = string.Format(CultureInfo.CurrentCulture, Resource("EditorPageCount"),
+            pageIndex + 1, profile.Pages.Length), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 9, 6) });
+        paging.Children.Add(Button("›", () => ChangePage(1)));
+        controls.Children.Add(paging);
         var viewport = new ScrollViewer
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch
         };
         var grid = new UniformGrid { Rows = profile.Rows, Columns = profile.Columns, Margin = new Thickness(8),
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
         viewport.SizeChanged += (_, _) =>
         {
-            var available = Math.Max(0, viewport.ActualWidth - 26);
-            var cell = Math.Clamp(Math.Floor(available / profile.Columns), 42, 116);
-            grid.Width = profile.Columns * cell;
+            double ratio = profile.Rectangular ? 1.65 : 1;
+            var availableWidth = Math.Max(0, viewport.ActualWidth - 18);
+            var availableHeight = Math.Max(0, viewport.ActualHeight - 18);
+            var cell = Math.Clamp(Math.Floor(Math.Min(availableWidth / (profile.Columns * ratio),
+                availableHeight / profile.Rows)), 30, 138);
+            grid.Width = profile.Columns * cell * ratio;
             grid.Height = profile.Rows * cell;
             UpdateMediaVisibility();
         };
         viewport.ScrollChanged += (_, _) => UpdateMediaVisibility();
         viewport.Content = grid;
         layout.Children.Add(viewport);
-        canvas.Children.Add(Card(layout, 1, "#101622"));
+        canvas.Children.Add(layout);
         tiles = grid;
         tileViewport = viewport;
 
         properties = new StackPanel();
         var inspector = Card(new ScrollViewer { Content = properties, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, 11);
-        Grid.SetColumn(inspector, 2);
+        Grid.SetColumn(inspector, 4);
+        if (inspectorHidden) inspector.Visibility = Visibility.Collapsed;
         wrapper.Children.Add(inspector);
         DrawTiles();
         DrawProperties();
+
+        void AddSplitter(int column, bool hidden)
+        {
+            if (hidden) return;
+            var splitter = new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
+                ResizeDirection = GridResizeDirection.Columns, ResizeBehavior = GridResizeBehavior.PreviousAndNext, Background = Brushes.Transparent };
+            splitter.DragCompleted += (_, _) =>
+            {
+                if (!libraryHidden) libraryWidth = left.ActualWidth;
+                if (!inspectorHidden) inspectorWidth = right.ActualWidth;
+            };
+            Grid.SetColumn(splitter, column);
+            wrapper.Children.Add(splitter);
+        }
     }
 
     private void GridSize(string text, int field)
@@ -304,7 +361,7 @@ public partial class MainWindow : Window
         Application.Current.Dispatcher.BeginInvoke(new Action(Editor));
     }
 
-    private static Border Card(UIElement child, double padding = 12, string color = "#151C28") => new()
+    private static Border Card(UIElement child, double padding = 12, string color = "#102131") => new()
     {
         Child = child, Padding = new Thickness(padding), CornerRadius = new CornerRadius(11),
         Background = Brush(color), BorderBrush = Brush("#303D51"), BorderThickness = new Thickness(1)
@@ -388,11 +445,12 @@ public partial class MainWindow : Window
                 if (matching.Length == 0) continue;
                 var group = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
                 var expander = new Expander { Header = Resource("EditorCategory" + category.Key), Content = group,
-                    IsExpanded = true, Foreground = Foreground, Margin = new Thickness(0, 1, 0, 7) };
+                    IsExpanded = term.Length != 0 || category.Key is "Open" or "Controls", Foreground = Foreground, Margin = new Thickness(0, 1, 0, 7) };
                 foreach (var entry in matching)
                 {
                     var item = Button(entry.Icon + "    " + ActionLabel(entry), () => PlaceAction(selectedSlot, entry));
                     item.HorizontalContentAlignment = HorizontalAlignment.Left;
+                    item.Style = (Style)FindResource("FlatButton");
                     item.Margin = new Thickness(0, 0, 0, 4);
                     item.ToolTip = Resource("EditorDragAction");
                     Point origin = default;
@@ -443,24 +501,15 @@ public partial class MainWindow : Window
             var art = button?.Appearance(secondary && slot == selectedSlot);
             var field = new Grid { ClipToBounds = true };
             field.SizeChanged += (_, e) => field.Clip = new RectangleGeometry(new Rect(e.NewSize), 8, 8);
-            if (art?.Asset is string asset && board.Assets.Find(asset) is string path)
+            if (art is { AssetIcon: false, Content: not "text", Asset: string asset } && board.Assets.Find(asset) is string path)
             {
                 var preview = MediaPreview(path, art, slot == selectedSlot);
                 if (preview is not null) field.Children.Add(preview);
             }
-            field.Children.Add(new TextBlock { Text = button?.Label ?? "+", TextAlignment = TextAlignment.Center,
-                Margin = new Thickness(4), Foreground = Brush(art?.TextColor ?? "#8798B4"), FontSize = art?.Size ?? 21,
-                VerticalAlignment = art?.TextPosition switch { "top" => VerticalAlignment.Top,
-                    "bottom" => VerticalAlignment.Bottom, _ => VerticalAlignment.Center },
-                FontFamily = new FontFamily(art?.Font switch { "serif" => "Georgia", "monospace" => "Consolas", _ => "Segoe UI" }) });
-            if (button is not null && button.Tap.Concat(button.Hold).Any(a => IntegrationSpec.Supports(a.Kind)))
-            {
-                var indicator = new TextBlock { Text = "—", FontSize = 11, Margin = new Thickness(4),
-                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                    IsHitTestVisible = false };
-                field.Children.Add(indicator);
-                indicators[button] = indicator;
-            }
+            if (button is null || art is null)
+                field.Children.Add(new TextBlock { Text = "+", FontSize = 24, Foreground = Brush("#8196A9"),
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+            else field.Children.Add(DeckFace(button, art));
             void SelectKey()
             {
                 selectedSlot = slot;
@@ -471,7 +520,7 @@ public partial class MainWindow : Window
             {
                 Child = field, CornerRadius = new CornerRadius(10), Margin = new Thickness(profile.Gap / 2.0),
                 BorderThickness = new Thickness(1.5), BorderBrush = Brush(slot == selectedSlot ? "#50DDF0" : "#35435B"),
-                Background = art is null ? Brush("#1B2434") :
+                Background = art is null ? Brush("#102131") :
                     new LinearGradientBrush(((SolidColorBrush)Brush(art.Color)).Color, ((SolidColorBrush)Brush(art.Accent)).Color, 35),
                 AllowDrop = true, Focusable = true
             };
@@ -541,6 +590,51 @@ public partial class MainWindow : Window
             tiles.Children.Add(tile);
         }
         tiles.Dispatcher.BeginInvoke(new Action(UpdateMediaVisibility), System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    private Grid DeckFace(DeckButton button, ButtonArt art)
+    {
+        var face = new Grid { Margin = new Thickness(3), IsHitTestVisible = false };
+        var icon = MakeDeckIcon(art);
+        bool showIcon = icon is not null && art.Content != "text";
+        bool showText = art.Content != "icon";
+        bool showValue = button.Tap.Concat(button.Hold).Any(a => IntegrationSpec.Supports(a.Kind) && a.Kind != "sc_action");
+        void Row(UIElement element, double weight)
+        {
+            Grid.SetRow(element, face.RowDefinitions.Count);
+            face.RowDefinitions.Add(new RowDefinition { Height = new GridLength(weight, GridUnitType.Star) });
+            face.Children.Add(element);
+        }
+        bool backdrop = art.Asset is not null && !art.AssetIcon;
+        if (backdrop && art.TextPosition != "top")
+            Row(new Grid(), art.TextPosition == "bottom" ? 1.7 : .65);
+        if (showIcon)
+        {
+            var view = new Viewbox { Child = icon, StretchDirection = StretchDirection.Both, Margin = new Thickness(2) };
+            double portion = (art.IconSize ?? 44) / 100.0;
+            face.SizeChanged += (_, e) => view.MaxWidth = Math.Min(64, Math.Min(e.NewSize.Width, e.NewSize.Height) * portion);
+            Row(view, showText ? .9 : 1);
+        }
+        if (showText) Row(DeckLabel.Create(button.Label, art), showIcon ? .65 : 1);
+        if (showValue)
+        {
+            var indicator = new TextBlock { Text = "—", FontSize = 13, FontWeight = FontWeights.SemiBold,
+                TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            Row(indicator, .5);
+            indicators[button] = indicator;
+        }
+        if (backdrop && art.TextPosition != "bottom")
+            Row(new Grid(), art.TextPosition == "top" ? 1.7 : .65);
+        return face;
+    }
+
+    private FrameworkElement? MakeDeckIcon(ButtonArt art)
+    {
+        if (art.AssetIcon && art.Asset is { } id && board.Assets.Find(id) is { } path)
+            return MediaPreview(path, art, false);
+        if (art.Asset is not null) return null;
+        return art.Icon is { } name && DeckIcons.All.TryGetValue(name, out var icon)
+            ? DeckIcons.Draw(icon, Brush(art.IconColor ?? "#D9F6FF")) : null;
     }
 
     private sealed class EditorKey(Action select) : Border
@@ -655,7 +749,7 @@ public partial class MainWindow : Window
             if (i != selectedSlot) continue;
             var button = page.Buttons.FirstOrDefault(b => b.Slot == i);
             var art = button?.Appearance(secondary);
-            if (art?.Asset is { } asset && board.Assets.Find(asset) is { } path &&
+            if (art is { Content: not "text", AssetIcon: false, Asset: { } asset } && board.Assets.Find(asset) is { } path &&
                 Path.GetExtension(path) is ".mp4" or ".webm" or ".gif" && MediaPreview(path, art, true) is { } preview)
             {
                 if (field.Children.OfType<Image>().FirstOrDefault() is { } image) field.Children.Remove(image);
@@ -685,17 +779,36 @@ public partial class MainWindow : Window
         p.Children.Add(Text(Resource("EditorButtonProperties"), 19));
         var b = CurrentButton();
         if (b is null) { p.Children.Add(Text(Resource("EditorEmptyKeyHint"))); return; }
-        AddField(p, Resource("EditorLabel"), b.Label, text => { if (EditButton(item => item with { Label = text })) DrawTiles(); });
         var tabs = new WrapPanel { Margin = new Thickness(0, 0, 0, 5) };
         p.Children.Add(tabs);
-        foreach (var (key, index) in new[] { ("ActionConfig", 0), ("AppearanceConfig", 1), ("MediaConfig", 2) })
+        foreach (var (key, index) in new[] { ("ActionConfig", 0), ("AppearanceConfig", 1), ("IconConfig", 2) })
         {
             var tab = Button(Resource("Editor" + key), () => { inspectorTab = index; DrawProperties(); });
             tab.Padding = new Thickness(8, 6, 8, 6);
             if (inspectorTab == index) tab.BorderBrush = (Brush)FindResource("AccentBrush");
             tabs.Children.Add(tab);
         }
-        if (inspectorTab == 0) { DrawActions(p, b); return; }
+        if (inspectorTab == 0)
+        {
+            var preview = Button(Resource("EditorChooseIcon"), ChooseDeckIcon);
+            if (MakeDeckIcon(b.Appearance(false)) is { } icon)
+            {
+                var previewContent = new StackPanel { Orientation = Orientation.Horizontal };
+                icon.Width = 36;
+                icon.Height = 36;
+                previewContent.Children.Add(icon);
+                previewContent.Children.Add(new TextBlock { Text = b.Label, Margin = new Thickness(12, 0, 0, 0),
+                    VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold });
+                preview.Content = previewContent;
+                preview.ToolTip = Resource("EditorChooseIcon");
+                AutomationProperties.SetName(preview, Resource("EditorChooseIcon"));
+            }
+            p.Children.Add(preview);
+            AddField(p, Resource("EditorLabel"), b.Label, text => { if (EditButton(item => item with { Label = text })) DrawTiles(); });
+            DrawActions(p, b);
+            p.Children.Add(Button(Resource("EditorChooseIcon"), ChooseDeckIcon));
+            return;
+        }
         AddChoice(p, Resource("EditorAppearance"), [Resource("EditorNormal"), Resource("EditorActive")], secondary ? 1 : 0,
             value => { secondary = value == 1; DrawProperties(); DrawTiles(); });
         var art = secondary ? b.ActiveArt ?? b.Art : b.Art;
@@ -711,11 +824,21 @@ public partial class MainWindow : Window
             Array.IndexOf(new[] { "sans-serif", "serif", "monospace" }, art.Font),
             i => { if (EditArt(a => a with { Font = new[] { "sans-serif", "serif", "monospace" }[i] })) DrawTiles(); });
         AddNumber(p, Resource("EditorSize"), art.Size, n => a => a with { Size = n });
+        AddChoice(p, Resource("EditorButtonContent"), [Resource("EditorIconAndText"), Resource("EditorIconOnly"), Resource("EditorTextOnly")],
+            art.Content == "icon" ? 1 : art.Content == "text" ? 2 : 0,
+            i => { if (EditArt(a => a with { Content = i == 1 ? "icon" : i == 2 ? "text" : null })) DrawTiles(); });
         AddChoice(p, Resource("EditorTextPosition"), [Resource("EditorTop"), Resource("EditorCenter"), Resource("EditorBottom")],
             Array.IndexOf(new[] { "top", "center", "bottom" }, art.TextPosition),
             i => { if (EditArt(a => a with { TextPosition = new[] { "top", "center", "bottom" }[i] })) DrawTiles(); });
         return;
         }
+        p.Children.Add(Button(Resource("EditorChooseIcon"), ChooseDeckIcon));
+        AddColor(p, Resource("EditorIconColor"), art.IconColor ?? "#D9F6FF",
+            val => { if (EditArt(a => a with { IconColor = val })) DrawTiles(); });
+        AddNumber(p, Resource("EditorIconSize"), art.IconSize ?? 44, n => a => a with { IconSize = n });
+        if (art.Icon is not null)
+            p.Children.Add(Button(Resource("EditorRestoreIcon"), () =>
+            { if (EditArt(a => a with { Icon = null })) { DrawTiles(); DrawProperties(); } }));
         AddChoice(p, Resource("EditorImageLayout"), [Resource("EditorFit"), Resource("EditorCrop")], art.Fit == "crop" ? 1 : 0,
             i => { if (EditArt(a => a with { Fit = i == 1 ? "crop" : "fit" })) DrawTiles(); });
         AddNumber(p, Resource("EditorScale"), art.Scale, n => a => a with { Scale = n });
@@ -729,6 +852,115 @@ public partial class MainWindow : Window
         p.Children.Add(media);
         if (b.Appearance(secondary).Asset is { } display)
             p.Children.Add(Text(display[(display.LastIndexOf('.') + 1)..].ToUpperInvariant(), 12));
+    }
+
+    private void ChooseDeckIcon()
+    {
+        var target = CurrentButton();
+        if (target is null) return;
+        string favoritesPath = Path.Combine(dataDirectory, "icon-favorites.json");
+        if (favoriteIcons is null)
+        {
+            try
+            {
+                favoriteIcons = File.Exists(favoritesPath) ? JsonSerializer.Deserialize<HashSet<string>>(
+                    InstallLayout.ReadSmall(favoritesPath, 8192)) : null;
+            }
+            catch (Exception error) when (LocalFailure(error)) { }
+            favoriteIcons ??= new(StringComparer.Ordinal);
+        }
+        var favorites = favoriteIcons;
+        var search = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
+        AutomationProperties.SetName(search, Resource("EditorSearchIcons"));
+        var catalog = DeckIcons.All.Values.OrderBy(icon => icon.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        string[] groups = ["All", "system", "audio", "star", "obs", "hardware", "Custom", "Favorites"];
+        var category = new ComboBox { ItemsSource = groups.Select(g => Resource("EditorIconGroup" + g)).ToArray(), SelectedIndex = 0 };
+        var list = new ListBox { Height = Math.Clamp(ActualHeight - 310, 150, 360), Background = Brush("#081522"),
+            Foreground = Brush("#EEF5FC"), BorderBrush = Brush("#314758") };
+        var status = Text("", 12);
+        var preview = new ContentControl { Height = 62, HorizontalContentAlignment = HorizontalAlignment.Center };
+        var body = new StackPanel();
+        body.Children.Add(Text(Resource("EditorSearchIcons"), 12));
+        body.Children.Add(search);
+        body.Children.Add(category);
+        body.Children.Add(list);
+        body.Children.Add(status);
+        body.Children.Add(preview);
+        var toolbar = new WrapPanel();
+        var references = board.Store.Snapshot().Document.Profiles.SelectMany(BoardAssets.References).Distinct().ToArray();
+        var favorite = Button(Resource("EditorToggleFavorite"), ToggleFavorite);
+        toolbar.Children.Add(favorite);
+        bool importing = false;
+        toolbar.Children.Add(Button(Resource("EditorChooseAsset"), () =>
+        {
+            if (Window.GetWindow(body) is not Window host) return;
+            importing = true;
+            host.DialogResult = true;
+        }));
+        body.Children.Add(toolbar);
+        void Filter()
+        {
+            int index = Math.Max(0, category.SelectedIndex);
+            string group = groups[index];
+            string term = search.Text.Trim();
+            list.Items.Clear();
+            if (group == "Custom")
+            {
+                foreach (var asset in references)
+                {
+                    if (board.Assets.Find(asset) is not { } path || !asset.Contains(term, StringComparison.OrdinalIgnoreCase)) continue;
+                    Add(asset, Resource("EditorIconGroupCustom") + " · " + Path.GetExtension(path).ToUpperInvariant(),
+                        MediaPreview(path, new ButtonArt(), false));
+                }
+            }
+            else foreach (var icon in catalog.Where(icon => (group == "All" || icon.Category == group ||
+                         group == "Favorites" && favorites.Contains(icon.Id)) &&
+                CultureInfo.CurrentUICulture.CompareInfo.IndexOf(icon.Name + " " + icon.Id, term,
+                    CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0))
+                Add(icon.Id, (favorites.Contains(icon.Id) ? "★  " : "") + icon.Name, DeckIcons.Draw(icon, Brush("#26DDF2")));
+            status.Text = list.Items.Count == 0 ? Resource("EditorNoIcons") :
+                string.Format(CultureInfo.CurrentCulture, Resource("EditorIconsFound"), list.Items.Count);
+        }
+        void Add(string id, string label, FrameworkElement? image)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            if (image is not null) { image.Width = 26; image.Height = 26; row.Children.Add(image); }
+            row.Children.Add(new TextBlock { Text = label, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+            var item = new ListBoxItem { Tag = id, Content = row, Foreground = Brush("#EEF5FC") };
+            AutomationProperties.SetName(item, label);
+            list.Items.Add(item);
+        }
+        void ToggleFavorite()
+        {
+            if (list.SelectedItem is not ListBoxItem { Tag: string id } || !DeckIcons.All.ContainsKey(id)) return;
+            if (!favorites.Add(id)) favorites.Remove(id);
+            try
+            {
+                Directory.CreateDirectory(dataDirectory);
+                InstallLayout.WriteAtomic(favoritesPath, JsonSerializer.SerializeToUtf8Bytes(favorites));
+            }
+            catch (Exception error) when (LocalFailure(error)) { Notice.Text = Resource("EditorChangeWasNotSavedCheckTheValues"); }
+            Filter();
+        }
+        list.SelectionChanged += (_, _) =>
+        {
+            var item = list.SelectedItem as ListBoxItem;
+            string? id = item?.Tag as string;
+            favorite.IsEnabled = id is not null && DeckIcons.All.ContainsKey(id);
+            preview.Content = id is null ? null : DeckIcons.All.TryGetValue(id, out var icon) ? DeckIcons.Draw(icon, Brush("#26DDF2")) :
+                board.Assets.Find(id) is { } path ? MediaPreview(path, new ButtonArt(), false) : null;
+        };
+        search.TextChanged += (_, _) => Filter();
+        category.SelectionChanged += (_, _) => Filter();
+        search.Loaded += (_, _) => search.Focus();
+        Filter();
+        if (!Dialog(Resource("EditorChooseIcon"), "", body, Resource("EditorSelectIcon"),
+            () => list.SelectedItem is ListBoxItem, 570)) return;
+        if (importing) { ImportAsset(); return; }
+        if (list.SelectedItem is not ListBoxItem { Tag: string chosen } || CurrentButton()?.Id != target.Id) return;
+        if (EditArt(art => DeckIcons.All.ContainsKey(chosen)
+            ? art with { Icon = chosen } : art with { Asset = chosen }))
+        { DrawTiles(); DrawProperties(); }
     }
 
     private void AddColor(Panel panel, string label, string value, Action<string> change)
@@ -789,23 +1021,48 @@ public partial class MainWindow : Window
                 if (SameEditor()) SetTarget(index, value, step.Kind, approved);
             }
             var options = ActionOptions(step);
-            if (options.Length > 0)
+            if (step.Kind == "sc_action")
+            {
+                string currentTarget = step.Target;
+                var target = Text(currentTarget.Length == 0 ? Resource("EditorStarChooseAction") : currentTarget, 12);
+                body.Children.Add(target);
+                bool choosing = false;
+                body.Children.Add(Button(Resource("EditorStarBrowseActions"), async () =>
+                {
+                    if (choosing) return;
+                    choosing = true;
+                    try
+                    {
+                        var choices = await integrations.StarActions(editorClosed.Token);
+                        if (!SameEditor()) return;
+                        if (choices.Length == 0) { Notice.Text = Resource("EditorStarNoActions"); return; }
+                        var selected = ChooseStarAction(choices, currentTarget);
+                        if (selected is null || !SameEditor()) return;
+                        ChangeValue(selected.Name);
+                        currentTarget = selected.Name;
+                        target.Text = selected.Label;
+                    }
+                    catch (Exception error) when (LocalFailure(error) || error is OperationCanceledException)
+                    { Notice.Text = Resource("EditorIntegrationUnavailable"); }
+                    finally { choosing = false; }
+                }));
+            }
+            else if (options.Length > 0)
                 AddChoice(body, Resource("EditorActionValue"), options.Select(o => o.Label).ToArray(),
                     Array.FindIndex(options, o => o.Value == step.Target), n => ChangeValue(options[n].Value));
             else if (step.Kind == "key") AddRecorder(body, step.Target, ChangeValue);
             else if (!FixedObs(step.Kind) && step.Kind != "sc_action" && !IntegrationSpec.IsMixer(step.Kind))
                 AddField(body, Resource(step.Kind switch { "delay" => "EditorMilliseconds", "obs_source" => "EditorObsSceneSource",
                     _ => "EditorActionValue" }), step.Target, ChangeValue);
-            if (IntegrationSpec.IsMixer(step.Kind) || step.Kind == "sc_action")
+            if (IntegrationSpec.IsMixer(step.Kind))
             {
                 if (options.Length == 0 && step.Target.Length != 0) body.Children.Add(Text(step.Target, 12));
-                body.Children.Add(Button(Resource(step.Kind == "sc_action" ? "EditorDetectStarActions" : "EditorDetectMixer"),
+                body.Children.Add(Button(Resource("EditorDetectMixer"),
                     async () =>
                     {
                         try
                         {
-                            if (step.Kind == "sc_action") starChoices = await integrations.StarActions(editorClosed.Token);
-                            else mixerChoices = await Task.Run(AudioMixer.Read, editorClosed.Token);
+                            mixerChoices = await Task.Run(AudioMixer.Read, editorClosed.Token);
                             if (SameEditor()) DrawProperties();
                         }
                         catch (Exception error) when (LocalFailure(error) || error is OperationCanceledException)
@@ -1037,7 +1294,6 @@ public partial class MainWindow : Window
         "mix_up" or "mix_down" or "mix_mute" => mixerChoices.Select(s => (s.Path, s.Name)).ToArray(),
         "monitor" => MetricOptions(["cpu", "gpu", "ram", "temp", "fps"]),
         "sc_metric" => MetricOptions(["fuel", "quantum", "shields", "speed", "health", "lights", "fps"]),
-        "sc_action" => starChoices.Select(s => (s.Name, s.Name + " · " + s.Category)).ToArray(),
         _ => []
     };
 
@@ -1335,12 +1591,59 @@ public partial class MainWindow : Window
         catch (Exception error) when (LocalFailure(error)) { Notice.Text = Resource("EditorNetworkUnavailable"); }
     }
 
-    private bool Dialog(string title, string message, UIElement? details, string? confirm, Func<bool>? allowed = null)
+    internal StarActionChoice? ChooseStarAction((string Name, string Category)[] entries, string current)
+    {
+        var choices = entries.Select(entry => StarActionChoice.Create(entry.Name, entry.Category, Resource))
+            .OrderBy(item => item.Category, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(item => item.Friendly, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        var search = new TextBox { Margin = new Thickness(0, 3, 0, 8) };
+        AutomationProperties.SetName(search, Resource("EditorStarSearch"));
+        var tabs = new TabControl { Height = 34, Margin = new Thickness(0, 2, 0, 5), Background = Brush("#101622") };
+        foreach (var key in new[] { "EditorStarTabAll", "EditorStarTabCharacter", "EditorStarTabShips" })
+            tabs.Items.Add(new TabItem { Header = Resource(key), Padding = new Thickness(12, 4, 12, 4) });
+        tabs.SelectedIndex = 0;
+        var restrict = new CheckBox { Content = Resource("EditorStarRestrictSearch"), Margin = new Thickness(0, 0, 0, 7) };
+        var list = new ListBox
+        {
+            Height = Math.Clamp(ActualHeight - 300, 140, 370), DisplayMemberPath = nameof(StarActionChoice.Label),
+            Background = Brush("#101622"), Foreground = Brush("#EAF3FF"), BorderBrush = Brush("#334257")
+        };
+        AutomationProperties.SetName(list, Resource("EditorStarBrowseActions"));
+        var count = Text("", 12);
+        var body = new StackPanel();
+        body.Children.Add(Text(Resource("EditorStarSearch"), 12));
+        body.Children.Add(search);
+        body.Children.Add(tabs);
+        body.Children.Add(restrict);
+        body.Children.Add(list);
+        body.Children.Add(count);
+        void Filter()
+        {
+            var selection = (list.SelectedItem as StarActionChoice)?.Name ?? current;
+            var matches = StarActionChoice.Filter(choices, (StarActionTab)tabs.SelectedIndex, search.Text,
+                restrict.IsChecked == true).ToArray();
+            list.ItemsSource = matches;
+            list.SelectedItem = matches.FirstOrDefault(item => item.Name == selection) ??
+                (matches.Length == 1 ? matches[0] : null);
+            if (list.SelectedItem is { } selected) list.ScrollIntoView(selected);
+            count.Text = matches.Length == 0 ? Resource("EditorStarNoMatches") :
+                string.Format(CultureInfo.CurrentCulture, Resource("EditorStarMatches"), matches.Length);
+        }
+        search.TextChanged += (_, _) => Filter();
+        tabs.SelectionChanged += (_, _) => Filter();
+        restrict.Click += (_, _) => Filter();
+        search.Loaded += (_, _) => search.Focus();
+        Filter();
+        return Dialog(Resource("EditorStarBrowseActions"), "", body, Resource("EditorStarSelect"),
+            () => list.SelectedItem is StarActionChoice, 650) ? list.SelectedItem as StarActionChoice : null;
+    }
+
+    private bool Dialog(string title, string message, UIElement? details, string? confirm, Func<bool>? allowed = null, double width = 470)
     {
         var dialog = new Window
         {
             Title = title, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Width = 470, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, WindowStyle = WindowStyle.None,
+            Width = width, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, WindowStyle = WindowStyle.None,
             Style = (Style)FindResource(typeof(Window)), ShowInTaskbar = false
         };
         var body = new StackPanel();
