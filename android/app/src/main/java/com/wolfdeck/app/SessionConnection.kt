@@ -1,0 +1,186 @@
+package com.wolfdeck.app
+
+import com.wolfdeck.transport.LoopbackClient
+import org.json.JSONObject
+import java.util.Base64
+import java.util.UUID
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadLocalRandom
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import java.io.File
+import javax.net.ssl.SSLException
+import java.security.cert.CertificateException
+
+internal class SessionConnection(private val credentials: PairingCredentials, private val lan: PrivateLan,
+    private val status: (Int) -> Unit, private val boardChanged: (DeckState?) -> Unit) {
+    @Volatile private var client: LoopbackClient? = null
+    @Volatile private var stopped = false
+    @Volatile private var ready = false
+    private val pulse = AtomicBoolean()
+    private data class Press(val id: UUID, val long: Boolean, val revision: String)
+    private val press = AtomicReference<Press?>()
+    @Volatile private var assetRoute: PrivateLan.Route? = null
+    @Volatile private var assetDevice: PairingCredentials.Device? = null
+
+    fun stop() {
+        stopped = true
+        pulse.set(false)
+        press.set(null)
+        client?.close()
+    }
+
+    fun simulate() {
+        if (ready && !stopped) pulse.set(true)
+    }
+
+    fun press(id: UUID, long: Boolean, revision: String) {
+        if (ready && !stopped) press.compareAndSet(null, Press(id, long, revision))
+    }
+
+    fun asset(cache: MediaCache, id: String): File? = cache.file(id, assetDevice, assetRoute, lan)
+
+    fun run(manual: String, preferred: UUID? = null) {
+        val device = try { credentials.load(preferred) } catch (_: Exception) { null }
+        if (device == null) {
+            status(R.string.lan_no_device)
+            return
+        }
+        try {
+            var delay = 1000L
+            var last = device.address
+            var discoveryFirst = false
+            while (!stopped) {
+                pulse.set(false)
+                status(R.string.lan_connecting)
+                val route = if (manual.isNotBlank()) lan.manual(manual) else
+                    if (discoveryFirst) discover(device.host) ?: lan.manual(last)
+                    else lan.manual(last) ?: discover(device.host)
+                if (manual.isNotBlank() && route == null) {
+                    status(R.string.lan_private_required)
+                    return
+                }
+                if (route != null && !stopped) {
+                    val result = connect(device, route) {
+                        last = route.address.hostAddress ?: last
+                        delay = 1000L
+                    }
+                    if (!result) {
+                        status(R.string.lan_denied)
+                        return
+                    }
+                }
+                if (!stopped) {
+                    discoveryFirst = true
+                    Thread.sleep(delay + ThreadLocalRandom.current().nextLong(250))
+                    delay = (delay * 2).coerceAtMost(30_000)
+                }
+            }
+        } finally { device.bearer.fill(0) }
+    }
+
+    private fun discover(host: String) = try { lan.discover(host) } catch (_: Exception) { null }
+
+    private data class Closed(val code: Int)
+
+    private fun connect(device: PairingCredentials.Device, route: PrivateLan.Route, onReady: () -> Unit): Boolean {
+        val events = LinkedBlockingQueue<Any>(8)
+        val headers = mapOf("X-WolfDeck-Device" to device.id.toString(), "Authorization" to
+            ("Bearer " + Base64.getUrlEncoder().withoutPadding().encodeToString(device.bearer)))
+        try {
+            val active = LoopbackClient(device.host, route.address, 47439, device.authority,
+                { events.offer(it) }, { events.offer(it) }, { events.offer(Closed(it)) }, "/v1/session",
+                LoopbackClient.SocketBinding { socket ->
+                    check(lan.allowed(route))
+                    route.network.bindSocket(socket)
+                }, headers)
+            client = active
+            if (stopped) return true
+            val opened = active.connect(5)
+            val first = events.poll(if (opened) 5 else 1, TimeUnit.SECONDS)
+            if (first !is String) return retry(first)
+            val welcome = JSONObject(first)
+            check(welcome.getInt("v") == 1 && welcome.getString("type") == "session.ready" && welcome.getLong("seq") == 1L)
+            val sessionId = UUID.fromString(welcome.getString("sessionId")).toString()
+            ready = true
+            assetDevice = device
+            assetRoute = route
+            onReady()
+            status(R.string.lan_connected)
+            var sequence = 0L
+            var view: DeckState? = null
+            var legacy = welcome.optJSONObject("payload")?.optBoolean("board") != true
+            while (!stopped && lan.allowed(route)) {
+                val simulate = pulse.getAndSet(false)
+                val action = press.getAndSet(null)
+                val id = UUID.randomUUID().toString()
+                val type = when {
+                    simulate -> "sim.pulse"
+                    action != null && !legacy -> "board.press"
+                    !legacy -> "board.get"
+                    else -> "session.ping"
+                }
+                val body = when (type) {
+                    "board.press" -> JSONObject().put("button", checkNotNull(action).id.toString())
+                        .put("gesture", if (action.long) "hold" else "tap").put("revision", action.revision)
+                    "board.get" -> JSONObject().put("revision", view?.revision ?: "")
+                    else -> JSONObject()
+                }
+                active.send(JSONObject().put("v", 1).put("type", type)
+                    .put("id", id).put("sessionId", sessionId).put("seq", ++sequence)
+                    .put("operationId", if (simulate || type == "board.press") UUID.randomUUID().toString() else JSONObject.NULL)
+                    .put("payload", body).toString())
+                val event = events.poll(5, TimeUnit.SECONDS)
+                if (event !is String) return retry(event)
+                val ack = JSONObject(event)
+                check(ack.getInt("v") == 1 && ack.getString("type") == "session.ack" &&
+                    ack.getString("sessionId") == sessionId && ack.getLong("seq") == sequence + 1 &&
+                    ack.getString("id") == id)
+                if (simulate && ack.getJSONObject("payload").getString("status") == "ok")
+                    status(R.string.lan_ack)
+                val result = ack.getJSONObject("payload")
+                if (type == "board.get") {
+                    when (result.getString("status")) {
+                        "board" -> {
+                            view = DeckState.read(result, view)
+                            boardChanged(view)
+                        }
+                        "unavailable" -> legacy = true
+                    }
+                } else if (type == "board.press" && result.getString("status") in setOf("denied", "failed", "busy"))
+                    status(R.string.deck_action_failed)
+                if (type != "board.press") {
+                    val deadline = android.os.SystemClock.elapsedRealtime() + if (legacy) 2000 else 850
+                    while (!stopped && press.get() == null && !pulse.get() &&
+                        android.os.SystemClock.elapsedRealtime() < deadline) {
+                        val early = events.poll(80, TimeUnit.MILLISECONDS)
+                        if (early != null) return retry(early)
+                    }
+                }
+            }
+            return true
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return false
+        } catch (error: Exception) {
+            return retry(error)
+        } finally {
+            ready = false
+            pulse.set(false)
+            press.set(null)
+            assetRoute = null
+            assetDevice = null
+            boardChanged(null)
+            client?.close()
+            client = null
+        }
+    }
+
+    private fun retry(event: Any?): Boolean = when (event) {
+        is SSLException, is CertificateException -> false
+        is Exception -> !LoopbackClient.rejectedHandshake(event)
+        is Closed -> event.code != 1008
+        else -> true
+    }
+}

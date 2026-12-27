@@ -1,0 +1,54 @@
+**Español** | [English](README.en.md)
+
+![Logotipo de WolfDeck](assets/brand/wolfdeck.png)
+
+# WolfDeck · v0.9.0 Beta
+
+Convierte un móvil o una tablet Android en una botonera para controlar tu PC Windows en una red local privada. WolfDeck es una alternativa independiente a las botoneras tipo Stream Deck. Elgato, OBS y Cloud Imperium Games son proyectos y marcas independientes de WolfDeck.
+
+## Descargas y requisitos
+
+| Plataforma | Requisitos | Archivo |
+|---|---|---|
+| Windows | Windows 11 x64 o Windows 10 x64 22H2. Runtime .NET incluido. | [ZIP portable](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.0-beta/WolfDeck-Windows-x64-v0.9.0-beta.zip) |
+| Android | Android 10 (API 29) o posterior. Cámara para leer el QR. | [APK Release firmado](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.0-beta/WolfDeck-Android-v0.9.0-beta.apk) |
+
+[Notas de la beta](docs/releases/v0.9.0-beta.md) · [Sumas SHA-256](https://github.com/Lobodk/WolfDeck/releases/download/v0.9.0-beta/SHA256SUMS.txt)
+
+1. Verifica las descargas comparando su SHA-256 con el publicado. En PowerShell usa `Get-FileHash -Algorithm SHA256 <archivo>`.
+2. Descomprime el ZIP en una carpeta de usuario y ejecuta `WolfDeck.exe`. Para actualizar, extrae el ZIP nuevo en otra carpeta. Los perfiles, los ajustes y los vínculos se conservan en los datos locales de la cuenta.
+3. Abre el APK en Android. Si Android lo solicita, autoriza la instalación para la aplicación desde la que abriste el archivo. Una compilación Debug con otra firma puede impedir la instalación encima. Conserva los datos que necesites antes de retirar una compilación anterior.
+4. Conecta el PC y Android a la misma red privada de confianza. En Windows abre **Añadir dispositivo**. En Android pulsa **Escanear QR**, concede permiso a la cámara y apunta al QR de Windows.
+5. Comprueba que ambos dispositivos muestren el mismo código y confirma en Windows. Android abre la botonera y se vuelve a conectar automáticamente. Desde **Dispositivos** puedes asignar perfiles y revocar un vínculo.
+
+## Funcionalidades
+
+- Editor visual de arrastrar y soltar, perfiles, páginas y carpetas, y cuadrículas de hasta 48 teclas. Configuración por dispositivo e importación y exportación de perfiles sin credenciales.
+- Texto, colores y degradados, iconos automáticos, imágenes, GIF y vídeo en bucle sin sonido. Caché local y sincronización incremental.
+- Apertura de apps, archivos, carpetas y enlaces, grabación de atajos, controles multimedia y macros configuradas y autorizadas en Windows.
+- Orientación vertical y horizontal, modo inmersivo horizontal, pantalla activa opcional y atenuación por inactividad en Android. Bandeja e inicio automático optativo en Windows.
+- OBS mediante WebSocket 5, volumen y silencio por aplicación, indicadores de CPU, GPU y RAM, e integración local de Star Citizen mediante la API oficial. Consulta los límites de validación.
+- Aplicaciones y documentación en español e inglés.
+
+## Capturas
+
+![Editor Windows y propiedades de la tecla](docs/screenshots/editor.png)
+![Botonera Android de 48 teclas en el emulador](docs/screenshots/android.png)
+
+| Personalización | Integraciones locales |
+|---|---|
+| ![Selector de color](docs/screenshots/color.png) | ![Configuración de OBS y Star Citizen](docs/screenshots/integrations.png) |
+
+## Seguridad y preguntas frecuentes
+
+**¿Necesita Internet?** La sesión entre dispositivos funciona por LAN privada mediante WSS, con identidad TLS verificada desde el QR y credenciales revocables por dispositivo. Los iconos web opcionales se consultan directamente en su sitio. No publiques los puertos de WolfDeck en Internet.
+
+**¿Por qué no conecta?** Comprueba la red privada, la ausencia de aislamiento entre clientes Wi-Fi y si el cortafuegos permite el ejecutable en esa red. Conserva el cortafuegos activo. Si autorizas acceso, limítalo al ejecutable y a tu LAN privada. El diagnóstico y la conexión manual están en los ajustes avanzados.
+
+**¿Requiere administrador?** El ejecutable usa `asInvoker` y se distribuye sin firma Authenticode. SmartScreen puede mostrar una advertencia. Las restricciones de Windows pueden impedir enviar atajos a una aplicación elevada. [Política de seguridad](SECURITY.md)
+
+**¿Qué queda por validar?** OBS y Star Citizen con sus aplicaciones reales, temperaturas en hardware compatible y más dispositivos Android físicos. La previsualización WebM en Windows falla en el entorno probado. MP4 funcionó en el reproductor nativo y el usuario confirmó WebM en Android. Consulta las [notas de la beta](docs/releases/v0.9.0-beta.md) y la [hoja de ruta](ROADMAP.md).
+
+## Participar
+
+Usa [GitHub Issues](https://github.com/Lobodk/WolfDeck/issues) para errores y sugerencias, y consulta la [guía de contribución](CONTRIBUTING.md). El código propio se distribuye bajo [MIT](LICENSE). La marca y los componentes de terceros se detallan en [avisos de licencia](THIRD_PARTY_NOTICES.md).

@@ -1,0 +1,7 @@
+WolfDeck Android
+
+Original WolfDeck code: MIT (see WolfDeck-MIT.txt).
+Java-WebSocket: MIT (see Java-WebSocket-MIT.txt).
+SLF4J API: MIT (see SLF4J-MIT.txt).
+ZXing Core, Kotlin and AndroidX (including Jetpack Compose): Apache-2.0
+(see Apache-2.0.txt and the AndroidX notices under META-INF).

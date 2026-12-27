@@ -1,0 +1,83 @@
+# Registro de cambios
+
+## v0.9.0 Beta
+
+- Preparada la distribución portable Windows x64 autocontenida con .NET 10.0.11 y el APK Android Release firmado con `versionCode 900`.
+- Añadidas documentación bilingüe, capturas reales revisadas y licencia MIT para el código propio. Los componentes de terceros tienen avisos separados.
+- Verificado el fallo de WebM en el reproductor WPF nativo del entorno probado. MP4 H.264 funcionó en la prueba controlada. Consulte las [notas de lanzamiento en español e inglés](docs/releases/v0.9.0-beta.md).
+
+## Fase 4 · Integraciones locales y acabado
+
+- La botonera Android ajusta todas las filas y columnas a la superficie disponible con teclas cuadradas, centradas y cabecera horizontal compacta.
+- Añadidas acciones y estados de OBS WebSocket 5, volumen y silencio por sesión de aplicación, y lecturas de CPU, RAM, GPU y temperatura disponible.
+- Añadido el módulo local de Star Citizen con telemetría oficial y acciones individuales iniciadas por el usuario. Las credenciales de las integraciones se protegen por usuario con DPAPI.
+- Añadidos bandeja de Windows, inicio automático optativo y categorías bilingües en la biblioteca de acciones. Las pruebas reales y pendientes figuran en STATUS.md.
+
+## Fase 3 · Iconos, atajos y colores
+
+- Añadidos iconos automáticos de ejecutables, accesos directos y páginas web, con caché, sincronización y restauración frente a imágenes personalizadas.
+- Los enlaces HTTP y HTTPS se abren mediante la asociación de Windows. Añadida grabación de atajos desde el campo activo y autorización persistente por acción.
+- Añadido selector circular con luminosidad, opacidad, paleta, colores recientes, RGB y HEX para fondo, degradado y texto.
+- Verificados iconos de YouTube y Twitch, iconos transparentes de accesos directos, edición de atajos y colores, y apertura de enlaces y pulsaciones desde Android emulado.
+
+## Fase 3 · Rediseño solicitado y conexión simplificada
+
+- Sustituida la primera interfaz por un editor oscuro con biblioteca de acciones filtrable, arrastre a teclas cuadradas, propiedades por secciones y tarjetas de dispositivos.
+- Añadidos el acceso principal al QR LAN y la autorización persistente de la red privada, con arranque automático y diagnóstico avanzado separado. Los permisos del sistema se conservan.
+- Separados la previsualización Camera2 y el análisis ZXing. Se descartan fotogramas atrasados y el lector queda abierto durante la rotación.
+- Validados en ejecución el arrastre de acciones, la edición de destinos, la reproducción GIF y MP4, la pulsación nativa y un lanzamiento local de prueba. El QR de Windows abrió una sesión TLS autenticada en LAN desde un cliente JVM. En el emulador se verificaron QR, botonera autenticada, navegación, reconexión y previsualización a 30 FPS. Los resultados y pendientes están en STATUS.md.
+
+## Fase 3 · Editor, botonera y acciones locales
+
+- Añadidos el editor WPF oscuro con barra integrada, cuadrícula configurable, perfiles, navegación entre páginas y carpetas y preferencias por dispositivo.
+- Añadidas la botonera Android autenticada, la sincronización incremental y las opciones de pantalla activa, inmersión, orientación y atenuación.
+- Añadidos estilos por botón, recursos en una caché local, descarga HTTPS autenticada y paquetes de perfil sin credenciales que requieren habilitar las acciones importadas en Windows.
+- Añadidos macros acotadas, pulsos de teclado, multimedia y volumen, lanzamiento local, navegación y selección de perfil por aplicación activa.
+- Compilaron Windows y Android. Pasó el arnés de protocolos y estado local. El emulador abrió la botonera autenticada, navegó a una carpeta, volvió a conectar tras reiniciar la app y tras interrumpir el Wi-Fi emulado, y reprodujo las muestras de vídeo MP4 y WebM.
+
+## Cierre de fase 2
+
+- Validación física confirmada por el usuario en su teléfono: QR LAN, emparejamiento, sesión autenticada, acción simulada y reconexión.
+
+## En desarrollo · QR compacto para la validación final de fase 2
+
+- El QR LAN usa Base45 con la CA pública completa y conserva el secreto de 256 bits y la caducidad. Android sigue leyendo los formatos anteriores y Windows ofrece un QR LAN alternativo para clientes anteriores.
+- Validado en emulador el flujo de cámara, confirmación, primera sesión autenticada, persistencia tras reiniciar la aplicación y reconexión automática tras interrumpir Wi-Fi.
+
+## En desarrollo · Correcciones para la validación física de fase 2
+
+- Sustituida la fotografía del QR por un escáner integrado Camera2 y ZXing en directo. Los fotogramas se procesan en memoria.
+- Añadidos diagnósticos de emparejamiento en español e inglés y apertura automática de la sesión del dispositivo recién autorizado.
+- Documentados los requisitos visuales y multimedia aprobados para la fase 3.
+- Separados el análisis de luminancia Camera2 y la vista proporcional. Añadidos el marco de encuadre, el ajuste del tamaño del QR de Windows y las pruebas con fotogramas transformados.
+
+## En desarrollo · Bloque final de fase 2
+
+- Añadidos el registro de dispositivos con caducidad, la revocación individual y las sesiones persistentes con acciones simuladas, confirmaciones, deduplicación y límites de frecuencia.
+- Añadidas la selección explícita de LAN privada, la reconexión, el anuncio local de candidato y la conexión manual. Las pruebas LAN y de cámara física siguen pendientes.
+- Actualizada la hoja de ruta oficial y preparado el procedimiento de primer emparejamiento físico.
+
+## En desarrollo · Fase 2B.3
+
+- Añadidos el QR local de emparejamiento, la lectura en Android, la confirmación en Windows y los registros de dispositivo protegidos mediante DPAPI y Android Keystore.
+- Verificadas en loopback la validez del QR, caducidad, consumo único, concurrencia, rechazo manual, identidad TLS incorrecta y limitación de intentos.
+- Activada la auditoría NuGet directa y transitiva. Documentado el incidente de Defender y las reglas preventivas de edición y dependencias.
+
+## En desarrollo · Fase 2B.2
+
+- Añadida identidad TLS persistente en Windows, con CA de instalación, SAN DNS estable y renovación de hoja bajo la misma CA. Claves protegidas mediante DPAPI del usuario y ACL privadas.
+- Verificadas la persistencia entre procesos, renovación, recuperación de hoja caducada, error de escritura y fallo seguro ante pérdida o corrupción de archivos.
+- Verificados el cambio de IP en loopback sin cambiar la identidad, el rechazo de CA y nombre incorrectos y los límites fragmentados de 16 KiB y 64 KiB.
+
+## En desarrollo · Fase 2B.1
+
+- Añadidos el contrato JSON v1 y el diagnóstico WSS en loopback, con módulos separados para Windows y Android.
+- Seleccionado Java-WebSocket 1.6.1. Verificados ping/pong, rechazo de certificados incorrectos y límites de mensajes fragmentados antes del fragmento final.
+- Añadidos a la planificación de interfaz Android los controles de pantalla activa, modo inmersivo, orientación y atenuación.
+
+## 0.1.0 · Base de desarrollo
+
+- Añadidos los esqueletos Windows WPF y Android Compose, con paleta oscura cian y recursos en español e inglés.
+- Creada la documentación base e inicializado Git local.
+- Incorporado el lobo oficial. Añadidos el SVG maestro, PNG transparente, ICO multirresolución e icono adaptativo Android.
+- Compilaciones Debug de Windows y Android verificadas. Android mantiene API 29 como mínimo y API 36 como objetivo.

@@ -1,0 +1,51 @@
+package com.wolfdeck.app
+
+import org.json.JSONObject
+import java.util.UUID
+
+internal data class TileArt(
+    val color: String, val accent: String, val textColor: String, val font: String, val size: Int,
+    val textPosition: String, val fit: String, val scale: Int, val x: Int, val y: Int, val asset: String?
+)
+
+internal data class TileReading(val available: Boolean, val value: Double?, val unit: String, val active: Boolean?)
+internal data class DeckTile(val id: UUID, val slot: Int, val label: String, val art: TileArt, val reading: TileReading? = null)
+
+internal data class DeckState(
+    val revision: String, val profile: String, val page: String, val rows: Int, val columns: Int,
+    val gap: Int, val cells: Map<UUID, DeckTile>
+) {
+    companion object {
+        fun read(data: JSONObject, prior: DeckState?): DeckState {
+            val rows = data.getInt("rows")
+            val columns = data.getInt("columns")
+            val gap = data.getInt("gap")
+            require(rows in 1..8 && columns in 1..8 && rows * columns <= 48 && gap in 0..24)
+            val cells = if (data.getBoolean("reset")) mutableMapOf() else checkNotNull(prior).cells.toMutableMap()
+            val removed = data.getJSONArray("removed")
+            val updates = data.getJSONArray("cells")
+            require(removed.length() <= 48 && updates.length() <= 48)
+            for (i in 0 until removed.length()) cells.remove(UUID.fromString(removed.getString(i)))
+            for (i in 0 until updates.length()) {
+                val value = updates.getJSONObject(i)
+                val id = UUID.fromString(value.getString("id"))
+                val style = value.getJSONObject("art")
+                val asset = if (style.isNull("asset")) null else style.getString("asset").takeIf(MediaCache::validId)
+                val art = TileArt(style.getString("color"), style.getString("accent"), style.getString("textColor"),
+                    style.getString("font"), style.getInt("size").coerceIn(10, 42), style.getString("textPosition"),
+                    style.getString("fit"), style.getInt("scale").coerceIn(50, 200),
+                    style.getInt("x").coerceIn(-100, 100), style.getInt("y").coerceIn(-100, 100), asset)
+                val slot = value.getInt("slot")
+                require(slot in 0 until rows * columns)
+                val reading = value.optJSONObject("reading")?.let {
+                    TileReading(it.getBoolean("available"), it.optDouble("value").takeIf(Double::isFinite),
+                        it.optString("unit").take(10), if (it.isNull("active")) null else it.getBoolean("active"))
+                }
+                cells[id] = DeckTile(id, slot, value.getString("label").take(60), art, reading)
+            }
+            require(cells.size <= rows * columns && cells.values.map { it.slot }.distinct().size == cells.size)
+            return DeckState(data.getString("revision").also { require(it.length <= 64) },
+                data.getString("profileName").take(60), data.getString("pageName").take(60), rows, columns, gap, cells)
+        }
+    }
+}

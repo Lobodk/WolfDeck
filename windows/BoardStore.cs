@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace WolfDeck;
+
+internal sealed record BoardAction(string Kind, string Target, bool? Approved = null);
+internal sealed record ButtonArt(string Color = "#1B293B", string Accent = "#1B293B", string TextColor = "#F1F5F9",
+    string Font = "sans-serif", int Size = 18, string TextPosition = "center", string Fit = "fit", int Scale = 100,
+    int X = 0, int Y = 0, string? Asset = null);
+internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art, ButtonArt? ActiveArt,
+    BoardAction[] Tap, BoardAction[] Hold, bool Enabled = false, string? AutoIcon = null)
+{
+    internal bool Allows(BoardAction action) => action.Approved ?? Enabled;
+    internal ButtonArt Appearance(bool active)
+    {
+        var art = active ? ActiveArt ?? Art : Art;
+        return art with { Asset = art.Asset ?? AutoIcon };
+    }
+
+    internal DeckButton WithoutApprovals() => this with
+    {
+        Enabled = false, Tap = Tap.Select(a => a with { Approved = null }).ToArray(),
+        Hold = Hold.Select(a => a with { Approved = null }).ToArray()
+    };
+}
+internal sealed record DeckPage(Guid Id, string Name, Guid? Parent, DeckButton[] Buttons);
+internal sealed record DeckProfile(Guid Id, string Name, int Rows, int Columns, int Gap, string ForegroundApp,
+    DeckPage[] Pages);
+internal sealed record DeckAssignment(Guid Device, Guid Profile);
+internal sealed record DeckDocument(int Version, DeckProfile[] Profiles, DeckAssignment[] Assignments,
+    Dictionary<Guid, string>? DeviceNames = null);
+
+internal sealed class BoardStore
+{
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        MaxDepth = 16, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+    };
+    internal const int MaxBytes = 2 * 1024 * 1024;
+    private static readonly Regex Color = new("^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$");
+    private readonly object gate = new();
+    private readonly string file;
+    private DeckDocument current;
+    private long revision = 1;
+
+    internal BoardStore(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        file = Path.Combine(directory, "board-v1.json");
+        current = File.Exists(file) ? Read<DeckDocument>(file) :
+            new DeckDocument(1, [NewProfile("WolfDeck", "Inicio / Home")], []);
+        Validate(current);
+    }
+
+    internal static DeckProfile NewProfile(string name, string home) =>
+        new(Guid.NewGuid(), name, 3, 4, 10, "", [new(Guid.NewGuid(), home, null, [])]);
+
+    internal (DeckDocument Document, long Revision) Snapshot()
+    {
+        lock (gate) return (current, revision);
+    }
+
+    internal void Update(Func<DeckDocument, DeckDocument> edit)
+    {
+        lock (gate)
+        {
+            var next = edit(current);
+            Validate(next);
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(next, Json);
+            if (bytes.Length > MaxBytes) throw new InvalidDataException("Profile store is too large.");
+            var pending = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                using (var stream = new FileStream(pending, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(bytes);
+                    stream.Flush(flushToDisk: true);
+                }
+                File.Move(pending, file, overwrite: true);
+            }
+            finally { File.Delete(pending); }
+            current = next;
+            revision++;
+        }
+    }
+
+    internal static T Read<T>(string file)
+    {
+        using var stream = File.OpenRead(file);
+        if (stream.Length is <= 0 or > MaxBytes) throw new InvalidDataException("Invalid document size.");
+        var data = new byte[(int)stream.Length];
+        stream.ReadExactly(data);
+        return JsonSerializer.Deserialize<T>(data, Json) ?? throw new InvalidDataException("Invalid document.");
+    }
+
+    internal static void Validate(DeckDocument document)
+    {
+        if (document.Version != 1 || document.Profiles is not { Length: >= 1 and <= 16 } ||
+            document.Assignments is not { Length: <= 128 } || !Unique(document.Profiles.Select(p => p.Id)) ||
+            !Unique(document.Assignments.Select(a => a.Device)) ||
+            (document.DeviceNames is { } names && (names.Count > 128 ||
+                names.Any(x => x.Key == Guid.Empty || !Text(x.Value, 60)))) ||
+            document.Assignments.Any(a => !document.Profiles.Any(p => p.Id == a.Profile)))
+            throw new InvalidDataException("Invalid board store or device assignments.");
+        foreach (var profile in document.Profiles) ValidateProfile(profile);
+    }
+
+    internal static void ValidateProfile(DeckProfile p)
+    {
+        if (p.Id == Guid.Empty || !Text(p.Name, 60) || p.Rows is < 1 or > 8 ||
+            p.Columns is < 1 or > 8 || p.Rows * p.Columns > 48 || p.Gap is < 0 or > 24 ||
+            !Text(p.ForegroundApp, 80) || p.Pages is not { Length: >= 1 and <= 24 } ||
+            p.Pages[0].Parent != null || !Unique(p.Pages.Select(x => x.Id)))
+            throw new InvalidDataException("Invalid profile or grid.");
+        var known = new HashSet<Guid>();
+        foreach (var page in p.Pages)
+        {
+            if (!Text(page.Name, 60) || page.Parent is Guid parent && !known.Contains(parent) ||
+                page.Buttons is not { Length: <= 48 } || !Unique(page.Buttons.Select(b => b.Id)) ||
+                page.Buttons.Select(b => b.Slot).Distinct().Count() != page.Buttons.Length)
+                throw new InvalidDataException("Invalid page or folder.");
+            known.Add(page.Id);
+            foreach (var b in page.Buttons)
+            {
+                if (b.Slot < 0 || b.Slot >= p.Rows * p.Columns || !Text(b.Label, 60) || !Art(b.Art) ||
+                    b.ActiveArt is not null && !Art(b.ActiveArt) || !Actions(b.Tap) || !Actions(b.Hold) ||
+                    b.AutoIcon is not null && !BoardAssets.ValidId(b.AutoIcon))
+                    throw new InvalidDataException("Invalid button or action.");
+            }
+        }
+    }
+
+    private static bool Unique(IEnumerable<Guid> ids)
+    {
+        var set = new HashSet<Guid>();
+        return ids.All(id => id != Guid.Empty && set.Add(id));
+    }
+
+    private static bool Text(string? text, int limit) =>
+        text is not null && text.Length <= limit && text.All(c => !char.IsControl(c));
+
+    private static bool Art(ButtonArt? a) => a is not null &&
+        new[] { a.Color, a.Accent, a.TextColor }.All(c => c is not null && Color.IsMatch(c)) &&
+        a.Font is "sans-serif" or "serif" or "monospace" && a.Size is >= 10 and <= 42 &&
+        a.TextPosition is "top" or "center" or "bottom" && a.Fit is "fit" or "crop" &&
+        a.Scale is >= 50 and <= 200 && a.X is >= -100 and <= 100 && a.Y is >= -100 and <= 100 &&
+        (a.Asset is null || BoardAssets.ValidId(a.Asset));
+
+    private static bool Actions(BoardAction[]? actions) => actions is { Length: <= 12 } && actions.All(a =>
+        a != null && (a.Kind is "app" or "file" or "folder" or "web" or "key" or "media" or "volume"
+            or "page" or "profile" or "delay" || IntegrationSpec.Supports(a.Kind)) && Text(a.Target, 300));
+}

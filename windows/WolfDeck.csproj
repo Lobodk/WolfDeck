@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <DefaultItemExcludes>$(DefaultItemExcludes);transport/**;transport-check/**;identity/**;ui-check/**</DefaultItemExcludes>
+    <ApplicationIcon>../assets/brand/wolfdeck.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.9.0-beta</Version>
+    <FileVersion>0.9.0.0</FileVersion>
+    <Product>WolfDeck</Product>
+    <AssemblyTitle>WolfDeck</AssemblyTitle>
+    <Description>Botonera local para Windows y Android</Description>
+    <Nullable>enable</Nullable>
+    <NeutralLanguage>es</NeutralLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="identity/WolfDeck.Identity.csproj" />
+    <ProjectReference Include="transport/WolfDeck.Transport.csproj" />
+    <Resource Include="../assets/brand/wolfdeck.png" Link="Brand/wolfdeck.png" />
+    <Resource Include="../assets/brand/wolfdeck.ico" Link="Brand/wolfdeck.ico" />
+    <InternalsVisibleTo Include="WolfDeck.Ui.Check" />
+  </ItemGroup>
+</Project>

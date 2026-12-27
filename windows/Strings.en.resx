@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>WolfDeck</value></data>
+  <data name="Description" xml:space="preserve"><value>WolfDeck desktop application</value></data>
+  <data name="TlsIdentityUnavailable" xml:space="preserve"><value>The WolfDeck TLS identity is unavailable. Keep the identity files for local recovery.</value></data>
+  <data name="Pair" xml:space="preserve"><value>Pair a device</value></data>
+  <data name="PairDiagnostic" xml:space="preserve"><value>Local diagnostics (loopback only)</value></data>
+  <data name="PairLegacyQr" xml:space="preserve"><value>QR for older Android app</value></data>
+  <data name="PairApprove" xml:space="preserve"><value>Confirm match</value></data>
+  <data name="PairReject" xml:space="preserve"><value>Reject</value></data>
+  <data name="PairClose" xml:space="preserve"><value>Close</value></data>
+  <data name="PairStarting" xml:space="preserve"><value>Preparing local pairing…</value></data>
+  <data name="PairScan" xml:space="preserve"><value>Scan the QR code in WolfDeck. The test connection is loopback only. The QR code expires in two minutes.</value></data>
+  <data name="PairCompare" xml:space="preserve"><value>Confirm only if Android shows the same code.</value></data>
+  <data name="PairDone" xml:space="preserve"><value>Device paired.</value></data>
+  <data name="PairDenied" xml:space="preserve"><value>Pairing rejected.</value></data>
+  <data name="PairExpired" xml:space="preserve"><value>The invitation has expired.</value></data>
+  <data name="PairFailed" xml:space="preserve"><value>Pairing did not complete.</value></data>
+  <data name="LanTitle" xml:space="preserve"><value>Private network and devices</value></data>
+  <data name="LanSelect" xml:space="preserve"><value>Select the private interface and subnet to authorize for this session.</value></data>
+  <data name="LanStart" xml:space="preserve"><value>Start LAN service</value></data>
+  <data name="LanReady" xml:space="preserve"><value>Service active at {0}:{1}. Keep this window open.</value></data>
+  <data name="LanStopped" xml:space="preserve"><value>The LAN service stopped. Check and select the interface again.</value></data>
+  <data name="LanScan" xml:space="preserve"><value>Open WolfDeck on Android and tap Scan QR. Then compare the code shown on both devices.</value></data>
+  <data name="LanRevoke" xml:space="preserve"><value>Revoke selected device</value></data>
+  <data name="LanRevoked" xml:space="preserve"><value>Revoked</value></data>
+  <data name="LanActive" xml:space="preserve"><value>Authorized</value></data>
+  <data name="LanExpired" xml:space="preserve"><value>Expired or requires pairing again</value></data>
+  <data name="EditorWorkspace" xml:space="preserve"><value>WORKSPACE</value></data>
+  <data name="EditorEditor" xml:space="preserve"><value>Editor</value></data>
+  <data name="EditorProfiles" xml:space="preserve"><value>Profiles</value></data>
+  <data name="EditorDevices" xml:space="preserve"><value>Devices</value></data>
+  <data name="EditorSettings" xml:space="preserve"><value>Settings</value></data>
+  <data name="EditorMinimize" xml:space="preserve"><value>Minimize</value></data>
+  <data name="EditorMaximizeOrRestore" xml:space="preserve"><value>Maximize or restore</value></data>
+  <data name="EditorClose" xml:space="preserve"><value>Close</value></data>
+  <data name="EditorChangesSaved" xml:space="preserve"><value>Changes saved</value></data>
+  <data name="EditorChangeWasNotSavedCheckTheValues" xml:space="preserve"><value>Change was not saved. Check the values, limits and files.</value></data>
+  <data name="EditorDeckEditor" xml:space="preserve"><value>Deck editor</value></data>
+  <data name="EditorProfile" xml:space="preserve"><value>Profile</value></data>
+  <data name="EditorPageFolder" xml:space="preserve"><value>Page / folder</value></data>
+  <data name="EditorRows" xml:space="preserve"><value>Rows</value></data>
+  <data name="EditorColumns" xml:space="preserve"><value>Columns</value></data>
+  <data name="EditorGap" xml:space="preserve"><value>Gap</value></data>
+  <data name="EditorNewPage" xml:space="preserve"><value>New page</value></data>
+  <data name="EditorNewFolder" xml:space="preserve"><value>New folder</value></data>
+  <data name="EditorAddButton" xml:space="preserve"><value>Add button</value></data>
+  <data name="EditorCopy" xml:space="preserve"><value>Copy</value></data>
+  <data name="EditorPaste" xml:space="preserve"><value>Paste</value></data>
+  <data name="EditorDuplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="EditorDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="EditorProperties" xml:space="preserve"><value>Properties</value></data>
+  <data name="EditorSelectOrAddAButton" xml:space="preserve"><value>Select or add a button.</value></data>
+  <data name="EditorLabel" xml:space="preserve"><value>Label</value></data>
+  <data name="EditorAppearance" xml:space="preserve"><value>Appearance</value></data>
+  <data name="EditorNormal" xml:space="preserve"><value>Normal</value></data>
+  <data name="EditorActive" xml:space="preserve"><value>Active</value></data>
+  <data name="EditorBackgroundAarrggbb" xml:space="preserve"><value>Background #AARRGGBB</value></data>
+  <data name="EditorGradientEnd" xml:space="preserve"><value>Gradient end</value></data>
+  <data name="EditorTextColor" xml:space="preserve"><value>Text color</value></data>
+  <data name="EditorTypeface" xml:space="preserve"><value>Typeface</value></data>
+  <data name="EditorSize" xml:space="preserve"><value>Size</value></data>
+  <data name="EditorTextPosition" xml:space="preserve"><value>Text position</value></data>
+  <data name="EditorTop" xml:space="preserve"><value>Top</value></data>
+  <data name="EditorCenter" xml:space="preserve"><value>Center</value></data>
+  <data name="EditorBottom" xml:space="preserve"><value>Bottom</value></data>
+  <data name="EditorImageLayout" xml:space="preserve"><value>Image layout</value></data>
+  <data name="EditorFit" xml:space="preserve"><value>Fit</value></data>
+  <data name="EditorCrop" xml:space="preserve"><value>Crop</value></data>
+  <data name="EditorScale" xml:space="preserve"><value>Scale %</value></data>
+  <data name="EditorChooseAsset" xml:space="preserve"><value>Choose asset</value></data>
+  <data name="EditorRemoveAsset" xml:space="preserve"><value>Remove asset</value></data>
+  <data name="EditorLocalActions" xml:space="preserve"><value>Local actions</value></data>
+  <data name="EditorActionLibrary" xml:space="preserve"><value>Action library</value></data>
+  <data name="EditorShortPressMacro" xml:space="preserve"><value>Short press / macro</value></data>
+  <data name="EditorLongPressMacro" xml:space="preserve"><value>Long press / macro</value></data>
+  <data name="EditorOneActionPerLineKindValueExamples" xml:space="preserve"><value>One action per line: kind=value. Examples: key=CTRL+C, volume=mute, delay=250, page=back.</value></data>
+  <data name="EditorAddNavigation" xml:space="preserve"><value>Add navigation</value></data>
+  <data name="EditorAuthorizeTheseActionsOnThisPc" xml:space="preserve"><value>Authorize these actions on this PC</value></data>
+  <data name="EditorSaveActions" xml:space="preserve"><value>Save actions</value></data>
+  <data name="EditorUseKindValueOnEachLine" xml:space="preserve"><value>Use kind=value on each line.</value></data>
+  <data name="EditorNewButton" xml:space="preserve"><value>New button</value></data>
+  <data name="EditorTheAssetIsInvalidOrTooLarge" xml:space="preserve"><value>The asset is invalid or too large.</value></data>
+  <data name="EditorProfilesAndPages" xml:space="preserve"><value>Profiles and pages</value></data>
+  <data name="EditorProfileName" xml:space="preserve"><value>Profile name</value></data>
+  <data name="EditorForegroundProcessForAutomaticSwitching" xml:space="preserve"><value>Foreground process for automatic switching</value></data>
+  <data name="EditorPageOrFolder" xml:space="preserve"><value>Page or folder</value></data>
+  <data name="EditorPageName" xml:space="preserve"><value>Page name</value></data>
+  <data name="EditorNewProfile" xml:space="preserve"><value>New profile</value></data>
+  <data name="EditorNewProfile2" xml:space="preserve"><value>New profile</value></data>
+  <data name="EditorHome" xml:space="preserve"><value>Home</value></data>
+  <data name="EditorDuplicateProfile" xml:space="preserve"><value>Duplicate profile</value></data>
+  <data name="EditorCopy2" xml:space="preserve"><value>Copy · </value></data>
+  <data name="EditorImportProfile" xml:space="preserve"><value>Import profile</value></data>
+  <data name="EditorExportProfile" xml:space="preserve"><value>Export profile</value></data>
+  <data name="EditorEditLayout" xml:space="preserve"><value>Edit layout</value></data>
+  <data name="EditorTheProfileCouldNotBeImported" xml:space="preserve"><value>The profile could not be imported.</value></data>
+  <data name="EditorProfileExported" xml:space="preserve"><value>Profile exported</value></data>
+  <data name="EditorTheProfileCouldNotBeExported" xml:space="preserve"><value>The profile could not be exported.</value></data>
+  <data name="EditorPrivateNetworkPairOrRevoke" xml:space="preserve"><value>Private network, pair or revoke</value></data>
+  <data name="EditorRefreshDevices" xml:space="preserve"><value>Refresh devices</value></data>
+  <data name="EditorCouldNotReadPairedDevices" xml:space="preserve"><value>Could not read paired devices.</value></data>
+  <data name="EditorWolfdeckLocalData" xml:space="preserve"><value>WolfDeck local data</value></data>
+  <data name="EditorConfigureLanInterface" xml:space="preserve"><value>Configure LAN interface</value></data>
+  <data name="EditorTheInterfaceUsesTheSystemLanguage" xml:space="preserve"><value>The interface uses the system language.</value></data>
+  <data name="EditorProfileFilter" xml:space="preserve"><value>WolfDeck profile|*.wolfdeck</value></data>
+  <data name="EditorAddDevice" xml:space="preserve"><value>Add device</value></data>
+  <data name="EditorPrivateOnline" xml:space="preserve"><value>Private network active</value></data>
+  <data name="EditorPrivateOffline" xml:space="preserve"><value>Private network inactive</value></data>
+  <data name="EditorDeviceConnected" xml:space="preserve"><value>Connected</value></data>
+  <data name="EditorDeviceOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="EditorNetworkUnavailable" xml:space="preserve"><value>Private network unavailable</value></data>
+  <data name="EditorNetworkUnavailableHint" xml:space="preserve"><value>Check that the PC and Android are on the same private network. If Windows requests network access, allow WolfDeck only on private networks.</value></data>
+  <data name="EditorNoPrivateNetwork" xml:space="preserve"><value>Connect the PC to your home network and check that Windows identifies it as private. Then open Add device again.</value></data>
+  <data name="EditorPrivateNetwork" xml:space="preserve"><value>Authorize private network</value></data>
+  <data name="EditorAuthorizeNetworkHint" xml:space="preserve"><value>Choose the trusted private network WolfDeck should use. The app will remember your choice and can connect your devices automatically on this network.</value></data>
+  <data name="EditorAuthorizeNetwork" xml:space="preserve"><value>Authorize this network</value></data>
+  <data name="EditorAdvancedNetwork" xml:space="preserve"><value>Advanced network</value></data>
+  <data name="EditorNetworkAdvancedHint" xml:space="preserve"><value>Authorization applies to the selected private network and subnet. View the technical details here or choose another network.</value></data>
+  <data name="EditorChangeNetwork" xml:space="preserve"><value>Choose another network</value></data>
+  <data name="EditorDevice" xml:space="preserve"><value>Device</value></data>
+  <data name="EditorAllDevices" xml:space="preserve"><value>Overview</value></data>
+  <data name="EditorAssignCurrentProfile" xml:space="preserve"><value>Assign profile</value></data>
+  <data name="EditorEditButton" xml:space="preserve"><value>Edit button</value></data>
+  <data name="EditorSearchActions" xml:space="preserve"><value>Search actions</value></data>
+  <data name="EditorCategoryOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="EditorCategoryControls" xml:space="preserve"><value>Controls</value></data>
+  <data name="EditorCategoryNavigation" xml:space="preserve"><value>Navigation and macros</value></data>
+  <data name="EditorActionOpenApp" xml:space="preserve"><value>Open application</value></data>
+  <data name="EditorActionOpenFile" xml:space="preserve"><value>Open file</value></data>
+  <data name="EditorActionOpenFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="EditorActionOpenWebsite" xml:space="preserve"><value>Open website</value></data>
+  <data name="EditorActionShortcut" xml:space="preserve"><value>Keyboard shortcut</value></data>
+  <data name="EditorActionPlayback" xml:space="preserve"><value>Playback</value></data>
+  <data name="EditorActionVolume" xml:space="preserve"><value>Volume</value></data>
+  <data name="EditorActionNavigatePage" xml:space="preserve"><value>Go to page</value></data>
+  <data name="EditorActionSwitchProfile" xml:space="preserve"><value>Switch profile</value></data>
+  <data name="EditorActionDelay" xml:space="preserve"><value>Delay</value></data>
+  <data name="EditorDragAction" xml:space="preserve"><value>Drag an action to a key, or click it to add it to the selected key.</value></data>
+  <data name="EditorNoActionsFound" xml:space="preserve"><value>No matching actions.</value></data>
+  <data name="EditorEmptyKey" xml:space="preserve"><value>Empty key</value></data>
+  <data name="EditorGesture" xml:space="preserve"><value>Gesture</value></data>
+  <data name="EditorShortPress" xml:space="preserve"><value>Short press</value></data>
+  <data name="EditorLongPress" xml:space="preserve"><value>Long press</value></data>
+  <data name="EditorMoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="EditorMoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="EditorActionValue" xml:space="preserve"><value>Target or value</value></data>
+  <data name="EditorMilliseconds" xml:space="preserve"><value>Milliseconds</value></data>
+  <data name="EditorGoBack" xml:space="preserve"><value>Go back</value></data>
+  <data name="EditorPlayPause" xml:space="preserve"><value>Play or pause</value></data>
+  <data name="EditorStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="EditorNext" xml:space="preserve"><value>Next</value></data>
+  <data name="EditorPrevious" xml:space="preserve"><value>Previous</value></data>
+  <data name="EditorMute" xml:space="preserve"><value>Mute</value></data>
+  <data name="EditorVolumeUp" xml:space="preserve"><value>Volume up</value></data>
+  <data name="EditorVolumeDown" xml:space="preserve"><value>Volume down</value></data>
+  <data name="EditorNoLinkedDevices" xml:space="preserve"><value>No linked devices</value></data>
+  <data name="EditorNoDevicesHint" xml:space="preserve"><value>Link an Android device to use the deck you are editing.</value></data>
+  <data name="EditorRenameDevice" xml:space="preserve"><value>Rename</value></data>
+  <data name="EditorDeviceAliasHint" xml:space="preserve"><value>This name identifies the device on this PC.</value></data>
+  <data name="EditorSave" xml:space="preserve"><value>Save</value></data>
+  <data name="EditorRevokeHint" xml:space="preserve"><value>The device will lose access and will need a new QR code to link again.</value></data>
+  <data name="EditorCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="EditorActionConfig" xml:space="preserve"><value>Actions</value></data>
+  <data name="EditorAppearanceConfig" xml:space="preserve"><value>Appearance</value></data>
+  <data name="EditorMediaConfig" xml:space="preserve"><value>Media</value></data>
+  <data name="EditorButtonProperties" xml:space="preserve"><value>Selected key</value></data>
+  <data name="EditorEmptyKeyHint" xml:space="preserve"><value>Choose an action or add an empty button.</value></data>
+  <data name="EditorBrowse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="EditorVideoCodecUnavailable" xml:space="preserve"><value>Windows could not play this file with its available codecs.</value></data>
+  <data name="EditorRestoreIcon" xml:space="preserve"><value>Restore automatic icon</value></data>
+  <data name="EditorColorWheel" xml:space="preserve"><value>Color wheel</value></data>
+  <data name="EditorColorBrightness" xml:space="preserve"><value>Brightness</value></data>
+  <data name="EditorColorOpacity" xml:space="preserve"><value>Opacity</value></data>
+  <data name="EditorColorPresets" xml:space="preserve"><value>Palette</value></data>
+  <data name="EditorRecentColors" xml:space="preserve"><value>Recent colors</value></data>
+  <data name="EditorApplyColor" xml:space="preserve"><value>Apply color</value></data>
+  <data name="EditorAuthorizeAction" xml:space="preserve"><value>Authorize this action</value></data>
+  <data name="EditorApplicationFilter" xml:space="preserve"><value>Executables and shortcuts|*.exe;*.lnk</value></data>
+  <data name="EditorInvalidWebsite" xml:space="preserve"><value>Enter a valid HTTP or HTTPS URL.</value></data>
+  <data name="EditorInvalidApplication" xml:space="preserve"><value>Select a local executable or a local shortcut to an executable.</value></data>
+  <data name="EditorShortcutArgumentsOmitted" xml:space="preserve"><value>WolfDeck will open the shortcut’s executable without arguments.</value></data>
+  <data name="EditorIconUnavailable" xml:space="preserve"><value>The automatic icon could not be saved.</value></data>
+  <data name="EditorPressShortcut" xml:space="preserve"><value>Press the shortcut now…</value></data>
+  <data name="EditorRecordShortcut" xml:space="preserve"><value>Record</value></data>
+  <data name="EditorClearShortcut" xml:space="preserve"><value>Clear</value></data>
+  <data name="EditorBackgroundColor" xml:space="preserve"><value>Background color</value></data>
+  <data name="EditorCategoryObs" xml:space="preserve"><value>OBS Studio</value></data>
+  <data name="EditorCategoryMixer" xml:space="preserve"><value>Windows mixer</value></data>
+  <data name="EditorCategoryMonitor" xml:space="preserve"><value>Monitoring</value></data>
+  <data name="EditorCategoryStar" xml:space="preserve"><value>Star Citizen</value></data>
+  <data name="EditorActionObsScene" xml:space="preserve"><value>Switch scene</value></data>
+  <data name="EditorActionObsRecordStart" xml:space="preserve"><value>Start recording</value></data>
+  <data name="EditorActionObsRecordStop" xml:space="preserve"><value>Stop recording</value></data>
+  <data name="EditorActionObsStreamStart" xml:space="preserve"><value>Start streaming</value></data>
+  <data name="EditorActionObsStreamStop" xml:space="preserve"><value>Stop streaming</value></data>
+  <data name="EditorActionObsMic" xml:space="preserve"><value>Toggle microphone mute</value></data>
+  <data name="EditorActionObsAudio" xml:space="preserve"><value>Toggle input mute</value></data>
+  <data name="EditorActionObsSource" xml:space="preserve"><value>Toggle source visibility</value></data>
+  <data name="EditorActionMixUp" xml:space="preserve"><value>Raise app volume</value></data>
+  <data name="EditorActionMixDown" xml:space="preserve"><value>Lower app volume</value></data>
+  <data name="EditorActionMixMute" xml:space="preserve"><value>Toggle app mute</value></data>
+  <data name="EditorActionMonitor" xml:space="preserve"><value>Hardware indicator</value></data>
+  <data name="EditorActionStarMetric" xml:space="preserve"><value>Telemetry indicator</value></data>
+  <data name="EditorActionStarAction" xml:space="preserve"><value>Official game action</value></data>
+  <data name="EditorMetriccpu" xml:space="preserve"><value>CPU usage</value></data>
+  <data name="EditorMetricgpu" xml:space="preserve"><value>GPU usage</value></data>
+  <data name="EditorMetricram" xml:space="preserve"><value>RAM usage</value></data>
+  <data name="EditorMetrictemp" xml:space="preserve"><value>Thermal zone temperature</value></data>
+  <data name="EditorMetricfps" xml:space="preserve"><value>Star Citizen FPS</value></data>
+  <data name="EditorMetricfuel" xml:space="preserve"><value>Hydrogen fuel</value></data>
+  <data name="EditorMetricquantum" xml:space="preserve"><value>Quantum fuel</value></data>
+  <data name="EditorMetricshields" xml:space="preserve"><value>Shields</value></data>
+  <data name="EditorMetricspeed" xml:space="preserve"><value>Speed</value></data>
+  <data name="EditorMetrichealth" xml:space="preserve"><value>Player health</value></data>
+  <data name="EditorMetriclights" xml:space="preserve"><value>Ship lights</value></data>
+  <data name="EditorObsSceneSource" xml:space="preserve"><value>Scene | Source</value></data>
+  <data name="EditorDetectMixer" xml:space="preserve"><value>Detect audio sessions</value></data>
+  <data name="EditorDetectStarActions" xml:space="preserve"><value>Load available actions</value></data>
+  <data name="EditorIntegrationUnavailable" xml:space="preserve"><value>Integration unavailable. Check local settings.</value></data>
+  <data name="EditorIntegrationSettings" xml:space="preserve"><value>Local integrations</value></data>
+  <data name="EditorIntegrationLocal" xml:space="preserve"><value>OBS and Star Citizen connect to this PC only. Credentials are stored securely. Leave a field blank to keep it.</value></data>
+  <data name="EditorEnableObs" xml:space="preserve"><value>Connect to OBS WebSocket</value></data>
+  <data name="EditorObsPort" xml:space="preserve"><value>OBS local port</value></data>
+  <data name="EditorObsPassword" xml:space="preserve"><value>OBS password</value></data>
+  <data name="EditorStarPassword" xml:space="preserve"><value>Star Citizen telemetry passphrase</value></data>
+  <data name="EditorClearStarPassword" xml:space="preserve"><value>Clear passphrase and disconnect Star Citizen</value></data>
+  <data name="EditorMinimizeToTray" xml:space="preserve"><value>Minimize to tray</value></data>
+  <data name="EditorShowWolfDeck" xml:space="preserve"><value>Open WolfDeck</value></data>
+  <data name="EditorExitWolfDeck" xml:space="preserve"><value>Quit WolfDeck</value></data>
+  <data name="EditorStartup" xml:space="preserve"><value>Start WolfDeck with Windows</value></data>
+</root>
