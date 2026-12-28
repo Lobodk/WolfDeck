@@ -99,7 +99,7 @@
   <data name="EditorTheProfileCouldNotBeImported" xml:space="preserve"><value>The profile could not be imported.</value></data>
   <data name="EditorProfileExported" xml:space="preserve"><value>Profile exported</value></data>
   <data name="EditorTheProfileCouldNotBeExported" xml:space="preserve"><value>The profile could not be exported.</value></data>
-  <data name="EditorPrivateNetworkPairOrRevoke" xml:space="preserve"><value>Private network, pair or revoke</value></data>
+  <data name="EditorPrivateNetworkPairOrRevoke" xml:space="preserve"><value>Local network, pair or revoke</value></data>
   <data name="EditorRefreshDevices" xml:space="preserve"><value>Refresh devices</value></data>
   <data name="EditorCouldNotReadPairedDevices" xml:space="preserve"><value>Could not read paired devices.</value></data>
   <data name="EditorWolfdeckLocalData" xml:space="preserve"><value>WolfDeck local data</value></data>
@@ -107,18 +107,18 @@
   <data name="EditorTheInterfaceUsesTheSystemLanguage" xml:space="preserve"><value>The interface uses the system language.</value></data>
   <data name="EditorProfileFilter" xml:space="preserve"><value>WolfDeck profile|*.wolfdeck</value></data>
   <data name="EditorAddDevice" xml:space="preserve"><value>Add device</value></data>
-  <data name="EditorPrivateOnline" xml:space="preserve"><value>Private network active</value></data>
-  <data name="EditorPrivateOffline" xml:space="preserve"><value>Private network inactive</value></data>
+  <data name="EditorPrivateOnline" xml:space="preserve"><value>Authorized local network</value></data>
+  <data name="EditorPrivateOffline" xml:space="preserve"><value>Local network inactive</value></data>
   <data name="EditorDeviceConnected" xml:space="preserve"><value>Connected</value></data>
   <data name="EditorDeviceOffline" xml:space="preserve"><value>Offline</value></data>
-  <data name="EditorNetworkUnavailable" xml:space="preserve"><value>Private network unavailable</value></data>
-  <data name="EditorNetworkUnavailableHint" xml:space="preserve"><value>Check that the PC and Android are on the same private network. If Windows requests network access, allow WolfDeck only on private networks.</value></data>
-  <data name="EditorNoPrivateNetwork" xml:space="preserve"><value>Connect the PC to your home network and check that Windows identifies it as private. Then open Add device again.</value></data>
-  <data name="EditorPrivateNetwork" xml:space="preserve"><value>Authorize private network</value></data>
-  <data name="EditorAuthorizeNetworkHint" xml:space="preserve"><value>Choose the trusted private network WolfDeck should use. The app will remember your choice and can connect your devices automatically on this network.</value></data>
+  <data name="EditorNetworkUnavailable" xml:space="preserve"><value>Local connection unavailable</value></data>
+  <data name="EditorNetworkUnavailableHint" xml:space="preserve"><value>Check that the PC and Android share the same local subnet. If the network changed, authorize it again. If scanning works but connecting fails, check the firewall in Advanced network.</value></data>
+  <data name="EditorNoPrivateNetwork" xml:space="preserve"><value>Connect through Ethernet or Wi-Fi to a local IPv4 network (10.x, 172.16–31.x, or 192.168.x) and reopen Add device.</value></data>
+  <data name="EditorPrivateNetwork" xml:space="preserve"><value>Set up local network</value></data>
+  <data name="EditorAuthorizeNetworkHint" xml:space="preserve"><value>WolfDeck suggests an active interface. Check its details and authorize only a network you trust. Your Windows network category is preserved.</value></data>
   <data name="EditorAuthorizeNetwork" xml:space="preserve"><value>Authorize this network</value></data>
   <data name="EditorAdvancedNetwork" xml:space="preserve"><value>Advanced network</value></data>
-  <data name="EditorNetworkAdvancedHint" xml:space="preserve"><value>Authorization applies to the selected private network and subnet. View the technical details here or choose another network.</value></data>
+  <data name="EditorNetworkAdvancedHint" xml:space="preserve"><value>Authorization is limited to the selected interface, Windows category, and subnet. You can choose a different network or review its firewall rule.</value></data>
   <data name="EditorChangeNetwork" xml:space="preserve"><value>Choose another network</value></data>
   <data name="EditorDevice" xml:space="preserve"><value>Device</value></data>
   <data name="EditorAllDevices" xml:space="preserve"><value>Overview</value></data>
@@ -347,4 +347,13 @@
   <data name="EditorGridManual" xml:space="preserve"><value>Manual</value></data>
   <data name="EditorGridAuto" xml:space="preserve"><value>Automatic</value></data>
   <data name="EditorStatusColor" xml:space="preserve"><value>Status color</value></data>
+  <data name="EditorPublicCategory" xml:space="preserve"><value>Public</value></data>
+  <data name="EditorPrivateCategory" xml:space="preserve"><value>Private</value></data>
+  <data name="EditorPublicNetworkWarning" xml:space="preserve"><value>Windows classifies this network as public. Continue only if you recognize and trust this network.</value></data>
+  <data name="EditorAddScopedFirewallRule" xml:space="preserve"><value>Authorize the firewall rule shown</value></data>
+  <data name="EditorFirewallOptional" xml:space="preserve"><value>Enable this option if Windows blocks the connection. It may require administrator approval. The inbound rule is limited to WolfDeck and the displayed interface, profile, and subnet.</value></data>
+  <data name="EditorScopedFirewallExists" xml:space="preserve"><value>WolfDeck's scoped rule is already available.</value></data>
+  <data name="EditorScopedFirewallMissing" xml:space="preserve"><value>WolfDeck has not created a scoped rule yet.</value></data>
+  <data name="EditorFirewallCancelled" xml:space="preserve"><value>Administrator approval was cancelled. Reopen the wizard to use an existing rule or authorize a new one.</value></data>
+  <data name="EditorFirewallUnavailable" xml:space="preserve"><value>Windows could not confirm the rule. Check permissions, the active network, and firewall policies.</value></data>
 </root>

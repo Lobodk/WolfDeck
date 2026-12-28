@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## v0.11.1
+
+- Conexión en redes locales que Windows clasifica como públicas o privadas. Las redes públicas requieren autorización expresa y se suspende el servicio si cambia el alcance autorizado.
+- Asistente de red con detección de interfaz, IP y subred y una opción de cortafuegos limitada al ejecutable, la interfaz y los puertos de WolfDeck. Se conserva la compatibilidad con los APK anteriores.
+- La prueba física en una red pública sigue pendiente.
+- Local connections work on Windows Public and Private networks with explicit approval. The setup wizard detects the interface, IP address, and subnet, and offers a scoped firewall rule. Existing APKs remain compatible. Physical testing on a Windows Public network is pending.
+
 ## v0.11.0 · Candidata visual
 
 - Pulidos el inspector, la biblioteca y los controles en Windows. En Android se redujo la cabecera y se añadió respuesta visual al tocar. La telemetría prioriza el valor y distingue el estado mediante símbolos además del color.

@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace WolfDeck.Identity;
 
-public sealed record LanApproval(Guid Adapter, Guid Network, string Address, int Prefix);
+public sealed record LanApproval(Guid Adapter, Guid Network, string Address, int Prefix, bool Public = false);
 
 public sealed class LanApprovalStore(string directory)
 {

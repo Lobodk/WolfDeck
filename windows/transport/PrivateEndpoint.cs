@@ -10,11 +10,12 @@ public sealed class PrivateEndpoint
     public const int DiscoveryPort = 47441;
     private readonly uint mask;
     private readonly uint subnet;
-    private readonly Func<bool> stillPrivate;
+    private readonly Func<bool> stillApproved;
     public IPAddress Address { get; }
     public int Prefix { get; }
+    public string Subnet => $"{subnet >> 24}.{(subnet >> 16) & 255}.{(subnet >> 8) & 255}.{subnet & 255}/{Prefix}";
 
-    public PrivateEndpoint(IPAddress address, int prefix, Func<bool> stillPrivate)
+    public PrivateEndpoint(IPAddress address, int prefix, Func<bool> stillApproved)
     {
         var value = IPv4(address);
         var minimum = (value >> 24) == 10 ? 8 :
@@ -23,14 +24,14 @@ public sealed class PrivateEndpoint
             throw new ArgumentException("Expected an RFC1918 subnet.");
         Address = address;
         Prefix = prefix;
-        this.stillPrivate = stillPrivate;
+        this.stillApproved = stillApproved;
         mask = uint.MaxValue << (32 - prefix);
         subnet = value & mask;
         if (value == subnet || value == (subnet | ~mask))
             throw new ArgumentException("Expected a unicast interface address.");
     }
 
-    public bool IsAvailable => stillPrivate();
+    public bool IsAvailable => stillApproved();
     public bool SameSubnet(PrivateEndpoint other) => Prefix == other.Prefix && subnet == other.subnet;
 
     public bool Allows(IPAddress? local, IPAddress? remote)

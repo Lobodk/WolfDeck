@@ -4,21 +4,29 @@ using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
+using WolfDeck.Identity;
 using WolfDeck.Transport;
 
 namespace WolfDeck;
 
 internal static class WindowsLan
 {
-    internal sealed record Choice(string Name, Guid Adapter, Guid Network, PrivateEndpoint Endpoint)
+    private sealed record Profile(Guid Id, string Name, bool Public);
+
+    internal sealed record Choice(string Name, string Label, Guid Adapter, Guid Network, bool Public, bool Gateway, PrivateEndpoint Endpoint)
     {
-        public override string ToString() => $"{Name} · {Endpoint.Address}/{Endpoint.Prefix}";
+        internal LanApproval Approval => new(Adapter, Network, Endpoint.Address.ToString(), Endpoint.Prefix, Public);
     }
+
+    internal static bool Matches(LanApproval approval, Choice choice) =>
+        approval.Adapter == choice.Adapter && approval.Network == choice.Network && approval.Public == choice.Public &&
+        IPAddress.TryParse(approval.Address, out var address) &&
+        choice.Endpoint.SameSubnet(new PrivateEndpoint(address, approval.Prefix, () => false));
 
     internal static IReadOnlyList<Choice> Choices()
     {
         var choices = new List<Choice>();
-        var profiles = PrivateProfiles();
+        var profiles = Profiles();
         foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces().Where(IsPhysicalCandidate))
         {
             if (!Guid.TryParse(adapter.Id, out var adapterId) || !profiles.TryGetValue(adapterId, out var network))
@@ -30,8 +38,11 @@ internal static class WindowsLan
                 var prefix = address.PrefixLength;
                 try
                 {
-                    choices.Add(new Choice(adapter.Name, adapterId, network, new PrivateEndpoint(ip, prefix, () =>
-                        PrivateProfiles().TryGetValue(adapterId, out var current) && current == network &&
+                    bool gateway = adapter.GetIPProperties().GatewayAddresses.Any(g =>
+                        g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any));
+                    choices.Add(new Choice(adapter.Name, network.Name, adapterId, network.Id, network.Public, gateway, new PrivateEndpoint(ip, prefix, () =>
+                        Profiles().TryGetValue(adapterId, out var current) && current.Id == network.Id &&
+                        current.Public == network.Public &&
                         NetworkInterface.GetAllNetworkInterfaces().Where(IsPhysicalCandidate).Any(candidate =>
                             candidate.Id == adapter.Id && candidate.GetIPProperties().UnicastAddresses.Any(entry =>
                                 entry.Address.Equals(ip) && entry.PrefixLength == prefix)))));
@@ -39,16 +50,16 @@ internal static class WindowsLan
                 catch (ArgumentException) { }
             }
         }
-        return choices;
+        return choices.OrderByDescending(c => c.Gateway).ThenBy(c => c.Public).ThenBy(c => c.Name).ToArray();
     }
 
     private static bool IsPhysicalCandidate(NetworkInterface adapter) =>
         adapter.OperationalStatus == OperationalStatus.Up && adapter.NetworkInterfaceType is
             NetworkInterfaceType.Ethernet or NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.GigabitEthernet;
 
-    private static Dictionary<Guid, Guid> PrivateProfiles()
+    private static Dictionary<Guid, Profile> Profiles()
     {
-        var profiles = new Dictionary<Guid, Guid>();
+        var profiles = new Dictionary<Guid, Profile>();
         var denied = new HashSet<Guid>();
         object? manager = null;
         try
@@ -65,10 +76,12 @@ internal static class WindowsLan
                     var network = connection.GetNetwork();
                     try
                     {
-                        if (network.GetCategory() != 1 || profiles.ContainsKey(adapter))
+                        int category = network.GetCategory();
+                        Guid id = network.GetNetworkId();
+                        if (category is not (0 or 1) || id == Guid.Empty || profiles.ContainsKey(adapter))
                             denied.Add(adapter);
                         else
-                            profiles.Add(adapter, network.GetNetworkId());
+                            profiles.Add(adapter, new(id, network.GetName(), category == 0));
                     }
                     finally { Marshal.ReleaseComObject(network); }
                 }

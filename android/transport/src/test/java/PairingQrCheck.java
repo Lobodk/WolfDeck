@@ -18,6 +18,11 @@ public class PairingQrCheck {
         if (text.startsWith("WD3:")) rejects(text.substring(0, text.length() - 3) + "~~~", Instant.now());
         // Consumed by the parent process, never forwarded to the console or a file.
         if (args.length == 0) System.out.print(text);
+        else if (args.length == 1 && args[0].equals("fields")) {
+            var invitation = PairingInvitation.parse(text, Instant.now());
+            System.out.printf("%s%n%s%n%s%n%d%n%s", invitation.id, invitation.secret,
+                    invitation.address, invitation.port, invitation.serverName);
+        }
     }
 
     private static void rejects(String text, Instant now) throws Exception {

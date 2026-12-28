@@ -132,7 +132,7 @@ internal static class PairingChecks
     private static string Encode(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    private static async Task<string> Decode(string[] java, byte[] png, CancellationToken token)
+    internal static async Task<string> Decode(string[] java, byte[] png, CancellationToken token, string? argument = null)
     {
         var start = new ProcessStartInfo(java[0])
         {
@@ -140,6 +140,7 @@ internal static class PairingChecks
         };
         foreach (var arg in new[] { "-cp", java[1], Path.Combine(Path.GetDirectoryName(java[2])!, "PairingQrCheck.java") })
             start.ArgumentList.Add(arg);
+        if (argument is not null) start.ArgumentList.Add(argument);
         using var process = Process.Start(start) ?? throw new InvalidOperationException("ZXing test could not start");
         var output = process.StandardOutput.ReadToEndAsync(token);
         var error = process.StandardError.ReadToEndAsync(token);

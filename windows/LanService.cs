@@ -27,7 +27,6 @@ internal sealed class LanService(BoardRuntime board, PairedDeviceStore devices, 
     internal TlsIdentityStore Identity => identityStore;
     internal bool IsConnected(Guid id) => sessions.IsConnected(id);
     internal bool Revoke(Guid id) => sessions.Revoke(id, devices.Revoke);
-    internal bool HasApproval => approvals.Load() is not null;
 
     internal async Task<PrivateEndpoint?> StartAsync(WindowsLan.Choice? choice = null)
     {
@@ -35,7 +34,7 @@ internal sealed class LanService(BoardRuntime board, PairedDeviceStore devices, 
         if (choice is not null)
         {
             if (!choice.Endpoint.IsAvailable) return null;
-            approvals.Save(new(choice.Adapter, choice.Network, choice.Endpoint.Address.ToString(), choice.Endpoint.Prefix));
+            approvals.Save(choice.Approval);
             activeRun?.Cancel();
             if (worker is not null) await worker;
         }
@@ -56,13 +55,10 @@ internal sealed class LanService(BoardRuntime board, PairedDeviceStore devices, 
     {
         try
         {
-            if (!IPAddress.TryParse(approval.Address, out var address)) return;
-            var approved = new PrivateEndpoint(address, approval.Prefix, () => false);
             while (!token.IsCancellationRequested)
             {
                 var choice = WindowsLan.Choices().FirstOrDefault(candidate =>
-                    candidate.Adapter == approval.Adapter && candidate.Network == approval.Network &&
-                    candidate.Endpoint.SameSubnet(approved) && candidate.Endpoint.IsAvailable);
+                    WindowsLan.Matches(approval, candidate) && candidate.Endpoint.IsAvailable);
                 if (choice is null)
                 {
                     ready.TrySetResult(null);

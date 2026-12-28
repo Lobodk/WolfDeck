@@ -99,7 +99,7 @@
   <data name="EditorTheProfileCouldNotBeImported" xml:space="preserve"><value>No se importó el perfil.</value></data>
   <data name="EditorProfileExported" xml:space="preserve"><value>Perfil exportado</value></data>
   <data name="EditorTheProfileCouldNotBeExported" xml:space="preserve"><value>No se exportó el perfil.</value></data>
-  <data name="EditorPrivateNetworkPairOrRevoke" xml:space="preserve"><value>Red privada, emparejar o revocar</value></data>
+  <data name="EditorPrivateNetworkPairOrRevoke" xml:space="preserve"><value>Red local, emparejar o revocar</value></data>
   <data name="EditorRefreshDevices" xml:space="preserve"><value>Actualizar dispositivos</value></data>
   <data name="EditorCouldNotReadPairedDevices" xml:space="preserve"><value>No se pudieron leer los dispositivos.</value></data>
   <data name="EditorWolfdeckLocalData" xml:space="preserve"><value>Datos locales de WolfDeck</value></data>
@@ -107,18 +107,18 @@
   <data name="EditorTheInterfaceUsesTheSystemLanguage" xml:space="preserve"><value>La interfaz usa el idioma del sistema.</value></data>
   <data name="EditorProfileFilter" xml:space="preserve"><value>Perfil WolfDeck|*.wolfdeck</value></data>
   <data name="EditorAddDevice" xml:space="preserve"><value>Añadir dispositivo</value></data>
-  <data name="EditorPrivateOnline" xml:space="preserve"><value>Red privada activa</value></data>
-  <data name="EditorPrivateOffline" xml:space="preserve"><value>Red privada inactiva</value></data>
+  <data name="EditorPrivateOnline" xml:space="preserve"><value>Red local autorizada</value></data>
+  <data name="EditorPrivateOffline" xml:space="preserve"><value>Red local inactiva</value></data>
   <data name="EditorDeviceConnected" xml:space="preserve"><value>Conectado</value></data>
   <data name="EditorDeviceOffline" xml:space="preserve"><value>Desconectado</value></data>
-  <data name="EditorNetworkUnavailable" xml:space="preserve"><value>Red privada no disponible</value></data>
-  <data name="EditorNetworkUnavailableHint" xml:space="preserve"><value>Comprueba que el PC y Android están en la misma red privada. Si Windows solicita permiso de red, permite WolfDeck solo en redes privadas.</value></data>
-  <data name="EditorNoPrivateNetwork" xml:space="preserve"><value>Conecta el PC a tu red doméstica y comprueba que Windows la identifica como privada. Vuelve a abrir Añadir dispositivo.</value></data>
-  <data name="EditorPrivateNetwork" xml:space="preserve"><value>Autorizar red privada</value></data>
-  <data name="EditorAuthorizeNetworkHint" xml:space="preserve"><value>Elige la red privada de confianza que usará WolfDeck. La aplicación recordará tu elección y podrá conectar tus dispositivos automáticamente en esta red.</value></data>
+  <data name="EditorNetworkUnavailable" xml:space="preserve"><value>Conexión local no disponible</value></data>
+  <data name="EditorNetworkUnavailableHint" xml:space="preserve"><value>Comprueba que el PC y Android comparten la misma subred local. Si la red cambió, vuelve a autorizarla. Si el QR se lee pero falla la conexión, revisa el cortafuegos desde Red avanzada.</value></data>
+  <data name="EditorNoPrivateNetwork" xml:space="preserve"><value>Conecta Ethernet o Wi-Fi a una red local IPv4 (10.x, 172.16–31.x o 192.168.x) y vuelve a abrir Añadir dispositivo.</value></data>
+  <data name="EditorPrivateNetwork" xml:space="preserve"><value>Configurar red local</value></data>
+  <data name="EditorAuthorizeNetworkHint" xml:space="preserve"><value>WolfDeck propone una interfaz activa. Verifica los datos y autoriza solo una red de confianza. Se conservará la clasificación de Windows.</value></data>
   <data name="EditorAuthorizeNetwork" xml:space="preserve"><value>Autorizar esta red</value></data>
   <data name="EditorAdvancedNetwork" xml:space="preserve"><value>Red avanzada</value></data>
-  <data name="EditorNetworkAdvancedHint" xml:space="preserve"><value>La autorización se aplica a la red privada y subred elegidas. Aquí puedes consultar los datos técnicos o elegir otra red.</value></data>
+  <data name="EditorNetworkAdvancedHint" xml:space="preserve"><value>La autorización se limita a la interfaz, el perfil de Windows y la subred elegidos. Puedes elegir otra red o revisar su regla de cortafuegos.</value></data>
   <data name="EditorChangeNetwork" xml:space="preserve"><value>Elegir otra red</value></data>
   <data name="EditorDevice" xml:space="preserve"><value>Dispositivo</value></data>
   <data name="EditorAllDevices" xml:space="preserve"><value>Vista general</value></data>
@@ -347,4 +347,13 @@
   <data name="EditorGridManual" xml:space="preserve"><value>Manual</value></data>
   <data name="EditorGridAuto" xml:space="preserve"><value>Automática</value></data>
   <data name="EditorStatusColor" xml:space="preserve"><value>Color del estado</value></data>
+  <data name="EditorPublicCategory" xml:space="preserve"><value>Pública</value></data>
+  <data name="EditorPrivateCategory" xml:space="preserve"><value>Privada</value></data>
+  <data name="EditorPublicNetworkWarning" xml:space="preserve"><value>Windows clasifica esta red como pública. Continúa solo si reconoces la red y confías en ella.</value></data>
+  <data name="EditorAddScopedFirewallRule" xml:space="preserve"><value>Autorizar la regla de cortafuegos mostrada</value></data>
+  <data name="EditorFirewallOptional" xml:space="preserve"><value>Activa esta opción si Windows bloquea la conexión. Puede solicitar permisos de administrador. La regla es de entrada y se limita a WolfDeck, la interfaz, el perfil y la subred indicados.</value></data>
+  <data name="EditorScopedFirewallExists" xml:space="preserve"><value>La regla limitada de WolfDeck ya está disponible.</value></data>
+  <data name="EditorScopedFirewallMissing" xml:space="preserve"><value>Todavía no hay una regla limitada creada por WolfDeck.</value></data>
+  <data name="EditorFirewallCancelled" xml:space="preserve"><value>Se canceló el permiso de administrador. Vuelve a abrir el asistente para usar una regla existente o autorizar la nueva.</value></data>
+  <data name="EditorFirewallUnavailable" xml:space="preserve"><value>Windows no pudo confirmar la regla. Comprueba los permisos, la red activa y las directivas de cortafuegos.</value></data>
 </root>

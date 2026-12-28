@@ -21,6 +21,12 @@ if (args is ["--reload", ..])
 }
 
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+if (args is ["--lan-profile-check", ("public" or "private") and var profile, .. var java])
+{
+    using var fixture = IdentityChecks.Create();
+    await LanProfileChecks.Run(profile == "public", fixture, java, CreateHttp, timeout.Token);
+    return;
+}
 if (args is ["--phase4-check"])
 {
     using var fixture = IdentityChecks.Create();

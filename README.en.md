@@ -2,9 +2,9 @@
 
 ![WolfDeck logo](assets/brand/wolfdeck.png)
 
-# WolfDeck · v0.11.0
+# WolfDeck · v0.11.1
 
-WolfDeck v0.11.0 refines the Windows editor and Android deck with a gap-free automatic layout, original space-themed icons, and clearer telemetry.
+WolfDeck v0.11.1 supports local networks classified as public or private by Windows. The setup wizard detects the interface and subnet and offers an optional scoped firewall rule.
 
 Turn an Android phone or tablet into a control deck for your Windows PC over a private local network. WolfDeck is an independent alternative to Stream Deck-style controllers. Elgato, OBS, and Cloud Imperium Games are projects and brands independent of WolfDeck.
 
@@ -12,10 +12,10 @@ Turn an Android phone or tablet into a control deck for your Windows PC over a p
 
 | Platform | Requirements | File |
 |---|---|---|
-| Windows | Windows 11 x64 or Windows 10 x64 22H2. .NET runtime included. | [Installer](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.0/WolfDeck-Setup-x64.exe) · [Portable ZIP](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.0/WolfDeck-Portable-x64.zip) |
-| Android | Android 10 (API 29) or later. Camera for QR scanning. | [Signed Release APK](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.0/WolfDeck-Android.apk) |
+| Windows | Windows 11 x64 or Windows 10 x64 22H2. .NET runtime included. | [Installer](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.1/WolfDeck-Setup-x64.exe) · [Portable ZIP](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.1/WolfDeck-Portable-x64.zip) |
+| Android | Android 10 (API 29) or later. Camera for QR scanning. | [Signed Release APK](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.1/WolfDeck-Android.apk) |
 
-[Release notes](docs/releases/v0.11.0.md) · [SHA-256 checksums](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.0/SHA256SUMS.txt)
+[Release notes](docs/releases/v0.11.1.md) · [SHA-256 checksums](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.1/SHA256SUMS.txt)
 
 The Windows editor and Android deck share a local vector icon library. To update an installed copy from v0.9.1, select **Stable** in **Settings → Updates**. Setup keeps existing installed data and carries no Authenticode signature. WolfDeck verifies Ed25519, size, and SHA-256 before installing an update.
 
@@ -24,7 +24,7 @@ From v0.10.0, Android also offers **Settings → Updates**. After verifying the 
 1. Verify the downloads by comparing their SHA-256 hashes with the published values. In PowerShell, use `Get-FileHash -Algorithm SHA256 <file>`.
 2. Run `WolfDeck-Setup-x64.exe` to install for your account. Windows SmartScreen may show a warning. Use **Settings → Updates** to check for new versions. For the portable edition, extract the ZIP to a user folder, run `WolfDeck.exe`, and update by extracting the new ZIP to a separate folder.
 3. Open the APK on Android. If Android prompts you, allow installation from the app that opened the file. A Debug build signed with a different key may prevent an in-place install. Preserve any data you need before removing a previous build.
-4. Connect your PC and Android device to the same trusted private network. Open **Add device** in Windows. In Android, tap **Scan QR**, grant camera permission, and point at the Windows QR code.
+4. Connect your PC and Android device to the same trusted local subnet. Open **Add device** in Windows. Starting with v0.11.1 you can authorize a network that Windows classifies as public. In Android, tap **Scan QR**, grant camera permission, and point at the Windows QR code.
 5. Check that both devices show the same code and confirm in Windows. Android opens the deck and reconnects automatically. Use **Devices** to assign profiles and revoke pairings.
 
 ## Features
@@ -49,11 +49,11 @@ From v0.10.0, Android also offers **Settings → Updates**. After verifying the 
 
 **Does it need Internet access?** The device session runs over a private LAN using WSS, with TLS identity verified from the QR code and revocable per-device credentials. Optional website icons are requested directly from the site. Keep WolfDeck ports off the public Internet.
 
-**Why can't it connect?** Check that the network is private, that Wi-Fi clients can communicate, and that your firewall permits the executable on that network. Keep the firewall active. If you grant access, restrict it to the executable and your private LAN. Diagnostics and manual connection are in advanced settings.
+**Why can't it connect?** Check that both devices share a subnet and that Wi-Fi clients can communicate. In **Advanced network**, review WolfDeck's network authorization and, starting with v0.11.1, allow a firewall rule limited to the selected executable and subnet.
 
 **Does it require administrator access?** The executable uses `asInvoker` and ships without an Authenticode signature. SmartScreen may show a warning. Windows restrictions may prevent sending shortcuts to elevated applications. [Security policy](SECURITY.md)
 
-**What still needs testing?** OBS and Star Citizen with the real applications running, temperature readings on compatible hardware, and more physical Android devices. WebM preview on Windows failed in the tested environment. MP4 worked in the native player, and the user confirmed WebM playback on Android. See the [release notes](docs/releases/v0.11.0.md) and [roadmap](ROADMAP.md).
+**What still needs testing?** OBS and Star Citizen with the real applications running, temperature readings on compatible hardware, and more physical Android devices. WebM preview on Windows failed in the tested environment. MP4 worked in the native player, and the user confirmed WebM playback on Android. See the [release notes](docs/releases/v0.11.1.md) and [roadmap](ROADMAP.md).
 
 ## Get involved
 

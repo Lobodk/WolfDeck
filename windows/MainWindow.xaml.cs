@@ -1656,12 +1656,7 @@ public partial class MainWindow : Window
         {
             var endpoint = lan.Endpoint ?? await lan.StartAsync();
             if (endpoint is null)
-            {
-                if (lan.HasApproval &&
-                    !Dialog(Resource("EditorNetworkUnavailable"), Resource("EditorNetworkUnavailableHint"), null,
-                        Resource("EditorAdvancedNetwork"))) return;
                 endpoint = await AuthorizeNetwork();
-            }
             if (endpoint is not { IsAvailable: true }) return;
             pairingWindow = new PairingWindow(endpoint, devices, lan.Identity) { Owner = this };
             try { pairingWindow.ShowDialog(); }
@@ -1683,13 +1678,46 @@ public partial class MainWindow : Window
         }
         var picker = new ComboBox
         {
-            ItemsSource = choices.Select(choice => choice.Name), SelectedIndex = choices.Count == 1 ? 0 : -1,
+            ItemsSource = choices.Select(choice => $"{choice.Label} · {choice.Name} · " +
+                Resource(choice.Public ? "EditorPublicCategory" : "EditorPrivateCategory")),
+            SelectedIndex = 0,
             Margin = new Thickness(0, 6, 0, 12)
         };
+        var details = new StackPanel();
+        details.Children.Add(picker);
+        var summary = Text("", 13);
+        details.Children.Add(summary);
+        var firewall = new CheckBox { Content = Resource("EditorAddScopedFirewallRule"), Margin = new Thickness(0, 4, 0, 8) };
+        details.Children.Add(firewall);
+        details.Children.Add(Text(Resource("EditorFirewallOptional"), 12));
+        void Describe()
+        {
+            var candidate = choices[picker.SelectedIndex];
+            bool ready = LanFirewall.Configured(candidate);
+            firewall.IsEnabled = !ready;
+            firewall.IsChecked = false;
+            summary.Text = $"{candidate.Endpoint.Address}/{candidate.Endpoint.Prefix} · {candidate.Endpoint.Subnet}\n" +
+                $"TCP {LanFirewall.Ports} · {Environment.ProcessPath}\n" +
+                Resource(ready ? "EditorScopedFirewallExists" : "EditorScopedFirewallMissing") +
+                (candidate.Public ? "\n" + Resource("EditorPublicNetworkWarning") : "");
+        }
+        picker.SelectionChanged += (_, _) => Describe();
+        Describe();
         System.Windows.Automation.AutomationProperties.SetName(picker, Resource("EditorPrivateNetwork"));
-        if (!Dialog(Resource("EditorPrivateNetwork"), Resource("EditorAuthorizeNetworkHint"), picker,
-            Resource("EditorAuthorizeNetwork"), () => picker.SelectedItem is not null)) return null;
-        var endpoint = await lan.StartAsync(choices[picker.SelectedIndex]);
+        if (!Dialog(Resource("EditorPrivateNetwork"), Resource("EditorAuthorizeNetworkHint"), details,
+            Resource("EditorAuthorizeNetwork"), width: 590)) return null;
+        var selected = choices[picker.SelectedIndex];
+        if (firewall.IsChecked == true)
+        {
+            var result = await LanFirewall.Configure(selected);
+            if (result != LanFirewall.Result.Ready)
+            {
+                var reason = Resource(result == LanFirewall.Result.Cancelled ? "EditorFirewallCancelled" : "EditorFirewallUnavailable");
+                Dialog(Resource("EditorNetworkUnavailable"), reason, null, null);
+                return null;
+            }
+        }
+        var endpoint = await lan.StartAsync(selected);
         if (endpoint is null)
             Dialog(Resource("EditorNetworkUnavailable"), Resource("EditorNetworkUnavailableHint"), null, null);
         return endpoint;
