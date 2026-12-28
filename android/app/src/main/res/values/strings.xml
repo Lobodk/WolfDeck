@@ -64,4 +64,7 @@
     <string name="updates_untrusted">La actualización no superó la verificación de seguridad.</string>
     <string name="updates_io">No se pudo completar la comprobación o la descarga. Revisa la conexión y el espacio disponible.</string>
     <string name="updates_failed">No se pudo abrir la actualización.</string>
+    <string name="deck_previous_page">Página anterior</string>
+    <string name="deck_next_page">Página siguiente</string>
+    <string name="deck_empty_page">Esta página aún no tiene botones.</string>
 </resources>

@@ -255,14 +255,19 @@ public sealed class DeviceSessions(Func<Guid, byte[], bool> authenticate, Func<G
             var payload = root.GetProperty("payload");
             if (id == Guid.Empty || payload.ValueKind != JsonValueKind.Object) return false;
             Guid? op = operation.ValueKind == JsonValueKind.Null ? null : operation.GetGuid();
-            if (type is not ("session.ping" or "sim.pulse" or "sim.hold" or "sim.renew" or "sim.release" or "board.get" or "board.press") ||
-                ((type is "sim.pulse" or "sim.hold" or "sim.release" or "board.press") != (op is not null)) || op == Guid.Empty)
+            if (type is not ("session.ping" or "sim.pulse" or "sim.hold" or "sim.renew" or "sim.release" or "board.get" or "board.press" or "board.navigate") ||
+                ((type is "sim.pulse" or "sim.hold" or "sim.release" or "board.press" or "board.navigate") != (op is not null)) || op == Guid.Empty)
                 return false;
             var names = payload.EnumerateObject().Select(x => x.Name).Order(StringComparer.Ordinal).ToArray();
             if (type == "board.get")
             {
                 if (!names.SequenceEqual(["revision"]) || payload.GetProperty("revision").GetString() is not { Length: <= 64 })
                     return false;
+            }
+            else if (type == "board.navigate")
+            {
+                if (!names.SequenceEqual(["direction", "revision"]) || payload.GetProperty("direction").GetString() is not ("previous" or "next") ||
+                    payload.GetProperty("revision").GetString() is not { Length: <= 64 }) return false;
             }
             else if (type == "board.press")
             {

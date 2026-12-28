@@ -32,7 +32,7 @@ public partial class MainWindow : Window
     private readonly DesktopTray tray;
     private readonly UpdatePane updater;
     private readonly string dataDirectory;
-    private readonly Dictionary<DeckButton, TextBlock> indicators = new();
+    private readonly Dictionary<DeckButton, (TextBlock Label, ProgressBar Progress, ButtonArt Art, SolidColorBrush Wash, Image? Icon)> indicators = new();
     private AudioMixer.Session[] mixerChoices = [];
     private readonly CancellationTokenSource editorClosed = new();
     private readonly Dictionary<(Guid Profile, Guid Page, Guid Button), CancellationTokenSource> iconRequests = new();
@@ -183,13 +183,29 @@ public partial class MainWindow : Window
         }
         if (pairingWindow is not null && !online) pairingWindow.Close();
         if (!IsVisible) return;
-        foreach (var (button, label) in indicators)
+        foreach (var (button, (label, progress, art, wash, icon)) in indicators)
         {
             var reading = integrations.Read(button);
+            bool? state = reading is { Available: true } ? reading.Active : null;
+            string marker = state is true ? "✓" : state is false ? "×" : "";
             label.Text = reading is { Available: true, Value: double value }
-                ? value.ToString("0.#", CultureInfo.CurrentCulture) + reading.Unit
-                : reading?.Active is bool active ? (active ? "●" : "○") : "—";
-            label.Foreground = reading?.Active == true ? (Brush)FindResource("AccentBrush") : Brush(button.Art.TextColor);
+                ? (marker + " " + value.ToString("0.#", CultureInfo.CurrentCulture) + reading.Unit).TrimStart()
+                : marker.Length > 0 ? marker : "—";
+            string tint = state is bool active
+                ? button.Appearance(active).StatusColor ?? (active ? "#54E5A0" : "#FF7282") : art.TextColor;
+            label.Foreground = Brush(tint);
+            var shade = state.HasValue ? ((SolidColorBrush)label.Foreground).Color : Colors.Transparent;
+            shade.A = state.HasValue ? (byte)23 : (byte)0;
+            if (wash.Color != shade)
+            {
+                wash.Color = shade;
+                if (icon is not null && art.Icon is string name && DeckIcons.All.TryGetValue(name, out var glyph))
+                    icon.Source = DeckIcons.Draw(glyph, Brush(state.HasValue ? tint : art.IconColor ?? "#62CBFF")).Source;
+            }
+            progress.Visibility = reading is { Available: true, Unit: "%", Value: not null }
+                ? Visibility.Visible : Visibility.Collapsed;
+            progress.Value = reading?.Value is double percent && double.IsFinite(percent) ? Math.Clamp(percent, 0, 100) : 0;
+            progress.Foreground = state.HasValue ? label.Foreground : (Brush)FindResource("AccentBrush");
         }
     }
 
@@ -229,7 +245,7 @@ public partial class MainWindow : Window
         var page = profile.Pages.FirstOrDefault(p => p.Id == selectedPage) ?? profile.Pages[0];
         selectedProfile = profile.Id;
         selectedPage = page.Id;
-        selectedSlot = Math.Clamp(selectedSlot, 0, profile.Rows * profile.Columns - 1);
+        selectedSlot = Math.Clamp(selectedSlot, 0, profile.SlotCount - 1);
         return (profile, page);
     }
 
@@ -270,7 +286,7 @@ public partial class MainWindow : Window
         var header = new StackPanel { Margin = new Thickness(0, 2, 0, 9) };
         DockPanel.SetDock(header, Dock.Top);
         canvas.Children.Add(header);
-        var heading = Text(Resource("EditorDeckEditor"), 28);
+        var heading = Text(Resource("EditorDeckEditor"), 25);
         heading.FontWeight = FontWeights.SemiBold;
         header.Children.Add(heading);
         var settings = new WrapPanel { Margin = new Thickness(0, 0, 0, 9) };
@@ -320,8 +336,19 @@ public partial class MainWindow : Window
         var layout = new DockPanel();
         DockPanel.SetDock(controls, Dock.Bottom);
         layout.Children.Add(controls);
-        AddField(controls, Resource("EditorRows"), profile.Rows.ToString(), v => GridSize(v, 0), 60);
-        AddField(controls, Resource("EditorColumns"), profile.Columns.ToString(), v => GridSize(v, 1), 70);
+        AddChoice(controls, Resource("EditorGridMode"), [Resource("EditorGridManual"), Resource("EditorGridAuto")],
+            profile.Automatic ? 1 : 0, index =>
+            {
+                UpdateProfile(p => index == 1 ? p with { Automatic = true }
+                    : p.Pages.Any(x => x.Buttons.Any(b => b.Slot >= p.Rows * p.Columns))
+                        ? p with { Automatic = false, Rows = 6, Columns = 8 } : p with { Automatic = false });
+                Editor();
+            });
+        if (!profile.Automatic)
+        {
+            AddField(controls, Resource("EditorRows"), profile.Rows.ToString(), v => GridSize(v, 0), 60);
+            AddField(controls, Resource("EditorColumns"), profile.Columns.ToString(), v => GridSize(v, 1), 70);
+        }
         AddField(controls, Resource("EditorGap"), profile.Gap.ToString(), v => GridSize(v, 2), 76);
         AddChoice(controls, Resource("EditorKeyShape"), [Resource("EditorSquare"), Resource("EditorRectangle")],
             profile.Rectangular ? 1 : 0, index => { if (UpdateProfile(p => p with { Rectangular = index == 1 })) Editor(); });
@@ -345,7 +372,8 @@ public partial class MainWindow : Window
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch
         };
-        var grid = new UniformGrid { Rows = profile.Rows, Columns = profile.Columns, Margin = new Thickness(8),
+        var grid = new AdaptiveDeckPanel { Rows = profile.Rows, Columns = profile.Columns, Margin = new Thickness(8),
+            Automatic = profile.Automatic, Rectangular = profile.Rectangular, Gap = profile.Gap,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
         viewport.SizeChanged += (_, _) =>
         {
@@ -354,8 +382,8 @@ public partial class MainWindow : Window
             var availableHeight = Math.Max(0, viewport.ActualHeight - 18);
             var cell = Math.Clamp(Math.Floor(Math.Min(availableWidth / (profile.Columns * ratio),
                 availableHeight / profile.Rows)), 30, 138);
-            grid.Width = profile.Columns * cell * ratio;
-            grid.Height = profile.Rows * cell;
+            grid.Width = profile.Automatic ? availableWidth : profile.Columns * cell * ratio;
+            grid.Height = profile.Automatic ? availableHeight : profile.Rows * cell;
             UpdateMediaVisibility();
         };
         viewport.ScrollChanged += (_, _) => UpdateMediaVisibility();
@@ -366,7 +394,8 @@ public partial class MainWindow : Window
         tileViewport = viewport;
 
         properties = new StackPanel();
-        var inspector = Card(new ScrollViewer { Content = properties, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, 11);
+        var inspector = Card(new ScrollViewer { Content = properties, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, 14);
+        inspector.BorderThickness = new Thickness(0);
         Grid.SetColumn(inspector, 4);
         if (inspectorHidden) inspector.Visibility = Visibility.Collapsed;
         wrapper.Children.Add(inspector);
@@ -461,7 +490,9 @@ public partial class MainWindow : Window
         var header = new StackPanel();
         DockPanel.SetDock(header, Dock.Top);
         panel.Children.Add(header);
-        header.Children.Add(Text(Resource("EditorActionLibrary"), 17));
+        var title = Text(Resource("EditorActionLibrary"), 17);
+        title.FontWeight = FontWeights.SemiBold;
+        header.Children.Add(title);
         var search = new TextBox { ToolTip = Resource("EditorSearchActions") };
         System.Windows.Automation.AutomationProperties.SetName(search, Resource("EditorSearchActions"));
         var searchBox = new Grid();
@@ -533,9 +564,12 @@ public partial class MainWindow : Window
         var (profile, page) = Selection();
         tiles.Children.Clear();
         indicators.Clear();
-        for (int i = 0; i < profile.Rows * profile.Columns; i++)
+        var slots = profile.Automatic
+            ? (page.Buttons.Length == 0 ? new[] { 0 } : page.Buttons.OrderBy(b => b.Slot).Select(b => b.Slot).ToArray())
+            : Enumerable.Range(0, profile.SlotCount).ToArray();
+        if (!slots.Contains(selectedSlot)) selectedSlot = slots[0];
+        foreach (int slot in slots)
         {
-            int slot = i;
             var button = page.Buttons.FirstOrDefault(x => x.Slot == slot);
             var art = button?.Appearance(secondary && slot == selectedSlot);
             var field = new Grid { ClipToBounds = true };
@@ -557,9 +591,9 @@ public partial class MainWindow : Window
             }
             var tile = new EditorKey(SelectKey)
             {
-                Child = field, CornerRadius = new CornerRadius(10), Margin = new Thickness(profile.Gap / 2.0),
-                BorderThickness = new Thickness(1.5), BorderBrush = Brush(slot == selectedSlot ? "#50DDF0" : "#35435B"),
-                Background = art is null ? Brush("#102131") :
+                Child = field, Tag = slot, CornerRadius = new CornerRadius(11), Margin = new Thickness(profile.Automatic ? 0 : profile.Gap / 2.0),
+                BorderThickness = new Thickness(1), BorderBrush = Brush(slot == selectedSlot ? "#62CBFF" : "#25455C"),
+                Background = art is null ? Brush("#14283C") :
                     new LinearGradientBrush(((SolidColorBrush)Brush(art.Color)).Color, ((SolidColorBrush)Brush(art.Accent)).Color, 35),
                 AllowDrop = true, Focusable = true
             };
@@ -583,7 +617,13 @@ public partial class MainWindow : Window
                     else { DrawProperties(); Highlight(); }
                     e.Handled = true;
                 }
-                int next = e.Key switch
+                int childIndex = Array.IndexOf(slots, slot);
+                int next = profile.Automatic ? e.Key switch
+                {
+                    Key.Left or Key.Up => childIndex - 1,
+                    Key.Right or Key.Down => childIndex + 1,
+                    _ => -1
+                } : e.Key switch
                 {
                     Key.Left when slot % profile.Columns > 0 => slot - 1,
                     Key.Right when slot % profile.Columns < profile.Columns - 1 => slot + 1,
@@ -593,7 +633,7 @@ public partial class MainWindow : Window
                 };
                 if (next >= 0 && next < tiles.Children.Count)
                 {
-                    selectedSlot = next;
+                    selectedSlot = slots[next];
                     ((UIElement)tiles.Children[next]).Focus();
                     DrawProperties();
                     Highlight();
@@ -638,6 +678,8 @@ public partial class MainWindow : Window
         bool showIcon = icon is not null && art.Content != "text";
         bool showText = art.Content != "icon";
         bool showValue = button.Tap.Concat(button.Hold).Any(a => IntegrationSpec.Supports(a.Kind) && a.Kind != "sc_action");
+        ProgressBar? progressBar = null;
+        TextBlock? valueLabel = null;
         void Row(UIElement element, double weight)
         {
             Grid.SetRow(element, face.RowDefinitions.Count);
@@ -654,16 +696,30 @@ public partial class MainWindow : Window
             face.SizeChanged += (_, e) => view.MaxWidth = Math.Min(64, Math.Min(e.NewSize.Width, e.NewSize.Height) * portion);
             Row(view, showText ? .9 : 1);
         }
-        if (showText) Row(DeckLabel.Create(button.Label, art), showIcon ? .65 : 1);
         if (showValue)
         {
-            var indicator = new TextBlock { Text = "—", FontSize = 13, FontWeight = FontWeights.SemiBold,
+            var indicator = new TextBlock { Text = "—", FontSize = 16, FontWeight = FontWeights.SemiBold,
                 TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-            Row(indicator, .5);
-            indicators[button] = indicator;
+            var progress = new ProgressBar { Height = 3, Maximum = 100, Visibility = Visibility.Collapsed,
+                Background = Brush("#25455C"), BorderThickness = new Thickness(0), Margin = new Thickness(4, 0, 4, 1) };
+            Row(new Viewbox { Child = indicator, StretchDirection = StretchDirection.DownOnly }, .68);
+            valueLabel = indicator;
+            progressBar = progress;
         }
+        if (showText) Row(DeckLabel.Create(button.Label, showValue ? art with { Size = Math.Min(art.Size, 13) } : art),
+            showIcon ? .65 : 1);
         if (backdrop && art.TextPosition != "bottom")
             Row(new Grid(), art.TextPosition == "top" ? 1.7 : .65);
+        if (valueLabel is not null && progressBar is not null)
+        {
+            var wash = new SolidColorBrush(Colors.Transparent);
+            indicators[button] = (valueLabel, progressBar, art, wash, icon as Image);
+            var shell = new Grid { IsHitTestVisible = false, Background = wash };
+            shell.Children.Add(face);
+            progressBar.VerticalAlignment = VerticalAlignment.Bottom;
+            shell.Children.Add(progressBar);
+            return shell;
+        }
         return face;
     }
 
@@ -673,12 +729,28 @@ public partial class MainWindow : Window
             return MediaPreview(path, art, false);
         if (art.Asset is not null) return null;
         return art.Icon is { } name && DeckIcons.All.TryGetValue(name, out var icon)
-            ? DeckIcons.Draw(icon, Brush(art.IconColor ?? "#D9F6FF")) : null;
+            ? DeckIcons.Draw(icon, Brush(art.IconColor ?? "#62CBFF")) : null;
     }
 
     private sealed class EditorKey(Action select) : Border
     {
         protected override AutomationPeer OnCreateAutomationPeer() => new EditorKeyPeer(this, select);
+        protected override void OnMouseEnter(MouseEventArgs e)
+        {
+            base.OnMouseEnter(e);
+            Fade(.91);
+        }
+        protected override void OnMouseLeave(MouseEventArgs e)
+        {
+            base.OnMouseLeave(e);
+            Fade(1);
+        }
+        private void Fade(double target)
+        {
+            if (!SystemParameters.ClientAreaAnimation) return;
+            BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(target,
+                TimeSpan.FromMilliseconds(115)));
+        }
     }
 
     private sealed class EditorKeyPeer(EditorKey key, Action select) : FrameworkElementAutomationPeer(key), IInvokeProvider
@@ -701,10 +773,10 @@ public partial class MainWindow : Window
             if (tile.Child is not Grid field) continue;
             foreach (var video in field.Children.OfType<MediaElement>())
             {
-                if (visible && i == selectedSlot) video.Play();
+                if (visible && Equals(tile.Tag, selectedSlot)) video.Play();
                 else video.Pause();
             }
-            foreach (var gif in field.Children.OfType<GifPreview>()) gif.Animate(visible && i == selectedSlot);
+            foreach (var gif in field.Children.OfType<GifPreview>()) gif.Animate(visible && Equals(tile.Tag, selectedSlot));
         }
     }
 
@@ -773,20 +845,21 @@ public partial class MainWindow : Window
         for (int i = 0; i < tiles.Children.Count; i++)
         {
             var tile = (Border)tiles.Children[i];
-            tile.BorderBrush = Brush(i == selectedSlot ? "#22D3EE" : "#334155");
+            int slot = (int)tile.Tag;
+            tile.BorderBrush = Brush(slot == selectedSlot ? "#62CBFF" : "#25455C");
             if (tile.Child is not Grid field) continue;
-            if (i != selectedSlot)
+            if (slot != selectedSlot)
             {
                 foreach (var gif in field.Children.OfType<GifPreview>()) gif.Animate(false);
             }
             if (field.Children.OfType<MediaElement>().FirstOrDefault() is { } playing)
             {
-                if (i == selectedSlot) continue;
+                if (slot == selectedSlot) continue;
                 playing.Close();
                 field.Children.Remove(playing);
             }
-            if (i != selectedSlot) continue;
-            var button = page.Buttons.FirstOrDefault(b => b.Slot == i);
+            if (slot != selectedSlot) continue;
+            var button = page.Buttons.FirstOrDefault(b => b.Slot == slot);
             var art = button?.Appearance(secondary);
             if (art is { Content: not "text", AssetIcon: false, Asset: { } asset } && board.Assets.Find(asset) is { } path &&
                 Path.GetExtension(path) is ".mp4" or ".webm" or ".gif" && MediaPreview(path, art, true) is { } preview)
@@ -815,7 +888,9 @@ public partial class MainWindow : Window
         if (properties is null) return;
         var p = properties;
         p.Children.Clear();
-        p.Children.Add(Text(Resource("EditorButtonProperties"), 19));
+        var title = Text(Resource("EditorButtonProperties"), 17);
+        title.FontWeight = FontWeights.SemiBold;
+        p.Children.Add(title);
         var b = CurrentButton();
         if (b is null) { p.Children.Add(Text(Resource("EditorEmptyKeyHint"))); return; }
         var tabs = new WrapPanel { Margin = new Thickness(0, 0, 0, 5) };
@@ -845,7 +920,6 @@ public partial class MainWindow : Window
             p.Children.Add(preview);
             AddField(p, Resource("EditorLabel"), b.Label, text => { if (EditButton(item => item with { Label = text })) DrawTiles(); });
             DrawActions(p, b);
-            p.Children.Add(Button(Resource("EditorChooseIcon"), ChooseDeckIcon));
             return;
         }
         AddChoice(p, Resource("EditorAppearance"), [Resource("EditorNormal"), Resource("EditorActive")], secondary ? 1 : 0,
@@ -859,6 +933,8 @@ public partial class MainWindow : Window
             val => { if (EditArt(a => a with { Accent = val })) DrawTiles(); });
         AddColor(p, Resource("EditorTextColor"), art.TextColor,
             val => { if (EditArt(a => a with { TextColor = val })) DrawTiles(); });
+        AddColor(p, Resource("EditorStatusColor"), art.StatusColor ?? (secondary ? "#54E5A0" : "#FF7282"),
+            val => { if (EditArt(a => a with { StatusColor = val })) DrawTiles(); });
         AddChoice(p, Resource("EditorTypeface"), ["sans-serif", "serif", "monospace"],
             Array.IndexOf(new[] { "sans-serif", "serif", "monospace" }, art.Font),
             i => { if (EditArt(a => a with { Font = new[] { "sans-serif", "serif", "monospace" }[i] })) DrawTiles(); });
@@ -872,7 +948,7 @@ public partial class MainWindow : Window
         return;
         }
         p.Children.Add(Button(Resource("EditorChooseIcon"), ChooseDeckIcon));
-        AddColor(p, Resource("EditorIconColor"), art.IconColor ?? "#D9F6FF",
+        AddColor(p, Resource("EditorIconColor"), art.IconColor ?? "#62CBFF",
             val => { if (EditArt(a => a with { IconColor = val })) DrawTiles(); });
         AddNumber(p, Resource("EditorIconSize"), art.IconSize ?? 44, n => a => a with { IconSize = n });
         if (art.Icon is not null)
@@ -1377,7 +1453,15 @@ public partial class MainWindow : Window
 
     private void NewButton()
     {
-        if (CurrentButton() is not null) return;
+        var (profile, page) = Selection();
+        if (profile.Automatic)
+        {
+            var used = page.Buttons.Select(b => b.Slot).ToHashSet();
+            int free = Enumerable.Range(0, profile.SlotCount).FirstOrDefault(i => !used.Contains(i), -1);
+            if (free < 0) return;
+            selectedSlot = free;
+        }
+        else if (CurrentButton() is not null) return;
         if (UpdateButtons(items => [.. items, new DeckButton(Guid.NewGuid(), selectedSlot,
             Resource("EditorNewButton"), new(), null, [], [])]))
         { DrawTiles(); DrawProperties(); }
@@ -1396,7 +1480,7 @@ public partial class MainWindow : Window
         if (CurrentButton() is not { } button) return;
         var (profile, page) = Selection();
         var used = page.Buttons.Select(b => b.Slot).ToHashSet();
-        int slot = Enumerable.Range(0, profile.Rows * profile.Columns).FirstOrDefault(i => !used.Contains(i), -1);
+        int slot = Enumerable.Range(0, profile.SlotCount).FirstOrDefault(i => !used.Contains(i), -1);
         if (slot < 0) return;
         clipboard = button;
         selectedSlot = slot;

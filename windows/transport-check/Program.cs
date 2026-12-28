@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,14 +33,14 @@ if (args is ["--board-check"])
     await BoardChecks.Run(fixture.BoardDirectory, timeout.Token);
     return;
 }
-if (args is [("--emulator-fixture" or "--emulator-board" or "--emulator-actions" or "--emulator-monitor" or "--emulator-design"), var emulatorOutput, ..])
+if (args is [("--emulator-fixture" or "--emulator-board" or "--emulator-actions" or "--emulator-monitor" or "--emulator-design" or "--emulator-adaptive" or "--emulator-premium"), var emulatorOutput, ..])
 {
     using var fixture = IdentityChecks.Create();
     var store = new WolfDeck.Identity.PairedDeviceStore(fixture.DeviceDirectory);
     using var pair = new PairingSession(store.Register);
     using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(6));
     using var browser = new TcpListener(IPAddress.Loopback, 0);
-    using var integrations = args[0] is "--emulator-monitor" or "--emulator-design"
+    using var integrations = args[0] is "--emulator-monitor" or "--emulator-design" or "--emulator-premium"
         ? new IntegrationHub(new WolfDeck.Identity.IntegrationCredentials(Path.Combine(fixture.BoardDirectory, "integrations"))) : null;
     Task? browserCheck = null;
     BoardRuntime? board = args[0] == "--emulator-board"
@@ -51,7 +52,12 @@ if (args is [("--emulator-fixture" or "--emulator-board" or "--emulator-actions"
         board = BoardChecks.CreateEmulatorActions(fixture.BoardDirectory, ((IPEndPoint)browser.LocalEndpoint).Port,
             args.Length == 3 ? args[2] : null);
     }
-    if (integrations is not null) board = BoardChecks.CreateDenseBoard(fixture.BoardDirectory, integrations, args[0] == "--emulator-design");
+    if (args is ["--emulator-premium", _, var showcaseMedia])
+        board = new(AdaptiveFixture.CreateShowcase(fixture.BoardDirectory, showcaseMedia),
+            new BoardAssets(Path.Combine(fixture.BoardDirectory, "media")), integrations);
+    else if (integrations is not null) board = BoardChecks.CreateDenseBoard(fixture.BoardDirectory, integrations, args[0] == "--emulator-design");
+    if (args[0] == "--emulator-adaptive")
+        board = new(AdaptiveFixture.Create(fixture.BoardDirectory), new BoardAssets(Path.Combine(fixture.BoardDirectory, "media")));
     pair.ConfirmationRequested += prompt =>
     {
         Console.WriteLine($"Test confirmation: {prompt.Code}");
@@ -68,6 +74,13 @@ if (args is [("--emulator-fixture" or "--emulator-board" or "--emulator-actions"
     }, store.Active, board: board is null ? null : board.Handle, resource: board is null ? null : board.Find);
     await using var pairingHost = LoopbackProbe.CreateHost(fixture.Renewed.Server, port: PrivateEndpoint.PairingPort);
     await using var sessionHost = LoopbackProbe.CreateHost(fixture.Renewed.Server, port: PrivateEndpoint.SessionPort);
+    if (args[0] == "--emulator-premium")
+        sessionHost.Use(async (context, next) =>
+        {
+            if (context.Request.Path == "/v1/session" && context.WebSockets.IsWebSocketRequest)
+                Console.WriteLine("Emulator WebSocket requested");
+            await next(context);
+        });
     LoopbackPairing.Map(pairingHost, pair);
     sessions.Map(sessionHost, context => IPAddress.IsLoopback(context.Connection.RemoteIpAddress!));
     await pairingHost.StartAsync();

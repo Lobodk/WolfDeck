@@ -7,7 +7,7 @@ internal data class TileArt(
     val color: String, val accent: String, val textColor: String, val font: String, val size: Int,
     val textPosition: String, val fit: String, val scale: Int, val x: Int, val y: Int, val asset: String?,
     val icon: String? = null, val iconColor: String? = null, val iconSize: Int = 44,
-    val content: String? = null, val assetIcon: Boolean = false
+    val content: String? = null, val assetIcon: Boolean = false, val statusColor: String? = null
 )
 
 internal data class TileReading(val available: Boolean, val value: Double?, val unit: String, val active: Boolean?)
@@ -15,7 +15,8 @@ internal data class DeckTile(val id: UUID, val slot: Int, val label: String, val
 
 internal data class DeckState(
     val revision: String, val profile: String, val page: String, val rows: Int, val columns: Int,
-    val gap: Int, val cells: Map<UUID, DeckTile>, val rectangular: Boolean = false
+    val gap: Int, val cells: Map<UUID, DeckTile>, val rectangular: Boolean = false,
+    val automatic: Boolean = false, val previousPage: Boolean = false, val nextPage: Boolean = false
 ) {
     companion object {
         fun read(data: JSONObject, prior: DeckState?): DeckState {
@@ -40,7 +41,8 @@ internal data class DeckState(
                     style.optString("icon", "").takeIf { it.matches(Regex("[a-z0-9_]{1,32}")) },
                     style.optString("iconColor", "").takeIf { it.startsWith("#") },
                     style.optInt("iconSize", 44).coerceIn(20, 65),
-                    style.optString("content", "").takeIf { it == "icon" || it == "text" }, style.optBoolean("assetIcon"))
+                    style.optString("content", "").takeIf { it == "icon" || it == "text" }, style.optBoolean("assetIcon"),
+                    style.optString("statusColor", "").takeIf { it.matches(Regex("#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?")) })
                 val slot = value.getInt("slot")
                 require(slot in 0 until rows * columns)
                 val reading = value.optJSONObject("reading")?.let {
@@ -52,7 +54,8 @@ internal data class DeckState(
             require(cells.size <= rows * columns && cells.values.map { it.slot }.distinct().size == cells.size)
             return DeckState(data.getString("revision").also { require(it.length <= 64) },
                 data.getString("profileName").take(60), data.getString("pageName").take(60), rows, columns, gap, cells,
-                data.optBoolean("rectangular"))
+                data.optBoolean("rectangular"), data.optBoolean("automatic"),
+                data.optBoolean("previousPage"), data.optBoolean("nextPage"))
         }
     }
 }

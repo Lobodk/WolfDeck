@@ -9,14 +9,15 @@ using System.Text.RegularExpressions;
 namespace WolfDeck;
 
 internal sealed record BoardAction(string Kind, string Target, bool? Approved = null);
-internal sealed record ButtonArt(string Color = "#1B293B", string Accent = "#1B293B", string TextColor = "#F1F5F9",
+internal sealed record ButtonArt(string Color = "#14283C", string Accent = "#102235", string TextColor = "#E5F4FF",
     string Font = "sans-serif", int Size = 18, string TextPosition = "center", string Fit = "fit", int Scale = 100,
     int X = 0, int Y = 0, string? Asset = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Icon = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? IconColor = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? IconSize = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Content = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AssetIcon = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AssetIcon = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? StatusColor = null);
 internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art, ButtonArt? ActiveArt,
     BoardAction[] Tap, BoardAction[] Hold, bool Enabled = false, string? AutoIcon = null)
 {
@@ -41,9 +42,20 @@ internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art
         {
             var x when x.Contains("landing", StringComparison.Ordinal) => "landing",
             var x when x.Contains("light", StringComparison.Ordinal) => "lights",
-            var x when x.Contains("door", StringComparison.Ordinal) => "door",
+            var x when x.Contains("door", StringComparison.Ordinal) || x.Contains("_ports", StringComparison.Ordinal) => x switch
+            {
+                var name when name.StartsWith("v_toggle", StringComparison.Ordinal) => "door",
+                var name when name.Contains("unlock", StringComparison.Ordinal) => "door_unlocked",
+                var name when name.Contains("lock", StringComparison.Ordinal) => "door_locked",
+                var name when name.Contains("open", StringComparison.Ordinal) => "door_open",
+                var name when name.Contains("close", StringComparison.Ordinal) => "door_closed",
+                _ => "door"
+            },
             var x when x.Contains("shield", StringComparison.Ordinal) => "shield",
             var x when x.Contains("power", StringComparison.Ordinal) => "energy",
+            var x when x.Contains("engine", StringComparison.Ordinal) => "engine",
+            var x when x.Contains("target", StringComparison.Ordinal) => "target",
+            var x when x.Contains("radar", StringComparison.Ordinal) || x.Contains("ping", StringComparison.Ordinal) => "radar",
             var x when x.Contains("quantum", StringComparison.Ordinal) || x.Contains("qdrive", StringComparison.Ordinal) => "quantum",
             var x when x.Contains("helmet", StringComparison.OrdinalIgnoreCase) => "helmet",
             _ => "rocket"
@@ -61,7 +73,11 @@ internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art
 }
 internal sealed record DeckPage(Guid Id, string Name, Guid? Parent, DeckButton[] Buttons);
 internal sealed record DeckProfile(Guid Id, string Name, int Rows, int Columns, int Gap, string ForegroundApp,
-    DeckPage[] Pages, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Rectangular = false);
+    DeckPage[] Pages, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Rectangular = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Automatic = false)
+{
+    internal int SlotCount => Automatic ? 48 : Rows * Columns;
+}
 internal sealed record DeckAssignment(Guid Device, Guid Profile);
 internal sealed record DeckDocument(int Version, DeckProfile[] Profiles, DeckAssignment[] Assignments,
     Dictionary<Guid, string>? DeviceNames = null,
@@ -177,7 +193,7 @@ internal sealed class BoardStore
             known.Add(page.Id);
             foreach (var b in page.Buttons)
             {
-                if (b.Slot < 0 || b.Slot >= p.Rows * p.Columns || !Text(b.Label, 60) || !Art(b.Art) ||
+                if (b.Slot < 0 || b.Slot >= p.SlotCount || !Text(b.Label, 60) || !Art(b.Art) ||
                     b.ActiveArt is not null && !Art(b.ActiveArt) || !Actions(b.Tap) || !Actions(b.Hold) ||
                     b.AutoIcon is not null && !BoardAssets.ValidId(b.AutoIcon))
                     throw new InvalidDataException("Invalid button or action.");
@@ -201,7 +217,8 @@ internal sealed class BoardStore
         a.Scale is >= 50 and <= 200 && a.X is >= -100 and <= 100 && a.Y is >= -100 and <= 100 &&
         (a.Asset is null || BoardAssets.ValidId(a.Asset)) &&
         (a.Icon is null || a.Icon is { Length: > 0 and <= 32 } && a.Icon.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')) &&
-        (a.IconColor is null || Color.IsMatch(a.IconColor)) && (a.IconSize is null or >= 20 and <= 65) &&
+        (a.IconColor is null || Color.IsMatch(a.IconColor)) && (a.StatusColor is null || Color.IsMatch(a.StatusColor)) &&
+        (a.IconSize is null or >= 20 and <= 65) &&
         (a.Content is null or "icon" or "text");
 
     private static bool Actions(BoardAction[]? actions) => actions is { Length: <= 12 } && actions.All(a =>

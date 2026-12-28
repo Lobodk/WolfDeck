@@ -1,6 +1,7 @@
 package com.wolfdeck.app
 
 import android.os.Bundle
+import androidx.compose.foundation.selection.selectable
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.pm.ActivityInfo
@@ -67,7 +68,7 @@ class MainActivity : ComponentActivity() {
     private val showSettings = mutableStateOf(false)
     private val keepScreen = mutableStateOf(true)
     private val immersive = mutableStateOf(false)
-    private val orientation = mutableStateOf(0)
+    private val orientation = mutableStateOf(2)
     private val idle = mutableStateOf(0)
     private val fps = mutableStateOf(30)
     private val dimmer = android.os.Handler(android.os.Looper.getMainLooper())
@@ -103,11 +104,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         keepScreen.value = preferences.getBoolean("awake", true)
         immersive.value = preferences.getBoolean("immersive", false)
-        orientation.value = preferences.getInt("orientation", 0).coerceIn(0, 2)
+        orientation.value = preferences.getInt("orientation", 2).coerceIn(0, 2)
         idle.value = preferences.getInt("idle", 0).coerceIn(0, 180)
         fps.value = preferences.getInt("fps", 30).coerceIn(15, 60)
         applyOrientation()
         setContent {
+            val deckVisible = board.value != null && !showDevices.value && !showSettings.value && !scanning.value
+            androidx.compose.runtime.LaunchedEffect(deckVisible, immersive.value) { applySystemBars() }
             if (scanning.value) {
                 BackHandler { stopScan() }
                 MaterialTheme(colorScheme = WolfDeckColors) {
@@ -150,6 +153,7 @@ class MainActivity : ComponentActivity() {
                                 DeckScreen(deck, networkStatus.value, fps.value,
                                     asset = { connection?.asset(cache, it) ?: cache.file(it, null, null, lan) },
                                     press = { tile, long -> connection?.press(tile.id, long, deck.revision) },
+                                    navigate = { previous -> connection?.navigate(previous, deck.revision) },
                                     settings = { showSettings.value = true }, devices = { showDevices.value = true })
                             }
                         }
@@ -331,7 +335,7 @@ class MainActivity : ComponentActivity() {
         val next = when (orientation.value) {
             1 -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
             2 -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            else -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         }
         if (requestedOrientation != next) requestedOrientation = next
     }
@@ -339,11 +343,16 @@ class MainActivity : ComponentActivity() {
     private fun applyDisplay() {
         if (foreground && keepScreen.value) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        applySystemBars()
+        refreshIdle()
+    }
+
+    private fun applySystemBars() {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (immersive.value) controller.hide(WindowInsetsCompat.Type.systemBars())
+        if (immersive.value && board.value != null && !showDevices.value && !showSettings.value && !scanning.value)
+            controller.hide(WindowInsetsCompat.Type.systemBars())
         else controller.show(WindowInsetsCompat.Type.systemBars())
-        refreshIdle()
     }
 
     private fun refreshIdle() {
@@ -356,12 +365,12 @@ class MainActivity : ComponentActivity() {
 }
 
 private val WolfDeckColors = darkColorScheme(
-    primary = Color(0xFF50DDF0),
+    primary = Color(0xFF62CBFF),
     onPrimary = Color(0xFF09212A),
     secondary = Color(0xFF22D3EE),
-    background = Color(0xFF0B111C),
-    surface = Color(0xFF1B293B),
-    onSurface = Color(0xFFF1F5F9),
+    background = Color(0xFF080F1A),
+    surface = Color(0xFF14283C),
+    onSurface = Color(0xFFE5F4FF),
     onSurfaceVariant = Color(0xFF94A3B8),
 )
 
@@ -434,10 +443,12 @@ private fun ScreenSettings(awake: Boolean, immersive: Boolean, orientation: Int,
             }
             Text(stringResource(R.string.deck_orientation), modifier = Modifier.padding(top = 12.dp))
             val rotationLabels = listOf(R.string.deck_rotate_auto, R.string.deck_rotate_portrait, R.string.deck_rotate_landscape)
-            rotationLabels.forEachIndexed { index, label ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.RadioButton(selected = orientation == index, onClick = { rotate(index) })
-                    Text(stringResource(label))
+            listOf(2, 1, 0).forEach { index ->
+                Row(Modifier.fillMaxWidth().selectable(selected = orientation == index, onClick = { rotate(index) },
+                    role = androidx.compose.ui.semantics.Role.RadioButton), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.RadioButton(selected = orientation == index, onClick = null,
+                        modifier = Modifier.padding(12.dp))
+                    Text(stringResource(rotationLabels[index]))
                 }
             }
             Text(stringResource(R.string.deck_idle, idle))

@@ -32,6 +32,9 @@ internal static class Program
         if (args is ["--star-search"]) return CheckStarSearch();
         if (args is ["--star-picker", var starPath]) return CheckStarPicker(application, starPath);
         if (args is ["--design-fixture", var designPath]) return CheckDesign(application, designPath);
+        if (args is ["--adaptive-design", var adaptivePath]) return CheckAdaptiveDesign(application, adaptivePath);
+        if (args is ["--premium-design", var premiumPath, var premiumMedia])
+            return CheckAdaptiveDesign(application, premiumPath, premiumMedia);
         if (args is ["--action-tools", var toolsPath]) return CheckTools(application, Path.GetFullPath(toolsPath));
         if (args is ["--animated-preview", var gif]) return CheckGif(application, gif);
         if (args is ["--native-video", var video]) return CheckVideo(application, video);
@@ -239,6 +242,70 @@ internal static class Program
             return 1;
         Console.WriteLine("PASS 191 bilingual labels, accents, global search, tab restriction and unclassified actions");
         return 0;
+    }
+
+    private static int CheckAdaptiveDesign(Application application, string directory, string? media = null)
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("es");
+        string[] names = ["Escritorio", "Streaming", "Star Citizen", "Control de misión", "Centro de control"];
+        if (media is null) AdaptiveFixture.Create(Path.Combine(directory, "Board"));
+        else AdaptiveFixture.CreateShowcase(Path.Combine(directory, "Board"), media);
+        var window = new MainWindow(directory) { Width = 1500, Height = 920 };
+        int result = 1;
+        window.ContentRendered += async (_, _) =>
+        {
+            try
+            {
+                foreach (int count in AdaptiveFixture.Counts)
+                {
+                    string page = media is null ? $"QA {count}" : names[Array.IndexOf(AdaptiveFixture.Counts, count)];
+                    var combo = Walk(window).OfType<ComboBox>().Single(box => box.Items.Contains(page));
+                    combo.SelectedItem = page;
+                    await window.Dispatcher.InvokeAsync(window.UpdateLayout, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    var tiles = Walk(window).OfType<AdaptiveDeckPanel>().Single();
+                    if (tiles.Children.Count != count || tiles.ActualWidth <= 0 || tiles.ActualHeight <= 0)
+                        throw new InvalidOperationException($"Unexpected tile geometry for {count} buttons.");
+                    foreach (FrameworkElement tile in tiles.Children)
+                    {
+                        var bounds = tile.TransformToAncestor(tiles).TransformBounds(new Rect(tile.RenderSize));
+                        if (bounds.Width < 20 || bounds.Height < 20 || bounds.Right > tiles.ActualWidth + 2 ||
+                            bounds.Bottom > tiles.ActualHeight + 2)
+                            throw new InvalidOperationException($"A tile overflowed with {count} buttons.");
+                    }
+                    if (media is not null || count is 12 or 48)
+                    {
+                        if (media is not null && count is 12 or 24)
+                        {
+                            var key = (FrameworkElement)tiles.Children[count == 12 ? 9 : 18];
+                            var peer = System.Windows.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(key);
+                            (peer?.GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)
+                                as System.Windows.Automation.Provider.IInvokeProvider)?.Invoke();
+                        }
+                        if (media is not null && count is 6 or 12 or 24) await Task.Delay(1450);
+                        int w = (int)Math.Ceiling(window.ActualWidth), h = (int)Math.Ceiling(window.ActualHeight);
+                        var image = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+                        image.Render(window);
+                        var png = new PngBitmapEncoder();
+                        png.Frames.Add(BitmapFrame.Create(image));
+                        using var output = File.Create(Path.Combine(directory, $"windows-{count}.png"));
+                        png.Save(output);
+                    }
+                    Console.WriteLine($"PASS WPF auto {count}");
+                }
+                result = 0;
+            }
+            catch (Exception error) { Console.Error.WriteLine(error); }
+            finally { window.Close(); }
+        };
+        application.Run(window);
+        return result;
+
+        static IEnumerable<DependencyObject> Walk(DependencyObject node)
+        {
+            yield return node;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                foreach (var child in Walk(VisualTreeHelper.GetChild(node, i))) yield return child;
+        }
     }
 
     private static int CheckDesign(Application application, string directory)

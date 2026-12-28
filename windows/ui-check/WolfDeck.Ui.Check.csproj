@@ -7,6 +7,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../transport-check/AdaptiveFixture.cs" Link="AdaptiveFixture.cs" />
     <ProjectReference Include="../WolfDeck.csproj" />
   </ItemGroup>
 </Project>

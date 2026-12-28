@@ -21,6 +21,8 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
     private val pulse = AtomicBoolean()
     private data class Press(val id: UUID, val long: Boolean, val revision: String)
     private val press = AtomicReference<Press?>()
+    private data class Navigation(val previous: Boolean, val revision: String)
+    private val navigation = AtomicReference<Navigation?>()
     @Volatile private var assetRoute: PrivateLan.Route? = null
     @Volatile private var assetDevice: PairingCredentials.Device? = null
 
@@ -28,6 +30,7 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
         stopped = true
         pulse.set(false)
         press.set(null)
+        navigation.set(null)
         client?.close()
     }
 
@@ -37,6 +40,10 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
 
     fun press(id: UUID, long: Boolean, revision: String) {
         if (ready && !stopped) press.compareAndSet(null, Press(id, long, revision))
+    }
+
+    fun navigate(previous: Boolean, revision: String) {
+        if (ready && !stopped) navigation.compareAndSet(null, Navigation(previous, revision))
     }
 
     fun asset(cache: MediaCache, id: String): File? = cache.file(id, assetDevice, assetRoute, lan)
@@ -114,10 +121,12 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
             while (!stopped && lan.allowed(route)) {
                 val simulate = pulse.getAndSet(false)
                 val action = press.getAndSet(null)
+                val page = if (simulate || action != null) null else navigation.getAndSet(null)
                 val id = UUID.randomUUID().toString()
                 val type = when {
                     simulate -> "sim.pulse"
                     action != null && !legacy -> "board.press"
+                    page != null && !legacy -> "board.navigate"
                     !legacy -> "board.get"
                     else -> "session.ping"
                 }
@@ -125,11 +134,14 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
                     "board.press" -> JSONObject().put("button", checkNotNull(action).id.toString())
                         .put("gesture", if (action.long) "hold" else "tap").put("revision", action.revision)
                     "board.get" -> JSONObject().put("revision", view?.revision ?: "")
+                    "board.navigate" -> checkNotNull(page).let {
+                        JSONObject().put("direction", if (it.previous) "previous" else "next").put("revision", it.revision)
+                    }
                     else -> JSONObject()
                 }
                 active.send(JSONObject().put("v", 1).put("type", type)
                     .put("id", id).put("sessionId", sessionId).put("seq", ++sequence)
-                    .put("operationId", if (simulate || type == "board.press") UUID.randomUUID().toString() else JSONObject.NULL)
+                    .put("operationId", if (simulate || type == "board.press" || type == "board.navigate") UUID.randomUUID().toString() else JSONObject.NULL)
                     .put("payload", body).toString())
                 val event = events.poll(5, TimeUnit.SECONDS)
                 if (event !is String) return retry(event)
@@ -148,11 +160,11 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
                         }
                         "unavailable" -> legacy = true
                     }
-                } else if (type == "board.press" && result.getString("status") in setOf("denied", "failed", "busy"))
+                } else if (type in setOf("board.press", "board.navigate") && result.getString("status") in setOf("denied", "failed", "busy"))
                     status(R.string.deck_action_failed)
-                if (type != "board.press") {
+                if (type != "board.press" && type != "board.navigate") {
                     val deadline = android.os.SystemClock.elapsedRealtime() + if (legacy) 2000 else 850
-                    while (!stopped && press.get() == null && !pulse.get() &&
+                    while (!stopped && press.get() == null && navigation.get() == null && !pulse.get() &&
                         android.os.SystemClock.elapsedRealtime() < deadline) {
                         val early = events.poll(80, TimeUnit.MILLISECONDS)
                         if (early != null) return retry(early)
@@ -169,6 +181,7 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
             ready = false
             pulse.set(false)
             press.set(null)
+            navigation.set(null)
             assetRoute = null
             assetDevice = null
             boardChanged(null)

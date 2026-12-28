@@ -44,16 +44,19 @@ El servidor emite `session.ready` con `sessionId`, `seq: 1`, `id: null` y estado
 
 ## Botonera autenticada
 
-Cuando `session.ready.payload.board` vale `true`, el cliente puede enviar dos extensiones del protocolo v1. Se aplican la autenticación, las secuencias y los límites de la sesión existente.
+Cuando `session.ready.payload.board` vale `true`, el cliente puede usar la botonera del protocolo v1. Se aplican la autenticación, las secuencias y los límites de la sesión existente.
 
 | Tipo | Carga y resultado |
 |---|---|
 | `board.get` | `operationId: null`, carga `{revision}`. Una cadena vacía solicita la vista inicial. `session.ack` devuelve `status: "unchanged"` o `status: "board"` con revisión, nombres de perfil y página, filas, columnas, separación, `reset`, `cells` y `removed`. Los cambios contienen las celdas que se deben actualizar y los UUID que se deben quitar. |
 | `board.press` | `operationId` UUID único, carga `{revision, button, gesture}` con UUID de botón y gesto `tap` o `hold`. La revisión debe coincidir con la vista vigente del dispositivo. El host devuelve `ok`, `denied`, `ignored` o `failed`, además de los estados existentes de deduplicación. |
+| `board.navigate` | `operationId` UUID único y carga `{revision, direction}` con `previous` o `next`. El host comprueba la revisión y los límites del perfil activo de ese dispositivo. Devuelve `ok` o `denied`. No ejecuta acciones de Windows. |
 
 El servidor resuelve las acciones desde la configuración local. La botonera transmite apariencia e identificadores de recursos y mantiene las acciones y sus rutas en Windows.
 
 Cada celda puede incluir `reading` con `available`, `value`, `unit` y `active`. Una lectura actualizada se envía en el delta aunque la revisión del diseño siga igual. Las credenciales y los destinos de las integraciones permanecen en Windows.
+
+Desde v0.11.0, las respuestas incluyen `automatic`, `previousPage` y `nextPage`. El cliente activa la navegación directa solo cuando el servidor anuncia una dirección disponible. En modo automático, el servidor publica una cuadrícula compatible de 6 × 8 para clientes anteriores. Los clientes nuevos ordenan las celdas por su posición y ajustan filas y tamaños al espacio disponible.
 
 `GET /v1/assets/{sha256.extension}` utiliza HTTPS, las mismas cabeceras de dispositivo y el mismo puerto de sesiones. El servidor comprueba que el recurso pertenece a la última vista enviada al dispositivo. La respuesta lleva `Content-Length` y bytes binarios, con 8 MiB como máximo por archivo, cuatro descargas simultáneas y 30 s por transferencia. Android comprueba SHA-256 antes de publicar el archivo en la caché. Los límites WSS permanecen en 16 KiB hacia Windows y 64 KiB hacia Android.
 

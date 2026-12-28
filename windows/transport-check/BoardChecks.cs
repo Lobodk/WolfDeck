@@ -170,6 +170,22 @@ internal static class BoardChecks
             "windows selection did not publish the new profile and authorized image");
         Check((await Get(runtime, other)).GetProperty("profileName").GetString() == first.Name &&
             runtime.Find(other, image) is null, "other phone inherited the targeted profile");
+        var navigation = AsJson(new { direction = "next", revision = switched.GetProperty("revision").GetString() });
+        var staleNavigation = AsJson(new { direction = "next", revision = "stale" });
+        Check(AsJson(await runtime.Handle(phone, "board.navigate", staleNavigation, token))
+            .GetProperty("status").GetString() == "denied", "stale page navigation was accepted");
+        Check(AsJson(await runtime.Handle(phone, "board.navigate", navigation, token))
+            .GetProperty("status").GetString() == "ok", "advertised page navigation failed");
+        var navigated = await Get(runtime, phone);
+        Check(navigated.GetProperty("previousPage").GetBoolean() && !navigated.GetProperty("nextPage").GetBoolean() &&
+            navigated.GetProperty("pageName").GetString() == folder.Name &&
+            (await Get(runtime, other)).GetProperty("pageName").GetString() == first.Pages[0].Name,
+            "navigation did not stay within the device profile");
+        _ = await runtime.Handle(phone, "board.navigate", AsJson(new
+        {
+            direction = "previous", revision = navigated.GetProperty("revision").GetString()
+        }), token);
+        switched = await Get(runtime, phone);
         _ = await runtime.Handle(phone, "board.press", AsJson(new
         {
             button = move.Id, gesture = "tap", revision = switched.GetProperty("revision").GetString()

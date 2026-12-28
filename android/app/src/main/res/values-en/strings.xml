@@ -64,4 +64,7 @@
     <string name="updates_untrusted">The update failed verification.</string>
     <string name="updates_io">The check or download could not finish. Check your connection and free storage.</string>
     <string name="updates_failed">The update could not be opened.</string>
+    <string name="deck_previous_page">Previous page</string>
+    <string name="deck_next_page">Next page</string>
+    <string name="deck_empty_page">There are no buttons on this page yet.</string>
 </resources>

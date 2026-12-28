@@ -25,7 +25,7 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
     }
     private sealed record Cell(Guid Id, int Slot, string Label, ButtonArt Art, TileReading? Reading = null);
     private sealed record View(string Revision, Guid Profile, Guid Page, string ProfileName, string PageName,
-        int Rows, int Columns, int Gap, bool Rectangular, Cell[] Cells);
+        int Rows, int Columns, int Gap, bool Rectangular, bool Automatic, int PageIndex, int PageCount, Cell[] Cells);
 
     internal async Task<object> Handle(Guid device, string type, JsonElement payload, CancellationToken token)
     {
@@ -38,6 +38,15 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
             var (document, revision) = Store.Snapshot();
             var view = Build(device, state, document, revision);
             string clientRev = payload.GetProperty("revision").GetString()!;
+            if (type == "board.navigate")
+            {
+                var pages = document.Profiles.First(p => p.Id == view.Profile).Pages;
+                int next = view.PageIndex + (payload.GetProperty("direction").GetString() == "previous" ? -1 : 1);
+                if (clientRev != view.Revision || next < 0 || next >= pages.Length) return new { status = "denied" };
+                state.Page = pages[next].Id;
+                state.Change++;
+                return new { status = "ok" };
+            }
             if (type == "board.get")
             {
                 var previous = state.Sent;
@@ -47,10 +56,11 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
                 bool delta = previous is not null && previous.Revision == clientRev &&
                     previous.Profile == view.Profile && previous.Page == view.Page &&
                     previous.Rows == view.Rows && previous.Columns == view.Columns && previous.Gap == view.Gap &&
-                    previous.Rectangular == view.Rectangular;
+                    previous.Rectangular == view.Rectangular && previous.Automatic == view.Automatic;
                 return new
                 {
                     status = "board", view.Revision, view.ProfileName, view.PageName, view.Rows, view.Columns, view.Gap, view.Rectangular,
+                    view.Automatic, previousPage = view.PageIndex > 0, nextPage = view.PageIndex + 1 < view.PageCount,
                     reset = !delta,
                     cells = delta ? view.Cells.Where(c => !previous!.Cells.Contains(c)).ToArray() : view.Cells,
                     removed = delta ? previous!.Cells.Where(c => !view.Cells.Any(n => n.Id == c.Id)).Select(c => c.Id).ToArray() : []
@@ -97,7 +107,7 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
                 state.Change++;
             }
         }, token).ConfigureAwait(false);
-        if (ok && button.ActiveArt is not null)
+        if (ok && button.ActiveArt is not null && !HasStarAction(button))
         {
             lock (state.Gate)
             {
@@ -129,12 +139,17 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
         var page = profile.Pages.FirstOrDefault(p => p.Id == state.Page) ?? profile.Pages[0];
         state.Page = page.Id;
         return new View($"{revision}:{state.Change}:{page.Id:N}", profile.Id, page.Id, profile.Name, page.Name,
-            profile.Rows, profile.Columns, profile.Gap, profile.Rectangular, page.Buttons.Select(b =>
+            profile.Automatic ? 6 : profile.Rows, profile.Automatic ? 8 : profile.Columns, profile.Gap, profile.Rectangular,
+            profile.Automatic, Array.IndexOf(profile.Pages, page), profile.Pages.Length, page.Buttons.Select(b =>
             {
                 var reading = integrations?.Read(b);
-                return new Cell(b.Id, b.Slot, b.Label, b.Appearance(reading?.Active ?? state.Active.Contains(b.Id)), reading);
+                bool active = reading?.Active ?? (!HasStarAction(b) && state.Active.Contains(b.Id));
+                return new Cell(b.Id, b.Slot, b.Label, b.Appearance(active), reading);
             }).ToArray());
     }
+
+    private static bool HasStarAction(DeckButton button) =>
+        button.Tap.Any(a => a.Kind == "sc_action") || button.Hold.Any(a => a.Kind == "sc_action");
 
     internal string? Find(Guid device, string key)
     {

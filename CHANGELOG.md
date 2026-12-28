@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## v0.11.0 · Candidata visual
+
+- Pulidos el inspector, la biblioteca y los controles en Windows. En Android se redujo la cabecera y se añadió respuesta visual al tocar. La telemetría prioriza el valor y distingue el estado mediante símbolos además del color.
+
+- Paleta azul compartida, iconos espaciales originales y colores de estado personalizables. La lectura porcentual puede mostrar una barra de progreso.
+- Distribución automática sin huecos en la botonera, con modo manual disponible.
+- Android inicia en horizontal en instalaciones nuevas. La orientación se guarda y la botonera inmersiva incorpora acceso directo a la navegación.
+
 ## v0.10.1
 
 - El editor aplica el perfil directamente al dispositivo elegido. La botonera se actualiza sin reconectar y conserva las asignaciones individuales.

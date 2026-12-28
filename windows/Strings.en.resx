@@ -343,4 +343,8 @@
   <data name="EditorIconGroupFavorites" xml:space="preserve"><value>Favorites</value></data>
   <data name="EditorNoIcons" xml:space="preserve"><value>No icons match this selection.</value></data>
   <data name="EditorIconsFound" xml:space="preserve"><value>{0} icons</value></data>
+  <data name="EditorGridMode" xml:space="preserve"><value>Layout</value></data>
+  <data name="EditorGridManual" xml:space="preserve"><value>Manual</value></data>
+  <data name="EditorGridAuto" xml:space="preserve"><value>Automatic</value></data>
+  <data name="EditorStatusColor" xml:space="preserve"><value>Status color</value></data>
 </root>

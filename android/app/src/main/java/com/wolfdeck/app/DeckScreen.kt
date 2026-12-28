@@ -14,6 +14,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -39,6 +43,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -49,7 +55,7 @@ import java.io.File
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String) -> File?,
-    press: (DeckTile, Boolean) -> Unit, settings: () -> Unit, devices: () -> Unit) {
+    press: (DeckTile, Boolean) -> Unit, navigate: (Boolean) -> Unit, settings: () -> Unit, devices: () -> Unit) {
     val positions = remember(state.cells) { state.cells.values.associateBy { it.slot } }
     val playing = remember(positions) { positions.entries.sortedBy { it.key }.filter { (_, tile) ->
         tile.art.asset?.substringAfterLast('.') in setOf("gif", "mp4", "webm")
@@ -60,30 +66,73 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
             lines.associate { line -> val parts = line.split('|'); parts[0] to PathParser().parsePathString(parts[4]).toPath() }
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF081522))) {
+    val occupied = remember(positions) { positions.toSortedMap().values.toList() }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF080F1A))) {
         val compact = maxWidth > maxHeight
-        Column(Modifier.fillMaxSize().padding(if (compact) 6.dp else 12.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 3.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.foundation.Image(
                     painter = androidx.compose.ui.res.painterResource(R.drawable.wolfdeck_logo),
-                    contentDescription = null, modifier = Modifier.size(if (compact) 26.dp else 38.dp))
+                    contentDescription = null, modifier = Modifier.size(24.dp))
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
                     Text(state.profile, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium)
-                    if (!compact) Text(state.page, maxLines = 1, color = MaterialTheme.colorScheme.secondary)
+                        style = MaterialTheme.typography.titleSmall)
+                    if (!compact) Text(state.page, maxLines = 1, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary)
                 }
                 if (compact && status == R.string.lan_connected) {
-                    Text(state.page, Modifier.weight(.6f), maxLines = 1, color = MaterialTheme.colorScheme.secondary)
+                    Text(state.page, Modifier.weight(.6f), maxLines = 1, style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary)
                 }
                 val devicesText = stringResource(R.string.deck_devices)
                 val settingsText = stringResource(R.string.deck_settings)
-                TextButton(onClick = devices, modifier = Modifier.semantics { contentDescription = devicesText }) { Text("▣") }
-                TextButton(onClick = settings, modifier = Modifier.semantics { contentDescription = settingsText }) { Text("⚙") }
+                if (state.previousPage || state.nextPage) {
+                    val previous = stringResource(R.string.deck_previous_page)
+                    val next = stringResource(R.string.deck_next_page)
+                    IconButton(onClick = { navigate(true) }, enabled = state.previousPage,
+                        modifier = Modifier.semantics { contentDescription = previous }) { Text("‹") }
+                    IconButton(onClick = { navigate(false) }, enabled = state.nextPage,
+                        modifier = Modifier.semantics { contentDescription = next }) { Text("›") }
+                }
+                IconButton(onClick = devices, modifier = Modifier.semantics { contentDescription = devicesText }) { Text("▣") }
+                IconButton(onClick = settings, modifier = Modifier.semantics { contentDescription = settingsText }) { Text("⚙") }
             }
-            if (!compact || status != R.string.lan_connected)
+            if (status != R.string.lan_connected)
                 Text(stringResource(status), Modifier.padding(bottom = 4.dp), maxLines = 1, style = MaterialTheme.typography.labelMedium)
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 val density = LocalDensity.current
+                if (state.automatic) {
+                    if (occupied.isEmpty()) Text(stringResource(R.string.deck_empty_page))
+                    else {
+                        val width = constraints.maxWidth
+                        val height = constraints.maxHeight
+                        val count = occupied.size
+                        val gapPixels = minOf(with(density) { state.gap.dp.roundToPx() }, minOf(width, height) / count / 2)
+                        val rows = automaticRows(count, width, height, gapPixels, state.rectangular)
+                        val gap = with(density) { gapPixels.toDp() }
+                        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                            var start = 0
+                            repeat(rows) { row ->
+                                val columns = count / rows + if (row < count % rows) 1 else 0
+                                val usableWidth = width - gapPixels * (columns - 1)
+                                val usableHeight = height - gapPixels * (rows - 1)
+                                val rowHeight = usableHeight * (row + 1) / rows - usableHeight * row / rows
+                                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                                    repeat(columns) { column ->
+                                        val tile = occupied[start + column]
+                                        val keyWidth = usableWidth * (column + 1) / columns - usableWidth * column / columns
+                                        key(tile.id) {
+                                            DeckKey(tile, with(density) { keyWidth.toDp() }, with(density) { rowHeight.toDp() },
+                                                tile.art.icon?.let(icons::get), tile.slot in playing, fps, asset, press)
+                                        }
+                                    }
+                                }
+                                start += columns
+                            }
+                        }
+                    }
+                    return@BoxWithConstraints
+                }
                 val gapPixels = minOf(with(density) { state.gap.dp.roundToPx() },
                     constraints.maxWidth / (state.columns * 2), constraints.maxHeight / (state.rows * 2))
                 val ratio = if (state.rectangular) 1.65 else 1.0
@@ -110,6 +159,14 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
     }
 }
 
+internal fun automaticRows(count: Int, width: Int, height: Int, gap: Int, rectangular: Boolean): Int =
+    (1..count).maxByOrNull { rows ->
+        val columns = (count + rows - 1) / rows
+        val w = (width - (columns - 1) * gap).toDouble() / columns
+        val h = (height - (rows - 1) * gap).toDouble() / rows
+        minOf(w / if (rectangular) 1.65 else 1.0, h)
+    } ?: 1
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DeckKey(tile: DeckTile?, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp,
@@ -119,7 +176,7 @@ private fun DeckKey(tile: DeckTile?, width: androidx.compose.ui.unit.Dp, height:
     val shape = RoundedCornerShape(minOf(12.dp, size / 5))
     val modifier = Modifier.size(width, height)
     if (tile == null) {
-        Box(modifier.clip(shape).background(Color(0xFF102131)).border(1.dp, Color(0xFF314758), shape))
+        Box(modifier.clip(shape).background(Color(0xFF14283C)).border(1.dp, Color(0xFF25455C), shape))
         return
     }
     val art = tile.art
@@ -130,29 +187,37 @@ private fun DeckKey(tile: DeckTile?, width: androidx.compose.ui.unit.Dp, height:
         null -> if (reading?.available == false) stringResource(R.string.deck_status_unavailable) else ""
     }
     val tint = when {
-        reading?.active == true -> Color(0xFF50DDF0)
         reading?.available == false -> Color(0xFF7791AA)
+        reading?.active == true -> art.statusColor?.let(::color) ?: Color(0xFF54E5A0)
+        reading?.active == false -> art.statusColor?.let(::color) ?: Color(0xFFFF7282)
         else -> color(art.textColor)
     }
-    val edge = if (reading?.active == true) tint else Color(0xFF526582).copy(alpha = .65f)
+    val hasStatus = reading?.available == true && reading.active != null
+    val edge = if (hasStatus) tint.copy(alpha = .37f) else Color(0xFF25455C)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val wash by animateFloatAsState(if (pressed) .18f else 0f, tween(if (pressed) 55 else 145), label = "press")
     Box(modifier.clip(shape).background(Brush.linearGradient(listOf(color(art.color), color(art.accent))))
         .border(1.dp, edge, shape)
         .semantics { if (stateLabel.isNotEmpty()) stateDescription = stateLabel }
-        .combinedClickable(onClick = { press(tile, false) }, onLongClick = { press(tile, true) })) {
+        .combinedClickable(interactionSource = interaction, indication = null,
+            onClick = { press(tile, false) }, onLongClick = { press(tile, true) })) {
         if (art.asset != null && !art.assetIcon && art.content != "text") TileMedia(art.asset, art, animate, fps, asset)
+        if (hasStatus) Box(Modifier.matchParentSize().background(tint.copy(alpha = .09f)))
+        if (wash > 0f) Box(Modifier.matchParentSize().background(Color(0xFF9CDFFF).copy(alpha = wash)))
         val alignment = when (art.textPosition) {
             "top" -> Alignment.TopCenter
             "bottom" -> Alignment.BottomCenter
             else -> Alignment.Center
         }
         val hasIcon = art.content != "text" && (icon != null && art.asset == null || art.assetIcon && art.asset != null)
-        val textSize = minOf(art.size.toFloat(), (size.value * .16f).coerceIn(5f, 18f))
+        val textSize = minOf(art.size.toFloat(), (size.value * .15f).coerceIn(5f, 16f))
         val padding = minOf(5.dp, size / 10)
         Column(Modifier.align(if (reading != null || hasIcon) Alignment.Center else alignment).fillMaxWidth().padding(padding),
             horizontalAlignment = Alignment.CenterHorizontally) {
             if (hasIcon) {
                 val iconSize = minOf(64.dp, size * minOf(art.iconSize / 100f, if (reading != null) .36f else .65f))
-                val iconTint = art.iconColor?.let(::color) ?: Color(0xFFD9F6FF)
+                val iconTint = if (hasStatus) tint else art.iconColor?.let(::color) ?: Color(0xFF62CBFF)
                 if (art.assetIcon && art.asset != null) Box(Modifier.size(iconSize)) {
                     TileMedia(art.asset, art, false, fps, asset)
                 } else if (icon != null) Canvas(Modifier.size(iconSize)) {
@@ -161,20 +226,25 @@ private fun DeckKey(tile: DeckTile?, width: androidx.compose.ui.unit.Dp, height:
                     }
                 }
             }
-            if (art.content != "icon")
-                DeckLabel(tile.label, art, textSize, size.value * if (reading == null) .36f else .26f)
             if (reading != null) {
                 val value = reading.value?.let {
                     val number = java.text.NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(it)
                     if (reading.unit == "%") "$number%" else "$number ${reading.unit}".trimEnd()
-                } ?: when (reading.active) { true -> "●"; false -> "○"; null -> "—" }
-                Text(value, color = tint, maxLines = 1, fontSize = (textSize * 1.1f).sp, lineHeight = (textSize * 1.2f).sp)
+                } ?: when (reading.active) { true -> "✓"; false -> "×"; null -> "—" }
+                Text(if (reading.value != null && hasStatus) (if (reading.active == true) "✓ " else "× ") + value else value,
+                    color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    fontSize = (textSize * 1.23f).sp, lineHeight = (textSize * 1.28f).sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             }
+            if (art.content != "icon")
+                DeckLabel(tile.label, art, if (reading == null) textSize else textSize * .85f,
+                    size.value * if (reading == null) .36f else .27f)
         }
         if (reading?.value != null && reading.unit == "%") {
             LinearProgressIndicator(progress = { (reading.value.toFloat() / 100).coerceIn(0f, 1f) },
                 modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = padding, vertical = 2.dp)
-                    .fillMaxWidth().height(2.dp), color = tint)
+                    .fillMaxWidth().height(3.dp), color = if (hasStatus) tint else Color(0xFF62CBFF),
+                trackColor = Color(0xFF25455C))
         }
     }
 }
@@ -187,20 +257,22 @@ private fun DeckLabel(label: String, art: TileArt, maximum: Float, height: Float
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val widthPx = constraints.maxWidth
         val heightPx = with(density) { height.dp.toPx() }
+        fun labelStyle(size: Int) = TextStyle(fontFamily = family, fontSize = size.sp,
+            lineHeight = (size * 1.16f).sp, letterSpacing = 0.sp, textAlign = TextAlign.Center)
         val result = remember(label, widthPx, heightPx, maximum, family, density) {
             var fallback = "" to 5
             for (size in maximum.toInt().coerceAtLeast(5) downTo 5) {
-                val style = TextStyle(fontFamily = family, fontSize = size.sp)
+                val style = labelStyle(size)
                 val lines = (heightPx / with(density) { (size * 1.16f).sp.toPx() }).toInt().coerceIn(1, 2)
-                fun fits(text: String) = measure.measure(text, style = style, softWrap = false, maxLines = 1).size.width <= widthPx
+                fun fits(text: String) = !measure.measure(text, style = style, softWrap = false, maxLines = 1,
+                    constraints = Constraints(maxWidth = (widthPx - 2).coerceAtLeast(0))).hasVisualOverflow
                 val formatted = wrapLabel(label, lines, size == 5, ::fits)
                 if (formatted != null) { fallback = formatted to size; break }
             }
             fallback
         }
-        Text(result.first, Modifier.fillMaxWidth(), color = color(art.textColor), fontFamily = family,
-            fontSize = result.second.sp, lineHeight = (result.second * 1.16f).sp, maxLines = 2,
-            softWrap = false, textAlign = TextAlign.Center)
+        Text(result.first, Modifier.fillMaxWidth(), color = color(art.textColor), style = labelStyle(result.second),
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

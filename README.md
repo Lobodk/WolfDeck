@@ -2,9 +2,9 @@
 
 ![Logotipo de WolfDeck](assets/brand/wolfdeck.png)
 
-# WolfDeck · v0.10.1
+# WolfDeck · v0.11.0
 
-Primera versión estable de WolfDeck. Renueva las interfaces de Windows y Android e incorpora una biblioteca local de iconos, botones adaptativos y personalizables, actualizaciones integradas y un selector con 191 acciones de Star Citizen traducidas al español y al inglés.
+WolfDeck v0.11.0 pule el editor Windows y la botonera Android. Incorpora distribución automática sin huecos, iconos espaciales originales y telemetría más legible.
 
 Convierte un móvil o una tablet Android en una botonera para controlar tu PC Windows en una red local privada. WolfDeck es una alternativa independiente a las botoneras tipo Stream Deck. Elgato, OBS y Cloud Imperium Games son proyectos y marcas independientes de WolfDeck.
 
@@ -12,10 +12,10 @@ Convierte un móvil o una tablet Android en una botonera para controlar tu PC Wi
 
 | Plataforma | Requisitos | Archivo |
 |---|---|---|
-| Windows | Windows 11 x64 o Windows 10 x64 22H2. Runtime .NET incluido. | [Instalador](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.1/WolfDeck-Setup-x64.exe) · [ZIP portable](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.1/WolfDeck-Portable-x64.zip) |
-| Android | Android 10 (API 29) o posterior. Cámara para leer el QR. | [APK Release firmado](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.1/WolfDeck-Android.apk) |
+| Windows | Windows 11 x64 o Windows 10 x64 22H2. Runtime .NET incluido. | [Instalador](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.0/WolfDeck-Setup-x64.exe) · [ZIP portable](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.0/WolfDeck-Portable-x64.zip) |
+| Android | Android 10 (API 29) o posterior. Cámara para leer el QR. | [APK Release firmado](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.0/WolfDeck-Android.apk) |
 
-[Notas de lanzamiento](docs/releases/v0.10.1.md) · [Sumas SHA-256](https://github.com/Lobodk/WolfDeck/releases/download/v0.10.1/SHA256SUMS.txt)
+[Notas de lanzamiento](docs/releases/v0.11.0.md) · [Sumas SHA-256](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.0/SHA256SUMS.txt)
 
 El editor Windows y la botonera Android comparten una biblioteca local de iconos vectoriales. Para actualizar desde v0.9.1 con el instalador, selecciona **Estable** en **Ajustes → Actualizaciones**. El instalador conserva los datos de las instalaciones existentes y carece de firma Authenticode. WolfDeck comprueba Ed25519, tamaño y SHA-256 antes de instalar una actualización.
 
@@ -38,8 +38,8 @@ Desde v0.10.0, Android también ofrece **Ajustes → Actualizaciones**. Tras ver
 
 ## Capturas
 
-![Editor Windows y propiedades de la tecla](docs/screenshots/v010-editor.png)
-![Botonera Android en modo horizontal](docs/screenshots/v010-android.png)
+![Editor Windows y propiedades de la tecla](docs/screenshots/v011-editor.png)
+![Botonera Android en modo horizontal](docs/screenshots/v011-android.png)
 
 | Personalización | Integraciones locales |
 |---|---|
@@ -53,7 +53,7 @@ Desde v0.10.0, Android también ofrece **Ajustes → Actualizaciones**. Tras ver
 
 **¿Requiere administrador?** El ejecutable usa `asInvoker` y se distribuye sin firma Authenticode. SmartScreen puede mostrar una advertencia. Las restricciones de Windows pueden impedir enviar atajos a una aplicación elevada. [Política de seguridad](SECURITY.md)
 
-**¿Qué queda por validar?** OBS y Star Citizen con sus aplicaciones reales, temperaturas en hardware compatible y más dispositivos Android físicos. La previsualización WebM en Windows falla en el entorno probado. MP4 funcionó en el reproductor nativo y el usuario confirmó WebM en Android. Consulta las [notas de lanzamiento](docs/releases/v0.10.1.md) y la [hoja de ruta](ROADMAP.md).
+**¿Qué queda por validar?** OBS y Star Citizen con sus aplicaciones reales, temperaturas en hardware compatible y más dispositivos Android físicos. La previsualización WebM en Windows falla en el entorno probado. MP4 funcionó en el reproductor nativo y el usuario confirmó WebM en Android. Consulta las [notas de lanzamiento](docs/releases/v0.11.0.md) y la [hoja de ruta](ROADMAP.md).
 
 ## Participar
 
