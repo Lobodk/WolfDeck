@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## v0.11.3
+
+- El parche visual de Windows se puede instalar desde el actualizador de v0.11.2. Ambos actualizadores reconocen revisiones numéricas y sufijos como `0.11.3A`.
+- The Windows visual patch can be installed from the v0.11.2 updater. Both updaters recognize numeric revisions and suffixes such as `0.11.3A`.
+
 ## v0.11.2.1
 
 - Actualizaciones queda alineada con Ajustes en Windows y utiliza un icono circular. El actualizador de Windows admite cuatro componentes de versión. El APK firmado de Android v0.11.2 se conserva.

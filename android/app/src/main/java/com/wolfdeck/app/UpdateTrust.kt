@@ -24,21 +24,24 @@ internal fun requireUpdate(condition: Boolean) {
     if (!condition) throw InvalidUpdate()
 }
 
-internal data class UpdateVersion(val major: Int, val minor: Int, val patch: Int, val beta: Int?) :
+internal data class UpdateVersion(val major: Int, val minor: Int, val patch: Int, val beta: Int?,
+    val revision: Int = 0, val hotfix: Char = '\u0000') :
     Comparable<UpdateVersion> {
     val channel get() = if (beta == null) "stable" else "beta"
 
     override fun compareTo(other: UpdateVersion) =
-        compareValuesBy(this, other, { it.major }, { it.minor }, { it.patch }, { it.beta ?: Int.MAX_VALUE })
+        compareValuesBy(this, other, { it.major }, { it.minor }, { it.patch }, { it.revision },
+            { it.hotfix }, { it.beta ?: Int.MAX_VALUE })
 
     companion object {
-        private val format = Regex("""(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(?:-beta(?:\.([1-9][0-9]{0,8}))?)?""")
+        private val format = Regex("""(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(?:\.([1-9][0-9]{0,8}))?([A-Za-z])?(?:-beta(?:\.([1-9][0-9]{0,8}))?)?""")
 
         fun parse(value: String): UpdateVersion? {
             val match = format.matchEntire(value) ?: return null
-            val (major, minor, patch, beta) = match.destructured
+            val (major, minor, patch, revision, hotfix, beta) = match.destructured
             return UpdateVersion(major.toInt(), minor.toInt(), patch.toInt(),
-                if ("-beta" in value) beta.toIntOrNull() ?: 0 else null)
+                if ("-beta" in value) beta.toIntOrNull() ?: 0 else null,
+                revision.toIntOrNull() ?: 0, hotfix.singleOrNull()?.uppercaseChar() ?: '\u0000')
         }
     }
 }

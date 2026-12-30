@@ -58,6 +58,12 @@ class UpdateTrustCheck : Instrumentation() {
     }
 
     private fun runChecks() {
+        val stable = checkNotNull(UpdateVersion.parse("0.11.3"))
+        val hotfix = checkNotNull(UpdateVersion.parse("0.11.3A"))
+        check(stable < hotfix && hotfix == UpdateVersion.parse("0.11.3a"))
+        check(hotfix < checkNotNull(UpdateVersion.parse("0.11.3B")))
+        check(hotfix < checkNotNull(UpdateVersion.parse("0.11.3.1")))
+        check(UpdateVersion.parse("0.11.3AA") == null)
         val random = SecureRandom()
         val root = Ed25519PrivateKeyParameters(random)
         val child = Ed25519PrivateKeyParameters(random)

@@ -7,8 +7,8 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);transport/**;transport-check/**;identity/**;ui-check/**;updates/**;setup/**;update-check/**</DefaultItemExcludes>
     <ApplicationIcon>../assets/brand/wolfdeck.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.11.2.1</Version>
-    <FileVersion>0.11.2.1</FileVersion>
+    <Version>0.11.3</Version>
+    <FileVersion>0.11.3.0</FileVersion>
     <Product>WolfDeck</Product>
     <AssemblyTitle>WolfDeck</AssemblyTitle>
     <Description>Botonera local para Windows y Android</Description>

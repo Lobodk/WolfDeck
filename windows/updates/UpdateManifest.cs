@@ -10,9 +10,9 @@ using Org.BouncyCastle.Security;
 
 namespace WolfDeck.Updates;
 
-public sealed record UpdateVersion(int Major, int Minor, int Patch, int? Beta, int Revision = 0) : IComparable<UpdateVersion>
+public sealed record UpdateVersion(int Major, int Minor, int Patch, int? Beta, int Revision = 0, char Hotfix = '\0') : IComparable<UpdateVersion>
 {
-    private static readonly Regex Format = new(@"\A(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(?:\.([1-9][0-9]{0,8}))?(?:-beta(?:\.([1-9][0-9]{0,8}))?)?\z",
+    private static readonly Regex Format = new(@"\A(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(?:\.([1-9][0-9]{0,8}))?([A-Za-z])?(?:-beta(?:\.([1-9][0-9]{0,8}))?)?\z",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     public static UpdateVersion Parse(string? value)
@@ -21,18 +21,20 @@ public sealed record UpdateVersion(int Major, int Minor, int Patch, int? Beta, i
         if (!m.Success) throw new InvalidDataException("Invalid update version.");
         int Part(int index) => int.Parse(m.Groups[index].Value, CultureInfo.InvariantCulture);
         return new(Part(1), Part(2), Part(3), value!.Contains("-beta", StringComparison.Ordinal)
-            ? m.Groups[5].Success ? Part(5) : 0 : null,
-            m.Groups[4].Success ? Part(4) : 0);
+            ? m.Groups[6].Success ? Part(6) : 0 : null,
+            m.Groups[4].Success ? Part(4) : 0,
+            m.Groups[5].Success ? char.ToUpperInvariant(m.Groups[5].Value[0]) : '\0');
     }
 
     public int CompareTo(UpdateVersion? other) => other is null ? 1 :
-        (Major, Minor, Patch, Revision, Beta ?? int.MaxValue)
-            .CompareTo((other.Major, other.Minor, other.Patch, other.Revision, other.Beta ?? int.MaxValue));
+        (Major, Minor, Patch, Revision, Hotfix, Beta ?? int.MaxValue)
+            .CompareTo((other.Major, other.Minor, other.Patch, other.Revision, other.Hotfix, other.Beta ?? int.MaxValue));
 
     public override string ToString()
     {
         string version = Revision == 0 ? FormattableString.Invariant($"{Major}.{Minor}.{Patch}")
             : FormattableString.Invariant($"{Major}.{Minor}.{Patch}.{Revision}");
+        if (Hotfix != '\0') version += Hotfix;
         return Beta switch
         {
             null => version,

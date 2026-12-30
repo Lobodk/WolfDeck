@@ -65,7 +65,8 @@ public sealed class ReleaseClient : IDisposable
         var delegationSignature = latest.Delegated ? await ReadAsset(latest.Tag, UpdateTrust.DelegationSignatureFile, 64, deadline.Token)
             .ConfigureAwait(false) : null;
         var verified = trust.Verify(manifest, signature, delegation, delegationSignature, DateTimeOffset.UtcNow);
-        if (verified.Version != latest.Version || verified.Manifest.Channel != channel)
+        if (verified.Version != latest.Version || latest.Tag != "v" + verified.Manifest.Version ||
+            verified.Manifest.Channel != channel)
             throw new InvalidDataException("Signed version does not match the GitHub release.");
         return new(latest.Tag, verified, manifest, signature, delegation, delegationSignature);
     }
