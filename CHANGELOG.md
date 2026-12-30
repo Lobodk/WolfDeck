@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## v0.12.2
+
+- Las acciones configuradas en Windows se activan al crearlas. Al abrir el editor se activan las acciones locales que quedaron desmarcadas en versiones anteriores. Se retiran la casilla de autorización y el botón general de la cabina. Los perfiles importados siguen requiriendo activación local.
+- Actions configured in Windows are enabled when created. Opening the editor enables previously unchecked local actions. The authorization checkbox and cockpit-wide approval button have been removed. Imported profiles still require local activation.
+
 ## v0.12.1
 
 - Corregida la lectura de fechas firmadas en el actualizador Android. Diagnósticos específicos y progreso azul. La cabina amplía la escala a 1.700 m/s y habilita por defecto las acciones nuevas configuradas localmente.

@@ -21,8 +21,8 @@ android {
         applicationId = "com.wolfdeck.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1201
-        versionName = "0.12.1"
+        versionCode = 1202
+        versionName = "0.12.2"
         testInstrumentationRunner = "com.wolfdeck.app.UpdateTrustCheck"
         val roots = providers.fileContents(rootProject.layout.projectDirectory.file("../windows/updates/UpdateRoot.props")).asText.get()
         val updateKey = requireNotNull(Regex("<WolfDeckUpdatePublicKey>([^<]+)</WolfDeckUpdatePublicKey>").find(roots)).groupValues[1]

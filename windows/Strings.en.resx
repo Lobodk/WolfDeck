@@ -177,7 +177,7 @@
   <data name="EditorColorPresets" xml:space="preserve"><value>Palette</value></data>
   <data name="EditorRecentColors" xml:space="preserve"><value>Recent colors</value></data>
   <data name="EditorApplyColor" xml:space="preserve"><value>Apply color</value></data>
-  <data name="EditorAuthorizeAction" xml:space="preserve"><value>Authorize this action</value></data>
+  <data name="EditorEnableImportedAction" xml:space="preserve"><value>Enable imported action</value></data>
   <data name="EditorApplicationFilter" xml:space="preserve"><value>Executables and shortcuts|*.exe;*.lnk</value></data>
   <data name="EditorInvalidWebsite" xml:space="preserve"><value>Enter a valid HTTP or HTTPS URL.</value></data>
   <data name="EditorInvalidApplication" xml:space="preserve"><value>Select a local executable or a local shortcut to an executable.</value></data>
@@ -411,7 +411,6 @@
   <data name="CabinMode" xml:space="preserve"><value>Cockpit mode</value></data>
   <data name="CabinClassic" xml:space="preserve"><value>Classic deck</value></data>
   <data name="CabinTemplate" xml:space="preserve"><value>Star Citizen cockpit</value></data>
-  <data name="CabinEnableActions" xml:space="preserve"><value>Authorize Star Citizen controls</value></data>
   <data name="CabinRestoreMessage" xml:space="preserve"><value>Restore the default cockpit? This replaces the cockpit controls on this page and keeps the classic deck.</value></data>
   <data name="CabinComponent" xml:space="preserve"><value>Component type</value></data>
   <data name="CabinWidth" xml:space="preserve"><value>Width (%)</value></data>

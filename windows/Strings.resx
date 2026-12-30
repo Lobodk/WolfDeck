@@ -177,7 +177,7 @@
   <data name="EditorColorPresets" xml:space="preserve"><value>Paleta</value></data>
   <data name="EditorRecentColors" xml:space="preserve"><value>Colores recientes</value></data>
   <data name="EditorApplyColor" xml:space="preserve"><value>Aplicar color</value></data>
-  <data name="EditorAuthorizeAction" xml:space="preserve"><value>Autorizar esta acción</value></data>
+  <data name="EditorEnableImportedAction" xml:space="preserve"><value>Activar acción importada</value></data>
   <data name="EditorApplicationFilter" xml:space="preserve"><value>Ejecutables y accesos directos|*.exe;*.lnk</value></data>
   <data name="EditorInvalidWebsite" xml:space="preserve"><value>Introduce una URL HTTP o HTTPS válida.</value></data>
   <data name="EditorInvalidApplication" xml:space="preserve"><value>Selecciona un ejecutable local o un acceso directo local a un ejecutable.</value></data>
@@ -411,7 +411,6 @@
   <data name="CabinMode" xml:space="preserve"><value>Modo cabina</value></data>
   <data name="CabinClassic" xml:space="preserve"><value>Botonera clásica</value></data>
   <data name="CabinTemplate" xml:space="preserve"><value>Cabina Star Citizen</value></data>
-  <data name="CabinEnableActions" xml:space="preserve"><value>Autorizar mandos de Star Citizen</value></data>
   <data name="CabinRestoreMessage" xml:space="preserve"><value>¿Restaurar la cabina predeterminada? Se reemplazarán los controles de cabina de esta página. La botonera clásica se conservará.</value></data>
   <data name="CabinComponent" xml:space="preserve"><value>Tipo de componente</value></data>
   <data name="CabinWidth" xml:space="preserve"><value>Ancho (%)</value></data>

@@ -8,7 +8,16 @@ using System.Text.RegularExpressions;
 
 namespace WolfDeck;
 
-internal sealed record BoardAction(string Kind, string Target, bool? Approved = null);
+internal sealed record BoardAction(string Kind, string Target, bool? Approved = null)
+{
+    internal static bool HasFixedTarget(string kind) =>
+        kind is "obs_record_start" or "obs_record_stop" or "obs_stream_start" or "obs_stream_stop";
+
+    internal bool IsConfigured => !IntegrationSpec.IsDisplay(Kind) &&
+        (Target.Length != 0 || HasFixedTarget(Kind));
+
+    internal BoardAction WithLocalApproval() => this with { Approved = IsConfigured };
+}
 internal sealed record ButtonArt(string Color = "#14283C", string Accent = "#102235", string TextColor = "#E5F4FF",
     string Font = "sans-serif", int Size = 18, string TextPosition = "center", string Fit = "fit", int Scale = 100,
     int X = 0, int Y = 0, string? Asset = null,
@@ -127,6 +136,33 @@ internal sealed class BoardStore
     {
         lock (gate) return (current, revision);
     }
+
+    internal void EnableLegacyLocalActions() => Update(document =>
+    {
+        // Imports clear Approved to null. A false value was written by the old local editor.
+        bool NeedsApproval(BoardAction action) => action.Approved == false && action.IsConfigured;
+        if (!document.Profiles.SelectMany(p => p.Pages).SelectMany(p => p.AllButtons)
+            .SelectMany(b => b.Tap.Concat(b.Hold)).Any(NeedsApproval))
+            return document;
+
+        DeckButton[] Enable(DeckButton[] buttons) => buttons.Select(button => button with
+        {
+            Tap = button.Tap.Select(a => NeedsApproval(a) ? a.WithLocalApproval() : a).ToArray(),
+            Hold = button.Hold.Select(a => NeedsApproval(a) ? a.WithLocalApproval() : a).ToArray()
+        }).ToArray();
+
+        return document with
+        {
+            Profiles = document.Profiles.Select(profile => profile with
+            {
+                Pages = profile.Pages.Select(page => page with
+                {
+                    Buttons = Enable(page.Buttons),
+                    AlternateButtons = page.AlternateButtons is { } alternate ? Enable(alternate) : null
+                }).ToArray()
+            }).ToArray()
+        };
+    });
 
     internal void Update(Func<DeckDocument, DeckDocument> edit)
     {

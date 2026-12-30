@@ -14,20 +14,6 @@ public partial class MainWindow
     private TileReading?[] cabinReadings = [];
     private static readonly string[] CabinGroups = ["metric", "system", "atc", "speed", "instrument", "command"];
 
-    private void EnableCabinActions()
-    {
-        if (!Selection().Page.IsCabin) return;
-        if (UpdateButtons(buttons => buttons.Select(button => button with
-        {
-            Tap = button.Tap.Select(action => action.Kind == "sc_action" && action.Target.Length != 0
-                ? action with { Approved = true } : action).ToArray()
-        }).ToArray()))
-        {
-            DrawTiles();
-            DrawProperties();
-        }
-    }
-
     private void ChangeCabin(bool cabin, bool restore)
     {
         var (profile, page) = Selection();

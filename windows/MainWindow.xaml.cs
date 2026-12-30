@@ -84,6 +84,9 @@ public partial class MainWindow : Window
         var directory = Path.Combine(dataDirectory, "Board");
         integrations = new(new IntegrationCredentials(Path.Combine(dataDirectory, "Integrations")));
         board = new(new BoardStore(directory), new BoardAssets(Path.Combine(directory, "media")), integrations);
+        bool actionMigrationFailed = false;
+        try { board.Store.EnableLegacyLocalActions(); }
+        catch (Exception error) when (LocalFailure(error)) { actionMigrationFailed = true; }
         actionIcons = new(board.Assets);
         devices = new(Path.Combine(dataDirectory, "PairedDevices"));
         lan = new(board, devices, Path.Combine(dataDirectory, "PrivateNetwork"),
@@ -116,6 +119,7 @@ public partial class MainWindow : Window
         var paired = ActiveDevices();
         selectedProfile = document.ProfileFor(paired.Length == 1 ? paired[0].Id : Guid.Empty);
         Editor();
+        if (actionMigrationFailed) Notice.Text = Resource("EditorChangeWasNotSavedCheckTheValues");
     }
 
     internal void Start(bool startInTray)
@@ -349,10 +353,7 @@ public partial class MainWindow : Window
         header.Children.Add(commands);
         commands.Children.Add(Button("＋ " + Resource("EditorAddButton"), NewButton));
         if (page.IsCabin)
-        {
             commands.Children.Add(Button(Resource("CabinTemplate"), () => ChangeCabin(true, restore: true)));
-            commands.Children.Add(Button(Resource("CabinEnableActions"), EnableCabinActions));
-        }
         commands.Children.Add(MenuButton(Resource("EditorPageOrFolder"),
             (Resource("EditorNewPage"), () => AddPage(false)), (Resource("EditorNewFolder"), () => AddPage(true))));
         commands.Children.Add(MenuButton(Resource("EditorEditButton"), EditOptions()));
@@ -605,8 +606,7 @@ public partial class MainWindow : Window
         inspectorTab = 0;
         var current = CurrentButton() ?? new DeckButton(Guid.NewGuid(), slot, ActionLabel(entry), new(), null, [], []);
         var steps = longGesture ? current.Hold : current.Tap;
-        var action = new BoardAction(entry.Kind, entry.Initial,
-            Approved: IsConfiguredAction(entry.Kind, entry.Initial));
+        var action = new BoardAction(entry.Kind, entry.Initial).WithLocalApproval();
         if (Selection().Page.IsCabin && !longGesture && IntegrationSpec.IsStar(entry.Kind))
             steps = steps.Where(step => step.Kind != entry.Kind).ToArray();
         var changed = longGesture ? current with { Hold = [.. steps, action] }
@@ -1216,13 +1216,9 @@ public partial class MainWindow : Window
             actionTitle.FontWeight = FontWeights.SemiBold;
             title.Children.Add(actionTitle);
             body.Children.Add(title);
-            var approved = new CheckBox { Content = Resource("EditorAuthorizeAction"), IsChecked = b.Allows(step),
-                IsEnabled = step.Target.Length != 0 || FixedObs(step.Kind), Margin = new Thickness(0, 4, 0, 0) };
-            approved.Click += (_, _) => ChangeStep(index,
-                list => list[index] = list[index] with { Approved = approved.IsChecked == true }, redraw: false);
             void ChangeValue(string value)
             {
-                if (SameEditor()) SetTarget(index, value, step.Kind, approved);
+                if (SameEditor()) SetTarget(index, value, step.Kind);
             }
             var options = ActionOptions(step);
             if (step.Kind == "sc_action")
@@ -1257,7 +1253,7 @@ public partial class MainWindow : Window
                 AddChoice(body, Resource("EditorActionValue"), options.Select(o => o.Label).ToArray(),
                     Array.FindIndex(options, o => o.Value == step.Target), n => ChangeValue(options[n].Value));
             else if (step.Kind == "key") AddRecorder(body, step.Target, ChangeValue);
-            else if (!FixedObs(step.Kind) && step.Kind != "sc_action" && !IntegrationSpec.IsMixer(step.Kind))
+            else if (!BoardAction.HasFixedTarget(step.Kind) && step.Kind != "sc_action" && !IntegrationSpec.IsMixer(step.Kind))
                 AddField(body, Resource(step.Kind switch { "delay" => "EditorMilliseconds", "obs_source" => "EditorObsSceneSource",
                     _ => "EditorActionValue" }), step.Target, ChangeValue);
             if (IntegrationSpec.IsMixer(step.Kind))
@@ -1294,21 +1290,15 @@ public partial class MainWindow : Window
                         };
                         path = picker.ShowDialog(this) == true ? picker.FileName : null;
                     }
-                    if (path is not null && SameEditor()) SetTarget(index, path, step.Kind, approved, redraw: true);
+                    if (path is not null && SameEditor()) SetTarget(index, path, step.Kind, redraw: true);
                 }));
             }
-            if (!IntegrationSpec.IsDisplay(step.Kind))
+            if (step.IsConfigured && !b.Allows(step))
             {
-                body.Children.Add(approved);
-                if (page.IsCabin)
+                body.Children.Add(Button(Resource("EditorEnableImportedAction"), () =>
                 {
-                    var warning = Text(Resource("CabinDenied"), 12);
-                    void Permission() => warning.Visibility = approved.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
-                    approved.Checked += (_, _) => Permission();
-                    approved.Unchecked += (_, _) => Permission();
-                    Permission();
-                    body.Children.Add(warning);
-                }
+                    if (SameEditor()) ChangeStep(index, list => list[index] = list[index].WithLocalApproval());
+                }));
             }
             var card = Card(body, 8, "#192231");
             card.Margin = new Thickness(0, 0, 0, 6);
@@ -1316,7 +1306,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SetTarget(int index, string raw, string kind, CheckBox approval, bool redraw = false)
+    private void SetTarget(int index, string raw, string kind, bool redraw = false)
     {
         var selection = Selection();
         if (CurrentButton() is not { } button) return;
@@ -1350,21 +1340,15 @@ public partial class MainWindow : Window
         bool changed = steps[index].Target != value;
         if (!changed && icon is null) return;
         var next = (BoardAction[])steps.Clone();
-        if (changed)
-        {
-            bool approved = IsConfiguredAction(kind, value);
-            next[index] = next[index] with { Target = value, Approved = approved };
-        }
+        if (changed) next[index] = (next[index] with { Target = value }).WithLocalApproval();
         bool webOrApp = kind is "app" or "web";
         if (!EditButton(current =>
         {
             var edited = longGesture ? current with { Hold = next } : current with { Tap = next };
             return webOrApp ? edited with { AutoIcon = icon } : edited;
         })) return;
-        approval.IsEnabled = value.Length != 0;
-        approval.IsChecked = button.Allows(next[index]);
         DrawTiles();
-        if (redraw) DrawProperties();
+        if (redraw || changed && steps[index].IsConfigured && !button.Allows(steps[index])) DrawProperties();
         if (omittedArguments) Notice.Text = Resource("EditorShortcutArgumentsOmitted");
         if (webOrApp)
             RefreshWebsiteIcon((selection.Profile.Id, selection.Page.Id, button.Id), website);
@@ -1520,11 +1504,6 @@ public partial class MainWindow : Window
         _ => []
     };
 
-    private static bool FixedObs(string kind) => kind is "obs_record_start" or "obs_record_stop" or "obs_stream_start" or "obs_stream_stop";
-
-    private static bool IsConfiguredAction(string kind, string target) =>
-        !IntegrationSpec.IsDisplay(kind) && (target.Length != 0 || FixedObs(kind));
-
     private static (string Value, string Label)[] MetricOptions(string[] values) =>
         values.Select(v => (v, Resource("EditorMetric" + v))).ToArray();
 
@@ -1581,7 +1560,7 @@ public partial class MainWindow : Window
     private void Paste()
     {
         if (clipboard is null) return;
-        var copy = clipboard.WithoutApprovals() with { Id = Guid.NewGuid(), Slot = selectedSlot };
+        var copy = clipboard with { Id = Guid.NewGuid(), Slot = selectedSlot };
         if (UpdateButtons(items => [.. items.Where(b => b.Slot != selectedSlot), copy]))
         { DrawTiles(); DrawProperties(); }
     }
@@ -1653,7 +1632,7 @@ public partial class MainWindow : Window
         }));
         panel.Children.Add(Button(Resource("EditorDuplicateProfile"), () =>
         {
-            var copy = BoardAssets.WithoutApprovals(profile) with { Id = Guid.NewGuid(), ForegroundApp = "",
+            var copy = profile with { Id = Guid.NewGuid(), ForegroundApp = "",
                 Name = Resource("EditorCopy2") + profile.Name[..Math.Min(profile.Name.Length, 48)] };
             if (Save(doc => doc with { Profiles = [.. doc.Profiles, copy] }))
             { selectedProfile = copy.Id; selectedPage = Guid.Empty; Profiles(); }
