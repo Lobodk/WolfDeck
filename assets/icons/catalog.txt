@@ -1,47 +1,88 @@
-home|system|Inicio|Home|M2 11 L12 2 L22 11 M5 10 V21 H10 V15 H14 V21 H19 V10
-app|system|Aplicación|Application|M3 4 H21 V18 H3 Z M8 22 H16 M12 18 V22
-folder|system|Carpeta|Folder|M3 6 H10 L12 8 H21 V20 H3 Z
-file|system|Archivo|File|M5 2 H14 L20 8 V22 H5 Z M14 2 V8 H20 M8 13 H17 M8 17 H17
-web|system|Página web|Website|M12 2 A10 10 0 1 1 11.99 2 Z M2 12 H22 M12 2 C6 6 6 18 12 22 C18 18 18 6 12 2
-keyboard|system|Teclado|Keyboard|M2 5 H22 V19 H2 Z M5 9 H7 M9 9 H11 M13 9 H15 M17 9 H19 M5 14 H8 M10 15 H17
-lock|system|Bloquear|Lock|M5 10 H19 V22 H5 Z M8 10 V6 A4 4 0 1 1 16 6 V10 M12 15 V18
-power|system|Encender|Power|M12 2 V11 M6 5 A9 9 0 1 0 18 5
+home|system|Inicio|Home|M8 31L32 10l24 21M15 27v27h34V27M26 54V38h12v16|64|2.8|
+app|system|Aplicación|Application|M13 10 h38 a5 5 0 0 1 5 5 v34 a5 5 0 0 1 -5 5 h-38 a5 5 0 0 1 -5 -5 v-34 a5 5 0 0 1 5 -5 Z M8 21h48M15 16h1M21 16h1M27 16h1M25 29l-7 6 7 6m14-12 7 6-7 6|64|2.8|
+folder|system|Carpeta|Folder|M8 18h20l5 6h23v28H8Z|64|2.8|
+file|system|Archivo|File|M15 6h22l12 12v40H15Z M37 6v12h12M23 32h18M23 40h18M23 48h11|64|2.8|
+web|system|Página web|Website|M9 32 a23 23 0 1 0 46 0 a23 23 0 1 0 -46 0 Z M9 32h46M32 9c-17 13-17 33 0 46M32 9c17 13 17 33 0 46M14 19h36M14 45h36|64|2.8|
+keyboard|system|Teclado|Keyboard|M11 15 h42 a5 5 0 0 1 5 5 v24 a5 5 0 0 1 -5 5 h-42 a5 5 0 0 1 -5 -5 v-24 a5 5 0 0 1 5 -5 Z M13 23h3m5 0h3m5 0h3m5 0h3m5 0h6M13 30h3m5 0h3m5 0h3m5 0h3m5 0h6M13 38h7m5 0h22m5 0h1|64|2.8|
+lock|system|Bloquear|Lock|M22 28 h20 a4 4 0 0 1 4 4 v15 a4 4 0 0 1 -4 4 h-20 a4 4 0 0 1 -4 -4 v-15 a4 4 0 0 1 4 -4 Z M24 28v-8a8 8 0 0 1 16 0v8M32 37v6|64|2.8|
+power|system|Encender / apagar|Power|M32 7v24M19 15a22 22 0 1 0 26 0|64|2.8|
 moon|system|Apagar pantalla|Screen off|M20 15 A9 9 0 1 1 9 3 A8 8 0 0 0 20 15 Z
 gear|system|Ajustes|Settings|M9 3 H15 L16 6 L20 7 L21 11 L19 13 L20 17 L17 20 L14 19 L12 22 L9 20 L6 20 L4 16 L5 13 L3 11 L4 7 L8 6 Z M12 8 A4 4 0 1 1 11.99 8 Z
-camera|system|Captura|Capture|M3 7 H7 L9 4 H15 L17 7 H21 V20 H3 Z M12 9 A4 4 0 1 1 11.99 9 Z
-play|audio|Reproducir|Play|M6 3 L21 12 L6 21 Z
-pause|audio|Pausar|Pause|M6 4 H9 V20 H6 Z M15 4 H18 V20 H15 Z
-stop|audio|Detener|Stop|M5 5 H19 V19 H5 Z
-next|audio|Siguiente pista|Next track|M4 5 L16 12 L4 19 Z M20 5 V19
-volume|audio|Volumen|Volume|M3 9 H7 L12 5 V19 L7 15 H3 Z M15 9 A4 4 0 0 1 15 15 M18 6 A8 8 0 0 1 18 18
-volume_up|audio|Subir volumen|Volume up|M2 9 H6 L11 5 V19 L6 15 H2 Z M18 7 V17 M13 12 H23
-volume_down|audio|Bajar volumen|Volume down|M2 9 H6 L11 5 V19 L6 15 H2 Z M13 12 H23
-mute|audio|Silenciar|Mute|M2 9 H6 L11 5 V19 L6 15 H2 Z M15 9 L22 16 M22 9 L15 16
-mic|audio|Micrófono|Microphone|M9 5 A3 3 0 0 1 15 5 V12 A3 3 0 0 1 9 12 Z M6 11 V13 A6 6 0 0 0 18 13 V11 M12 19 V22 M8 22 H16
+camera|obs|Cámara|Camera|M13 16 h22 a5 5 0 0 1 5 5 v22 a5 5 0 0 1 -5 5 h-22 a5 5 0 0 1 -5 -5 v-22 a5 5 0 0 1 5 -5 Z M40 27l16-10v30L40 37Z|64|2.8|
+play|system|Reproducir|Play||64|2.8|M21 12L49 32 21 52Z
+pause|system|Pausa|Pause|M21 12 h4 a2 2 0 0 1 2 2 v36 a2 2 0 0 1 -2 2 h-4 a2 2 0 0 1 -2 -2 v-36 a2 2 0 0 1 2 -2 Z M39 12 h4 a2 2 0 0 1 2 2 v36 a2 2 0 0 1 -2 2 h-4 a2 2 0 0 1 -2 -2 v-36 a2 2 0 0 1 2 -2 Z|64|2.8|
+stop|system|Detener|Stop|M20 16 h24 a4 4 0 0 1 4 4 v24 a4 4 0 0 1 -4 4 h-24 a4 4 0 0 1 -4 -4 v-24 a4 4 0 0 1 4 -4 Z|64|2.8|
+next|system|Siguiente|Next|M13 14l28 18-28 18Z M48 14v36|64|2.8|
+volume|system|Altavoz|Speaker|M9 25h10l13-11v36L19 39H9Z M39 24q9 8 0 16M45 17q17 15 0 30|64|2.8|
+volume_up|system|Subir volumen|Volume up|M9 25h10l13-11v36L19 39H9Z M39 32h17M47.5 23.5v17|64|2.8|
+volume_down|system|Bajar volumen|Volume down|M9 25h10l13-11v36L19 39H9Z M39 32h17|64|2.8|
+mute|system|Silenciar audio|Mute audio|M9 25h10l13-11v36L19 39H9Z M40 25l14 14M54 25L40 39|64|2.8|
+mic|system|Micrófono|Microphone|M32 8 h0 a6 6 0 0 1 6 6 v17 a6 6 0 0 1 -6 6 h0 a6 6 0 0 1 -6 -6 v-17 a6 6 0 0 1 6 -6 Z M18 29v4a14 14 0 0 0 28 0v-4M32 47v9M24 56h16|64|2.8|
 headset|audio|Auriculares|Headphones|M3 15 V11 A9 9 0 0 1 21 11 V15 M3 13 H7 V21 H3 Z M17 13 H21 V21 H17 Z
-record|obs|Grabar|Record|M12 3 A9 9 0 1 1 11.99 3 Z M12 8 A4 4 0 1 1 11.99 8 Z
-scene|obs|Escena|Scene|M3 4 H21 V19 H3 Z M6 15 L10 10 L14 13 L18 9
-broadcast|obs|Emisión|Broadcast|M12 9 A3 3 0 1 1 11.99 9 Z M5 5 A10 10 0 0 0 5 19 M19 5 A10 10 0 0 1 19 19 M8 8 A6 6 0 0 0 8 16 M16 8 A6 6 0 0 1 16 16
-layers|obs|Fuentes|Sources|M2 9 L12 3 L22 9 L12 15 Z M2 13 L12 19 L22 13 M2 17 L12 23 L22 17
-chip|hardware|Procesador|Processor|M5 5 H19 V19 H5 Z M8 8 H16 V16 H8 Z M8 2 V5 M12 2 V5 M16 2 V5 M8 19 V22 M12 19 V22 M16 19 V22 M2 8 H5 M2 12 H5 M2 16 H5 M19 8 H22 M19 12 H22 M19 16 H22
-gpu|hardware|Gráficos|Graphics|M2 5 H22 V18 H2 Z M6 18 V21 H17 M14 7 A4 4 0 1 1 13.99 7 Z M4 8 H7 M4 12 H7
-ram|hardware|Memoria RAM|RAM|M2 6 H22 V17 H2 Z M5 9 H9 V14 H5 Z M12 9 H17 V14 H12 Z M7 17 V20 M14 17 V20 M19 17 V20
-temperature|hardware|Temperatura|Temperature|M10 15 V5 A2 2 0 0 1 14 5 V15 A4 4 0 1 1 10 15 Z M12 8 V18 M16 7 H20 M16 11 H18
-gauge|hardware|Indicador|Gauge|M3 17 A9 9 0 0 1 21 17 Z M12 17 L17 10 M6 14 L8 15 M12 8 V11
-landing|star|Tren de aterrizaje|Landing gear|M2 6 H8 L11 4 H18 L22 8 L19 11 H5 Z M13 6 H17 L19 8 H13 Z M5 11 L9 14 L6 19 M8 12 L5 15 L9 16 M18 11 L15 15 L19 19 M16 12 L20 14 L16 17 M4 19 H8 L9 21 H3 Z M17 19 H21 L22 21 H16 Z
-shield|star|Escudos|Shields|M12 2 L21 7 V13 L18 18 L12 22 L6 18 L3 13 V7 Z M12 5 L18 9 V13 L16 16 L12 19 L8 16 L6 13 V9 Z M12 8 V16 M9 12 H15
-door|star|Puertas|Doors|M2 22 V7 L7 2 H17 L22 7 V22 Z M6 20 V8 L9 5 H15 L18 8 V20 M7 19 H17 M12 6 V19
-lights|star|Luces de nave|Ship lights|M2 12 L8 9 L12 4 L16 9 L22 12 L16 15 H8 Z M8 11 L6 17 M11 13 L10 21 M13 13 L14 21 M16 11 L18 17
-engine|star|Motores|Thrusters|M4 3 H20 L21 8 L17 12 H7 L3 8 Z M7 6 H17 M8 12 L7 17 H17 L16 12 M9 19 L8 22 M12 19 V23 M15 19 L16 22
+record|obs|Grabar|Record|M9 32 a23 23 0 1 0 46 0 a23 23 0 1 0 -46 0 Z|64|2.8|M19 32 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0 Z
+scene|obs|Escena|Scene|M11 12 h32 a3 3 0 0 1 3 3 v22 a3 3 0 0 1 -3 3 h-32 a3 3 0 0 1 -3 -3 v-22 a3 3 0 0 1 3 -3 Z M25 24 h28 a3 3 0 0 1 3 3 v22 a3 3 0 0 1 -3 3 h-28 a3 3 0 0 1 -3 -3 v-22 a3 3 0 0 1 3 -3 Z|64|2.8|
+broadcast|obs|Directo|Live stream|M27 32 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M22 20a16 16 0 0 0 0 24M42 20a16 16 0 0 1 0 24M14 12a28 28 0 0 0 0 40M50 12a28 28 0 0 1 0 40|64|2.8|
+layers|obs|Fuente|Source|M12 8 h40 a4 4 0 0 1 4 4 v40 a4 4 0 0 1 -4 4 h-40 a4 4 0 0 1 -4 -4 v-40 a4 4 0 0 1 4 -4 Z M16 43l12-15 9 10 5-6 8 11 M38 21 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z|64|2.8|
+chip|hardware|Procesador|CPU|M18 14 h28 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-28 a4 4 0 0 1 -4 -4 v-28 a4 4 0 0 1 4 -4 Z M22 7v7M32 7v7M42 7v7M22 50v7M32 50v7M42 50v7M7 22h7M7 32h7M7 42h7M50 22h7M50 32h7M50 42h7 M25 23 h14 a2 2 0 0 1 2 2 v14 a2 2 0 0 1 -2 2 h-14 a2 2 0 0 1 -2 -2 v-14 a2 2 0 0 1 2 -2 Z|64|2.8|
+gpu|hardware|Tarjeta gráfica|GPU|M10 17 h44 a3 3 0 0 1 3 3 v24 a3 3 0 0 1 -3 3 h-44 a3 3 0 0 1 -3 -3 v-24 a3 3 0 0 1 3 -3 Z M13 32 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0 Z M33 32 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0 Z M7 47v7h50M13 17v-6M51 17v-6|64|2.8|
+ram|hardware|Memoria RAM|RAM|M9 19 h46 a3 3 0 0 1 3 3 v20 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3 v-20 a3 3 0 0 1 3 -3 Z M13 25 h8 a1 1 0 0 1 1 1 v12 a1 1 0 0 1 -1 1 h-8 a1 1 0 0 1 -1 -1 v-12 a1 1 0 0 1 1 -1 Z M28 25 h8 a1 1 0 0 1 1 1 v12 a1 1 0 0 1 -1 1 h-8 a1 1 0 0 1 -1 -1 v-12 a1 1 0 0 1 1 -1 Z M43 25 h8 a1 1 0 0 1 1 1 v12 a1 1 0 0 1 -1 1 h-8 a1 1 0 0 1 -1 -1 v-12 a1 1 0 0 1 1 -1 Z M13 45v5M20 45v5M27 45v5M37 45v5M44 45v5M51 45v5|64|2.8|
+temperature|hardware|Temperatura|Temperature|M26 39V13a6 6 0 0 1 12 0v26a12 12 0 1 1-12 0Z M32 24v20 M27 47 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M42 17h6M42 25h6M42 33h6|64|2.8|
+gauge|star|Velocidad de nave|Ship speed|M10 48a22 22 0 1 1 44 0Z M15 37l5 2M21 22l3 5M32 16v6M43 22l-3 5M49 37l-5 2M32 44l12-14 M29 44 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 Z|64|2.8|
+landing|star|Tren desplegado|Landing gear down|M32 5l8 16 14 15-3 5-13-5-6 10-6-10-13 5-3-5 14-15Z M32 12l-4 13h8Z M25 29l-7 7M39 29l7 7 M19 39l-5 12v5M9 56h12M45 39l5 12v5M43 56h12M32 46v10M27 56h10|64|2.8|
+shield|star|Escudos|Shields|M32 7l21 8v17c0 12-10 20-21 25C21 52 11 44 11 32V15Z M32 17l12 5v10c0 7-5 12-12 16-7-4-12-9-12-16V22Z|64|2.8|
+door|star|Alternar puertas|Toggle all doors|M9 22L20 9h24l11 13v33H9Z M14 24l9-10h18l9 10v26H14Z M21 23v21M43 23v21M27 28l-5 5 5 5M37 28l5 5-5 5|64|2.8|
+lights|star|Luces de nave|Ship lights|M13 13h38l-7 15H20Z M20 28L9 52M28 28l-5 24M36 28l5 24M44 28l11 24|64|2.8|
+engine|star|Motores|Engines|M12 12h40l-5 14H17Z M20 26h24l5 12H15Z M23 38l-4 13M32 38v19M41 38l4 13|64|2.8|
 rocket|star|Despegar|Launch|M12 2 L15 7 L16 11 L21 16 V19 L16 17 H8 L3 19 V16 L8 11 L9 7 Z M12 7 L14 10 L12 12 L10 10 Z M9 19 L8 22 M12 19 V23 M15 19 L16 22
-quantum|star|Salto cuántico|Quantum jump|M2 10 L8 7 L12 2 L16 7 L22 10 L18 13 L16 17 L12 22 L8 17 L6 13 Z M12 6 L14 10 L18 12 L14 14 L12 18 L10 14 L6 12 L10 10 Z
-radar|star|Radar|Radar|M2 8 L7 3 H17 L22 8 V16 L17 21 H7 L2 16 Z M6 10 L9 7 H15 L18 10 V14 L15 17 H9 L6 14 Z M12 12 L20 5 M8 13 H9 M15 14 H16
+quantum|star|Salto cuántico|Quantum jump|M32 5l7 17 20 10-20 10-7 17-7-17L5 32l20-10Z M32 19l4 9 9 4-9 4-4 9-4-9-9-4 9-4Z|64|2.8|
+radar|star|Radar|Radar|M8 32 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z M17 32 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M27 32 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M32 32L49 15M32 8v5M8 32h5M51 32h5M32 51v5 M41 38 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 Z|64|2.8|
 energy|star|Energía|Energy|M8 3 H16 V5 H19 L21 9 V17 L17 21 H7 L3 17 V9 L5 5 H8 Z M13 7 L8 13 H12 L11 17 L16 11 H12 Z
-fuel|star|Combustible|Fuel|M7 3 H17 L20 6 V18 L17 21 H7 L4 18 V6 Z M8 3 V1 H16 V3 M12 7 C10 10 8 12 8 14 A4 4 0 0 0 16 14 C16 12 14 10 12 7 Z
-target|star|Objetivo|Target|M3 9 V3 H9 M15 3 H21 V9 M21 15 V21 H15 M9 21 H3 V15 M12 7 L17 12 L12 17 L7 12 Z M12 11 V13 M11 12 H13
-helmet|star|Casco|Helmet|M3 14 L5 6 L9 3 H16 L20 7 L21 12 V18 L17 21 H7 L3 17 Z M6 9 H18 L19 12 L16 15 H8 L5 12 Z M8 18 H16
+fuel|star|Combustible|Fuel|M22 8h20v7l8 8v29l-6 5H20l-6-5V23l8-8Z M22 15h20M32 24c-7 10-11 13-11 19a11 11 0 0 0 22 0c0-6-4-9-11-19Z|64|2.8|
+target|star|Objetivo|Target|M7 22V9h13M44 9h13v13M57 42v13H44M20 55H7V42 M19 32 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0 Z M32 15v7M32 42v7M15 32h7M42 32h7|64|2.8|
+helmet|star|Casco de piloto|Pilot helmet|M14 48V27a18 18 0 0 1 36 0v21l-9 8H23Z M18 25h28l-4 15H22Z M27 47h10|64|2.8|
 mining|star|Minería|Mining|M3 9 L9 4 H15 L21 9 V15 L15 20 H9 L3 15 Z M12 2 V6 M12 18 V22 M2 12 H6 M18 12 H22 M12 8 L16 12 L12 16 L8 12 Z
-door_open|star|Compuerta abierta|Open airlock|M2 22 V7 L7 2 H17 L22 7 V22 Z M10 6 L5 9 V19 L10 16 Z M20 9 L15 6 V16 L20 19 Z M12 10 V15
-door_closed|star|Compuerta cerrada|Closed airlock|M2 22 V7 L7 2 H17 L22 7 V22 Z M6 19 V8 L9 5 H15 L18 8 V19 Z M12 6 V19 M8 12 H10 M14 12 H16
-door_locked|star|Compuerta bloqueada|Locked airlock|M2 22 V7 L7 2 H17 L22 7 V22 Z M7 12 H17 V19 H7 Z M9 12 V9 A3 3 0 0 1 15 9 V12 M12 15 V17
-door_unlocked|star|Compuerta desbloqueada|Unlocked airlock|M2 22 V7 L7 2 H17 L22 7 V22 Z M7 12 H17 V19 H7 Z M9 12 V9 A3 3 0 0 1 15 9 M12 15 V17
+door_open|star|Abrir puertas|Open all doors|M9 22L20 9h24l11 13v33H9Z M14 24l9-10h18l9 10v26H14Z M18 25l9-7v30l-9-5Z M46 25l-9-7v30l9-5Z M32 28v13|64|2.8|
+door_closed|star|Cerrar puertas|Close all doors|M9 22L20 9h24l11 13v33H9Z M14 24l9-10h18l9 10v26H14Z M32 15v35M18 25h10l4 4 4-4h10M26 36h-5M38 36h5|64|2.8|
+door_locked|star|Bloquear puertas|Lock all doors|M9 22L20 9h24l11 13v33H9Z M14 24l9-10h18l9 10v26H14Z M25 31 h14 a3 3 0 0 1 3 3 v10 a3 3 0 0 1 -3 3 h-14 a3 3 0 0 1 -3 -3 v-10 a3 3 0 0 1 3 -3 Z M26 31v-6a6 6 0 0 1 12 0v6M32 37v4|64|2.8|
+door_unlocked|star|Desbloquear puertas|Unlock all doors|M9 22L20 9h24l11 13v33H9Z M14 24l9-10h18l9 10v26H14Z M25 31 h14 a3 3 0 0 1 3 3 v10 a3 3 0 0 1 -3 3 h-14 a3 3 0 0 1 -3 -3 v-10 a3 3 0 0 1 3 -3 Z M26 31v-6a6 6 0 0 1 12 0M32 37v4|64|2.8|
+microphone_muted|system|Micro silenciado|Microphone muted|M38 31V14a6 6 0 0 0-12 0v6M18 29v4a14 14 0 0 0 23 11M46 29v4M32 47v9M24 56h16M9 9l46 46|64|2.8|
+headphones|system|Auriculares|Headphones|M10 36v-5a22 22 0 0 1 44 0v5 M14 32 h4 a4 4 0 0 1 4 4 v11 a4 4 0 0 1 -4 4 h-4 a4 4 0 0 1 -4 -4 v-11 a4 4 0 0 1 4 -4 Z M46 32 h4 a4 4 0 0 1 4 4 v11 a4 4 0 0 1 -4 4 h-4 a4 4 0 0 1 -4 -4 v-11 a4 4 0 0 1 4 -4 Z|64|2.8|
+headphones_muted|system|Ensordecer|Deafen|M10 31a22 22 0 0 1 37-16M54 31v5M10 36v-5 M14 32 h4 a4 4 0 0 1 4 4 v11 a4 4 0 0 1 -4 4 h-4 a4 4 0 0 1 -4 -4 v-11 a4 4 0 0 1 4 -4 Z M46 32 h4 a4 4 0 0 1 4 4 v11 a4 4 0 0 1 -4 4 h-4 a4 4 0 0 1 -4 -4 v-11 a4 4 0 0 1 4 -4 Z M8 8l48 48|64|2.8|
+previous|system|Anterior|Previous|M51 14L23 32l28 18Z M16 14v36|64|2.8|
+mouse|system|Ratón|Mouse|M32 7 h0 a13 13 0 0 1 13 13 v24 a13 13 0 0 1 -13 13 h0 a13 13 0 0 1 -13 -13 v-24 a13 13 0 0 1 13 -13 Z M32 7v18M19 25h26|64|2.8|
+settings|system|Ajustes|Settings|M27 7h10l2 8 6 3 8-2 5 9-6 6v3l6 6-5 9-8-2-6 3-2 7H27l-2-7-6-3-8 2-5-9 6-6v-3l-6-6 5-9 8 2 6-3Z M23 32 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0 Z|64|2.8|
+unlock|system|Desbloquear|Unlock|M22 28 h20 a4 4 0 0 1 4 4 v15 a4 4 0 0 1 -4 4 h-20 a4 4 0 0 1 -4 -4 v-15 a4 4 0 0 1 4 -4 Z M24 28v-8a8 8 0 0 1 16 0M32 37v6|64|2.8|
+restart|system|Reiniciar|Restart|M50 20a22 22 0 1 0 4 22M50 8v14H36|64|2.8|
+sleep|system|Suspender|Sleep|M40 9a24 24 0 1 0 15 38A23 23 0 0 1 40 9Z|64|2.8|
+screen|system|Pantalla|Screen|M11 11 h42 a4 4 0 0 1 4 4 v27 a4 4 0 0 1 -4 4 h-42 a4 4 0 0 1 -4 -4 v-27 a4 4 0 0 1 4 -4 Z M32 46v9M21 55h22|64|2.8|
+sistema_camera|system|Captura|Screenshot|M7 20h12l5-8h16l5 8h12v33H7Z M21 35 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z|64|2.8|
+timer|system|Temporizador|Timer|M12 35 a20 20 0 1 0 40 0 a20 20 0 1 0 -40 0 Z M32 15V7M26 7h12M32 35V23M32 35l8 5M47 18l5-5|64|2.8|
+macro|system|Macro|Macro|M11 9 h10 a3 3 0 0 1 3 3 v7 a3 3 0 0 1 -3 3 h-10 a3 3 0 0 1 -3 -3 v-7 a3 3 0 0 1 3 -3 Z M43 25 h10 a3 3 0 0 1 3 3 v7 a3 3 0 0 1 -3 3 h-10 a3 3 0 0 1 -3 -3 v-7 a3 3 0 0 1 3 -3 Z M11 41 h10 a3 3 0 0 1 3 3 v7 a3 3 0 0 1 -3 3 h-10 a3 3 0 0 1 -3 -3 v-7 a3 3 0 0 1 3 -3 Z M24 15h8v16h8M40 31h-8v16h-8|64|2.8|
+landing_gear_up|star|Tren recogido|Landing gear up|M32 5l8 16 14 15-3 5-13-5-6 10-6-10-13 5-3-5 14-15Z M32 12l-4 13h8Z M25 29l-7 7M39 29l7 7 M15 19v-8m-4 4 4-4 4 4M49 19v-8m-4 4 4-4 4 4M27 53l5-5 5 5|64|2.8|
+doors_lock_toggle|star|Alternar bloqueo|Toggle door locks|M9 22L20 9h24l11 13v33H9Z M14 24l9-10h18l9 10v26H14Z M20 31h13v13H20zM23 31v-5a4 4 0 0 1 8 0M36 31h10v13H36zM38 31v-5a4 4 0 0 1 8 0|64|2.8|
+ramp|star|Rampa de carga|Cargo ramp|M8 12h48v24H35L17 54H6l15-18H8Z M15 18h34v12H15Z M20 48h8M26 41h8|64|2.8|
+airlock|star|Esclusa|Airlock|M9 22L20 9h24l11 13v33H9Z M14 24l9-10h18l9 10v26H14Z M20 33 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0 Z M32 21v24M20 33h24M24 25l16 16M40 25L24 41|64|2.8|
+shield_off|star|Escudos apagados|Shields off|M32 7l21 8v17c0 12-10 20-21 25C21 52 11 44 11 32V15Z M7 7l50 50|64|2.8|
+star_citizen_power|star|Energía|Power|M8 32 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z M33 13l-14 23h13l-1 15 14-23H32Z|64|2.8|
+engines_off|star|Motores apagados|Engines off|M12 12h40l-5 14H17Z M20 26h24l5 12H15Z M9 9l46 46|64|2.8|
+vtol|star|VTOL|VTOL|M32 6l9 15 12 13-4 6-17-7-17 7-4-6 12-13Z M14 41v13M9 49l5 5 5-5M50 41v13M45 49l5 5 5-5M26 23h12|64|2.8|
+master_mode|star|Modo maestro|Master mode|M32 5l8 16 14 15-3 5-13-5-6 10-6-10-13 5-3-5 14-15Z M32 12l-4 13h8Z M25 29l-7 7M39 29l7 7 M8 47h13M43 47h13M8 53h21M35 53h21|64|2.8|
+hydrogen|star|Hidrógeno|Hydrogen|M21 9h22v8l6 6v28l-6 6H21l-6-6V23l6-6Z M21 17h22M23 27v17M41 27v17M23 35h18|64|2.8|
+quantum_fuel|star|Combustible cuántico|Quantum fuel|M21 9h22v8l6 6v28l-6 6H21l-6-6V23l6-6Z M32 23l4 9 9 4-9 4-4 9-4-9-9-4 9-4Z|64|2.8|
+scan|star|Escáner|Scanner|M7 22V9h13M44 9h13v13M57 42v13H44M20 55H7V42M12 32h40M18 24l9 8-9 8M46 24l-9 8 9 8|64|2.8|
+weapons|star|Armamento|Weapons|M10 42l18-18 7 7-18 18Z M23 17l9-9 24 24-9 9Z M34 19l11 11M12 51l-5 5|64|2.8|
+missile|star|Misiles|Missiles|M32 6l8 13v24l-8 8-8-8V19Z M24 34l-12 12v8l12-5M40 34l12 12v8l-12-5M32 51v7|64|2.8|
+countermeasures|star|Contramedidas|Countermeasures|M32 5l8 16 14 15-3 5-13-5-6 10-6-10-13 5-3-5 14-15Z M32 12l-4 13h8Z M25 29l-7 7M39 29l7 7 M12 46l-6 7M20 49l-4 9M52 46l6 7M44 49l4 9 M6 41 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 Z M54 41 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 Z|64|2.8|
+health|star|Salud del jugador|Player health|M32 54L11 33C-1 16 17 5 32 23c15-18 33-7 21 10Z M8 35h13l5-9 6 16 6-10h18|64|2.8|
+hull|star|Casco de nave|Ship hull|M32 6l19 11 7 20-11 17H17L6 37l7-20Z M32 14l13 8 5 15-7 9H21l-7-9 5-15Z M32 14v32M14 37h36|64|2.8|
+mobiglass|star|MobiGlas|MobiGlas|M18 18 h28 a6 6 0 0 1 6 6 v16 a6 6 0 0 1 -6 6 h-28 a6 6 0 0 1 -6 -6 v-16 a6 6 0 0 1 6 -6 Z M20 18V8h24v10M20 46v10h24V46M20 26h24M20 34h15M40 34h4|64|2.8|
+navigation|star|Navegación|Navigation|M8 32 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z M43 17L36 36 17 47l8-22Z M25 25l11 11|64|2.8|
+cruise|star|Control de crucero|Cruise control|M10 48a22 22 0 1 1 44 0ZM32 43l9-17M19 35h-4M32 20v-4M45 35h4 M29 43 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 Z M20 56h24|64|2.8|
+boost|star|Potenciador|Boost|M32 7l12 17H37l12 17H36v14h-8V41H15l12-17h-7Z|64|2.8|
+landing_request|star|Solicitar aterrizaje|Request landing|M32 5l8 16 14 15-3 5-13-5-6 10-6-10-13 5-3-5 14-15Z M32 12l-4 13h8Z M25 29l-7 7M39 29l7 7 M7 54h50M5 20q4-8 11-11M59 20q-4-8-11-11|64|2.8|
+visibility|obs|Visibilidad|Visibility|M5 32q27-29 54 0Q32 61 5 32Z M23 32 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0 Z|64|2.8|
+visibility_off|obs|Ocultar fuente|Hide source|M7 31q9-12 20-14M36 18q13 4 21 14-6 8-14 12M25 47q-10-4-18-15M8 8l48 48|64|2.8|
+transition|obs|Transición|Transition|M11 14 h18 a3 3 0 0 1 3 3 v30 a3 3 0 0 1 -3 3 h-18 a3 3 0 0 1 -3 -3 v-30 a3 3 0 0 1 3 -3 Z M37 14 h16 a3 3 0 0 1 3 3 v30 a3 3 0 0 1 -3 3 h-16 a3 3 0 0 1 -3 -3 v-30 a3 3 0 0 1 3 -3 Z M19 32h26M39 26l6 6-6 6|64|2.8|
+fps|hardware|FPS|FPS|M11 10 h42 a4 4 0 0 1 4 4 v36 a4 4 0 0 1 -4 4 h-42 a4 4 0 0 1 -4 -4 v-36 a4 4 0 0 1 4 -4 Z M13 42l9-14 8 7 10-17 11 12M15 47h34|64|2.8|
+network|hardware|Red|Network|M7 24q25-24 50 0M15 33q17-17 34 0M23 42q9-9 18 0 M29 51 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 Z|64|2.8|
+disk|hardware|Disco|Disk|M15 8 h34 a5 5 0 0 1 5 5 v38 a5 5 0 0 1 -5 5 h-34 a5 5 0 0 1 -5 -5 v-38 a5 5 0 0 1 5 -5 Z M18 29 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0 Z M29 29 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 Z M39 34l8 10M17 49h6|64|2.8|

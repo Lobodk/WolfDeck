@@ -105,6 +105,8 @@ public sealed class ReleaseClient : IDisposable
                 }
                 await destination.FlushAsync(timeout.Token).ConfigureAwait(false);
             }
+            if (total == asset.Size)
+                progress?.Report(new(total, asset.Size, total / Math.Max(0.001, clock.Elapsed.TotalSeconds)));
             if (total != asset.Size || !CryptographicOperations.FixedTimeEquals(digest.GetHashAndReset(), Convert.FromHexString(asset.Sha256)))
                 throw new InvalidDataException("Update size or SHA-256 does not match the signed manifest.");
             await File.WriteAllBytesAsync(Path.Combine(directory, UpdateTrust.ManifestFile), release.Manifest, timeout.Token).ConfigureAwait(false);
@@ -116,7 +118,6 @@ public sealed class ReleaseClient : IDisposable
                     .ConfigureAwait(false);
             }
             File.Move(temporary, package);
-            progress?.Report(new(total, asset.Size, total / Math.Max(0.001, clock.Elapsed.TotalSeconds)));
         }
         finally { File.Delete(temporary); }
     }

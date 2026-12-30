@@ -1,0 +1,663 @@
+{
+  "version": "1.0",
+  "defaultColor": "#62CBFF",
+  "viewBox": "0 0 64 64",
+  "icons": [
+    {
+      "category": "sistema",
+      "id": "microphone",
+      "es": "Micrófono",
+      "en": "Microphone",
+      "path": "sistema/microphone.svg",
+      "sha256": "2460799376e4c12f0311a5aa3733ad1077746eb0af713b163a4b9c2029050787"
+    },
+    {
+      "category": "sistema",
+      "id": "microphone-muted",
+      "es": "Micro silenciado",
+      "en": "Microphone muted",
+      "path": "sistema/microphone-muted.svg",
+      "sha256": "f8033a097c45d2a92cdbaa7e30dd2bb6748f3e82de3b6f30f261bdbca0b32c18"
+    },
+    {
+      "category": "sistema",
+      "id": "speaker",
+      "es": "Altavoz",
+      "en": "Speaker",
+      "path": "sistema/speaker.svg",
+      "sha256": "e5dbc4dc1d500fc1c22999eb510bbba1adc044c0132db875144cf00f3a8d3383"
+    },
+    {
+      "category": "sistema",
+      "id": "speaker-muted",
+      "es": "Silenciar audio",
+      "en": "Mute audio",
+      "path": "sistema/speaker-muted.svg",
+      "sha256": "c638a8e43c50ece677e50ff89594df152fcc569f88b2ef111998d6b5ef6db7aa"
+    },
+    {
+      "category": "sistema",
+      "id": "volume-up",
+      "es": "Subir volumen",
+      "en": "Volume up",
+      "path": "sistema/volume-up.svg",
+      "sha256": "ec209e6f38ec7c60377bdb62a919d9b7b3ac066e9e9364ff33db7f3127f635d5"
+    },
+    {
+      "category": "sistema",
+      "id": "volume-down",
+      "es": "Bajar volumen",
+      "en": "Volume down",
+      "path": "sistema/volume-down.svg",
+      "sha256": "e6fcede656e10dc36df39f6e3543e225130eb90ca58ec0c7565ff6c02d6164ab"
+    },
+    {
+      "category": "sistema",
+      "id": "headphones",
+      "es": "Auriculares",
+      "en": "Headphones",
+      "path": "sistema/headphones.svg",
+      "sha256": "545ae60fdce4d3c09a2ed7ed93e96625cb41f48c623e945309e6b756a68c5cb0"
+    },
+    {
+      "category": "sistema",
+      "id": "headphones-muted",
+      "es": "Ensordecer",
+      "en": "Deafen",
+      "path": "sistema/headphones-muted.svg",
+      "sha256": "a6754be344978126b8674b728a5c9c786bc78eb0d7e17bbb1d735fea6ec5a0de"
+    },
+    {
+      "category": "sistema",
+      "id": "play",
+      "es": "Reproducir",
+      "en": "Play",
+      "path": "sistema/play.svg",
+      "sha256": "50f76bea99e8d80f0840652c088b8fa09b89c934ea98d8e5186a1037665eb04b"
+    },
+    {
+      "category": "sistema",
+      "id": "pause",
+      "es": "Pausa",
+      "en": "Pause",
+      "path": "sistema/pause.svg",
+      "sha256": "4230e7c2785b59979a1747e5ecaffae0957dae48ae09bc4f629bc2cd43a95fdb"
+    },
+    {
+      "category": "sistema",
+      "id": "stop",
+      "es": "Detener",
+      "en": "Stop",
+      "path": "sistema/stop.svg",
+      "sha256": "adf7d39046923e106f91d22433225b7af2370a3bf2fb794ed036da37d2d4af80"
+    },
+    {
+      "category": "sistema",
+      "id": "next",
+      "es": "Siguiente",
+      "en": "Next",
+      "path": "sistema/next.svg",
+      "sha256": "863224ce4e4d1750417d06d88cf6e46e48092baaa0f2f5d7f02bcda603681e6f"
+    },
+    {
+      "category": "sistema",
+      "id": "previous",
+      "es": "Anterior",
+      "en": "Previous",
+      "path": "sistema/previous.svg",
+      "sha256": "65a1b304dbf093ac76ae57ba3fd252fcf4027e264321c634145b1b5135daa2d3"
+    },
+    {
+      "category": "sistema",
+      "id": "keyboard",
+      "es": "Teclado",
+      "en": "Keyboard",
+      "path": "sistema/keyboard.svg",
+      "sha256": "b5b14a871b42c68d3bd4f5f76e939b4357248d048205eb5cec3310e1d9306994"
+    },
+    {
+      "category": "sistema",
+      "id": "mouse",
+      "es": "Ratón",
+      "en": "Mouse",
+      "path": "sistema/mouse.svg",
+      "sha256": "8034b5d968320ac9c41b24cfe55cf2c83f4fceb2e8a24aac3041fa6c574afaf5"
+    },
+    {
+      "category": "sistema",
+      "id": "application",
+      "es": "Aplicación",
+      "en": "Application",
+      "path": "sistema/application.svg",
+      "sha256": "98e23df829f5bb4d8d403378b3e0ef30424581f230d635f381d0396a7f308ed9"
+    },
+    {
+      "category": "sistema",
+      "id": "file",
+      "es": "Archivo",
+      "en": "File",
+      "path": "sistema/file.svg",
+      "sha256": "4dc9097da4acb75db2c88a45f0e1419b575d10545d386e9236b679e3aa62fbeb"
+    },
+    {
+      "category": "sistema",
+      "id": "folder",
+      "es": "Carpeta",
+      "en": "Folder",
+      "path": "sistema/folder.svg",
+      "sha256": "7ef47f18d90dfb809879fdd88083f66471e50c187bf2b7c88a82b40b2d96df11"
+    },
+    {
+      "category": "sistema",
+      "id": "website",
+      "es": "Página web",
+      "en": "Website",
+      "path": "sistema/website.svg",
+      "sha256": "02855a6d918eb85a5172786a1c2ae1c109ae4e8f00e9d6056b3fa395d27d4963"
+    },
+    {
+      "category": "sistema",
+      "id": "home",
+      "es": "Inicio",
+      "en": "Home",
+      "path": "sistema/home.svg",
+      "sha256": "d92a28013398a8fb1f150630ae11d0c30aaedd11298861dc216080c8d10fae28"
+    },
+    {
+      "category": "sistema",
+      "id": "settings",
+      "es": "Ajustes",
+      "en": "Settings",
+      "path": "sistema/settings.svg",
+      "sha256": "5cb573cbf1708cb8cda87e141e4c41c0f0649e22028f8ad0fc94607431c33773"
+    },
+    {
+      "category": "sistema",
+      "id": "lock",
+      "es": "Bloquear",
+      "en": "Lock",
+      "path": "sistema/lock.svg",
+      "sha256": "c824645962941d00755c7204ce7ca464f32ea906bc847c526b19d8c9b30ba8bb"
+    },
+    {
+      "category": "sistema",
+      "id": "unlock",
+      "es": "Desbloquear",
+      "en": "Unlock",
+      "path": "sistema/unlock.svg",
+      "sha256": "c3536c315dba28aa04d23764f6144aff3dc4c93a27f1f5ea9d1e5945e60c349c"
+    },
+    {
+      "category": "sistema",
+      "id": "power",
+      "es": "Encender / apagar",
+      "en": "Power",
+      "path": "sistema/power.svg",
+      "sha256": "f948d0ea13fb39a66fa0e6df2b4470d85ff0ee3706175503e56f81fd50fd775c"
+    },
+    {
+      "category": "sistema",
+      "id": "restart",
+      "es": "Reiniciar",
+      "en": "Restart",
+      "path": "sistema/restart.svg",
+      "sha256": "a9bab99b64736b57010e5aae65a10062edefc5f6ccd1a30dab4adb941fae6e55"
+    },
+    {
+      "category": "sistema",
+      "id": "sleep",
+      "es": "Suspender",
+      "en": "Sleep",
+      "path": "sistema/sleep.svg",
+      "sha256": "493e067895c056a0c7ff74568a5f75f8109e9f9dc50f6c5054d6d9df9e3e6508"
+    },
+    {
+      "category": "sistema",
+      "id": "screen",
+      "es": "Pantalla",
+      "en": "Screen",
+      "path": "sistema/screen.svg",
+      "sha256": "72eda893b0d67aaa1c8940282cbfecb90c18e13269b61db250a545d370e4e4f9"
+    },
+    {
+      "category": "sistema",
+      "id": "camera",
+      "es": "Captura",
+      "en": "Screenshot",
+      "path": "sistema/camera.svg",
+      "sha256": "eb527221938fbadb894ad6c15079cfbf6aa6854a6e0e1ae1e467c55eaf0b75a3"
+    },
+    {
+      "category": "sistema",
+      "id": "timer",
+      "es": "Temporizador",
+      "en": "Timer",
+      "path": "sistema/timer.svg",
+      "sha256": "1521eeda92be65b9452cf4c986d06549ba683c4407970268579c359351cc50f9"
+    },
+    {
+      "category": "sistema",
+      "id": "macro",
+      "es": "Macro",
+      "en": "Macro",
+      "path": "sistema/macro.svg",
+      "sha256": "7a649ac6cabff6d56c2efd6de657b6ab12b7933bfadbd9b7b0f8dc3a9b2ea521"
+    },
+    {
+      "category": "star-citizen",
+      "id": "landing-gear-down",
+      "es": "Tren desplegado",
+      "en": "Landing gear down",
+      "path": "star-citizen/landing-gear-down.svg",
+      "sha256": "261618aac426f8b36d33067dd70fa2527ca941d49b1712ed55744ab3ac6a192e"
+    },
+    {
+      "category": "star-citizen",
+      "id": "landing-gear-up",
+      "es": "Tren recogido",
+      "en": "Landing gear up",
+      "path": "star-citizen/landing-gear-up.svg",
+      "sha256": "71190abd29eee48d2e70e6b0662b08ddc01005d8c0aba90bea355225720f5553"
+    },
+    {
+      "category": "star-citizen",
+      "id": "doors-open",
+      "es": "Abrir puertas",
+      "en": "Open all doors",
+      "path": "star-citizen/doors-open.svg",
+      "sha256": "cdb2526d3af473d5bbe734b73f911cb4224a3def6cb4f8a25db403fc428f8f09"
+    },
+    {
+      "category": "star-citizen",
+      "id": "doors-close",
+      "es": "Cerrar puertas",
+      "en": "Close all doors",
+      "path": "star-citizen/doors-close.svg",
+      "sha256": "2309e7e7b05d21cb86adbcf390a4187d637f65c49d8de3f62112ec67e2adaa1c"
+    },
+    {
+      "category": "star-citizen",
+      "id": "doors-lock",
+      "es": "Bloquear puertas",
+      "en": "Lock all doors",
+      "path": "star-citizen/doors-lock.svg",
+      "sha256": "bffd354dda05bb428c1b8404f39e306927af4a09fb39ae594071ffad82c3c821"
+    },
+    {
+      "category": "star-citizen",
+      "id": "doors-unlock",
+      "es": "Desbloquear puertas",
+      "en": "Unlock all doors",
+      "path": "star-citizen/doors-unlock.svg",
+      "sha256": "c35a23db768d0cacdc004e4621a7361bd2f1050708dfb0fce9130b31a4a52305"
+    },
+    {
+      "category": "star-citizen",
+      "id": "doors-toggle",
+      "es": "Alternar puertas",
+      "en": "Toggle all doors",
+      "path": "star-citizen/doors-toggle.svg",
+      "sha256": "a2c05334f2339302df5d8bd03f38a334980372e330219404235c47eb5d19827b"
+    },
+    {
+      "category": "star-citizen",
+      "id": "doors-lock-toggle",
+      "es": "Alternar bloqueo",
+      "en": "Toggle door locks",
+      "path": "star-citizen/doors-lock-toggle.svg",
+      "sha256": "4442c0430fe683205a35c64ea2e4f430629fdb4bd5cdfcda40f778f07b68126b"
+    },
+    {
+      "category": "star-citizen",
+      "id": "ramp",
+      "es": "Rampa de carga",
+      "en": "Cargo ramp",
+      "path": "star-citizen/ramp.svg",
+      "sha256": "8a55526e89a25df1ed73d055f047d019f611099d94764a61667df3f3b103a4d6"
+    },
+    {
+      "category": "star-citizen",
+      "id": "airlock",
+      "es": "Esclusa",
+      "en": "Airlock",
+      "path": "star-citizen/airlock.svg",
+      "sha256": "5ab162bc2dbe38770b7c94604e0dd8ea667e5a4d3bbf15323f91c413d644bd94"
+    },
+    {
+      "category": "star-citizen",
+      "id": "shield",
+      "es": "Escudos",
+      "en": "Shields",
+      "path": "star-citizen/shield.svg",
+      "sha256": "f43c34ba42e4e014985bc2bde32884836708904177c393d948e2728f667af387"
+    },
+    {
+      "category": "star-citizen",
+      "id": "shield-off",
+      "es": "Escudos apagados",
+      "en": "Shields off",
+      "path": "star-citizen/shield-off.svg",
+      "sha256": "1e33d8aaa9ad5868e3162f8aa7ce93cda8f89f509ef36e3198ceb4d659cc436b"
+    },
+    {
+      "category": "star-citizen",
+      "id": "power",
+      "es": "Energía",
+      "en": "Power",
+      "path": "star-citizen/power.svg",
+      "sha256": "5a6f56ea716204f0d0fccc24238b00fcc5a1784c7fe7de41bf74f598dde05640"
+    },
+    {
+      "category": "star-citizen",
+      "id": "engines",
+      "es": "Motores",
+      "en": "Engines",
+      "path": "star-citizen/engines.svg",
+      "sha256": "9f7f69622cb431404f3f7753baedfb24b4472b5fedb30452c8729b4667d3205a"
+    },
+    {
+      "category": "star-citizen",
+      "id": "engines-off",
+      "es": "Motores apagados",
+      "en": "Engines off",
+      "path": "star-citizen/engines-off.svg",
+      "sha256": "39961e203afab5664e4b04c5df8e486e701f354c2ad585d6e2a94a10b46daea8"
+    },
+    {
+      "category": "star-citizen",
+      "id": "vtol",
+      "es": "VTOL",
+      "en": "VTOL",
+      "path": "star-citizen/vtol.svg",
+      "sha256": "165e6e4f8c87d897b1f0fdec47843cc18c8f30bd43474b42c8ab19d62b3f60cb"
+    },
+    {
+      "category": "star-citizen",
+      "id": "lights",
+      "es": "Luces de nave",
+      "en": "Ship lights",
+      "path": "star-citizen/lights.svg",
+      "sha256": "1e9c606b7f7abb9a94d552f8030cb88afbdc27f38f39ad2b45a2439e016a7418"
+    },
+    {
+      "category": "star-citizen",
+      "id": "quantum",
+      "es": "Salto cuántico",
+      "en": "Quantum jump",
+      "path": "star-citizen/quantum.svg",
+      "sha256": "c1c76b1091fdb2a7b4a32c6a3ffeb59ba0b886e3b3f08362e9d82784e8877314"
+    },
+    {
+      "category": "star-citizen",
+      "id": "master-mode",
+      "es": "Modo maestro",
+      "en": "Master mode",
+      "path": "star-citizen/master-mode.svg",
+      "sha256": "4f11046b84d9fb820ac64727a9bbc4e2ca66808081587b3cb6ff3062ccd7656b"
+    },
+    {
+      "category": "star-citizen",
+      "id": "hydrogen",
+      "es": "Hidrógeno",
+      "en": "Hydrogen",
+      "path": "star-citizen/hydrogen.svg",
+      "sha256": "136e4ebab1abaa9022a6b433e6ff02c7e587aef4210f6e0348062b728950ffd6"
+    },
+    {
+      "category": "star-citizen",
+      "id": "quantum-fuel",
+      "es": "Combustible cuántico",
+      "en": "Quantum fuel",
+      "path": "star-citizen/quantum-fuel.svg",
+      "sha256": "416156138c9a8a637869537d0743b7fa89d4a4a9f0f933877da9e1f1b57cefd7"
+    },
+    {
+      "category": "star-citizen",
+      "id": "fuel",
+      "es": "Combustible",
+      "en": "Fuel",
+      "path": "star-citizen/fuel.svg",
+      "sha256": "62b6aef56dd02d657635a27a68335678705fe981b37b945edc33a1c1727a0fce"
+    },
+    {
+      "category": "star-citizen",
+      "id": "radar",
+      "es": "Radar",
+      "en": "Radar",
+      "path": "star-citizen/radar.svg",
+      "sha256": "4e0588eae0b82942c8f215439ef3b880022377d9d016774733dd1b966d5cd992"
+    },
+    {
+      "category": "star-citizen",
+      "id": "scan",
+      "es": "Escáner",
+      "en": "Scanner",
+      "path": "star-citizen/scan.svg",
+      "sha256": "ffe8e62118868ee5a03bfee4132dff9d0752d8e31355132a8709c9dc7a5848b5"
+    },
+    {
+      "category": "star-citizen",
+      "id": "target",
+      "es": "Objetivo",
+      "en": "Target",
+      "path": "star-citizen/target.svg",
+      "sha256": "2ec3d70648e98b56a11e495df3dddfd672c49868f045a9af121d0aae35015e34"
+    },
+    {
+      "category": "star-citizen",
+      "id": "weapons",
+      "es": "Armamento",
+      "en": "Weapons",
+      "path": "star-citizen/weapons.svg",
+      "sha256": "763331f39aec26772216a888a10b88aba0f81c82ee611686254ac8d5d27bc94f"
+    },
+    {
+      "category": "star-citizen",
+      "id": "missile",
+      "es": "Misiles",
+      "en": "Missiles",
+      "path": "star-citizen/missile.svg",
+      "sha256": "653548fabf258eead207cf9d2117e9e9426309f4375f11b51237e6fb44e0249e"
+    },
+    {
+      "category": "star-citizen",
+      "id": "countermeasures",
+      "es": "Contramedidas",
+      "en": "Countermeasures",
+      "path": "star-citizen/countermeasures.svg",
+      "sha256": "45c46ad7f9d7f38432c613e93b20648ff87b092e4f12cd7e3a3f17ca66508572"
+    },
+    {
+      "category": "star-citizen",
+      "id": "speed",
+      "es": "Velocidad de nave",
+      "en": "Ship speed",
+      "path": "star-citizen/speed.svg",
+      "sha256": "35123648e9d8eda1cc7b54da89534fcb8fac72ad72ac19560d59a6385dd0840e"
+    },
+    {
+      "category": "star-citizen",
+      "id": "health",
+      "es": "Salud del jugador",
+      "en": "Player health",
+      "path": "star-citizen/health.svg",
+      "sha256": "dd4e12a06fdf94d9df4ac88ce96708e4b72c7d761e685c1184bca3b02514d702"
+    },
+    {
+      "category": "star-citizen",
+      "id": "hull",
+      "es": "Casco de nave",
+      "en": "Ship hull",
+      "path": "star-citizen/hull.svg",
+      "sha256": "3b1196411d198f7893dc1db3794ce0a159a808a9ef1c946e9be79874a3ebe305"
+    },
+    {
+      "category": "star-citizen",
+      "id": "helmet",
+      "es": "Casco de piloto",
+      "en": "Pilot helmet",
+      "path": "star-citizen/helmet.svg",
+      "sha256": "74265665bbd1bcc6877519630c332fd5bb0576a438ae57f1a261540215c60d9e"
+    },
+    {
+      "category": "star-citizen",
+      "id": "mobiglass",
+      "es": "MobiGlas",
+      "en": "MobiGlas",
+      "path": "star-citizen/mobiglass.svg",
+      "sha256": "62a719b9ee92da851874551a0b496fafc0032ade9a1f66fa7c4e73481f5166d9"
+    },
+    {
+      "category": "star-citizen",
+      "id": "navigation",
+      "es": "Navegación",
+      "en": "Navigation",
+      "path": "star-citizen/navigation.svg",
+      "sha256": "95a59fe76ed342c22cf3ada1170b04ffefbfb0e3d28847cdbef74f2caa10f9d0"
+    },
+    {
+      "category": "star-citizen",
+      "id": "cruise",
+      "es": "Control de crucero",
+      "en": "Cruise control",
+      "path": "star-citizen/cruise.svg",
+      "sha256": "6c8d8de88892060f7b08be7f8e2af895a261d941de5f0007a0f04f2b82af8889"
+    },
+    {
+      "category": "star-citizen",
+      "id": "boost",
+      "es": "Potenciador",
+      "en": "Boost",
+      "path": "star-citizen/boost.svg",
+      "sha256": "320e0471f0cb0b926fbd6ff48ead11ca8971d98cfe8bc657a2fdfe50edf00f57"
+    },
+    {
+      "category": "star-citizen",
+      "id": "landing-request",
+      "es": "Solicitar aterrizaje",
+      "en": "Request landing",
+      "path": "star-citizen/landing-request.svg",
+      "sha256": "b2e840f58d565ba49a543471bca5b490280734b094c6d6da079fc6588e488e82"
+    },
+    {
+      "category": "obs",
+      "id": "record",
+      "es": "Grabar",
+      "en": "Record",
+      "path": "obs/record.svg",
+      "sha256": "f1ff76d2c36a9da05c456760a7357c44f6389e4407f1c5080c16bc9a1a150ad2"
+    },
+    {
+      "category": "obs",
+      "id": "stream",
+      "es": "Directo",
+      "en": "Live stream",
+      "path": "obs/stream.svg",
+      "sha256": "38af2c60c2759c988738dfb1f5cd587e554354ae923a1f139e438d0afd7a3032"
+    },
+    {
+      "category": "obs",
+      "id": "scene",
+      "es": "Escena",
+      "en": "Scene",
+      "path": "obs/scene.svg",
+      "sha256": "db4a618f483ad47e91ceb34819234d181b0630298ff7baaf7016743a40e147be"
+    },
+    {
+      "category": "obs",
+      "id": "source",
+      "es": "Fuente",
+      "en": "Source",
+      "path": "obs/source.svg",
+      "sha256": "b2cf8a9285d8d1b2881c8e657a274a6b0eddff3ff995699a7f39d2ffeb1add23"
+    },
+    {
+      "category": "obs",
+      "id": "camera",
+      "es": "Cámara",
+      "en": "Camera",
+      "path": "obs/camera.svg",
+      "sha256": "f4969f3054bc94282950b571f1bf24bd7fc64a511d578d8b2d49d82de0428080"
+    },
+    {
+      "category": "obs",
+      "id": "visibility",
+      "es": "Visibilidad",
+      "en": "Visibility",
+      "path": "obs/visibility.svg",
+      "sha256": "38823d580a0d1f17897a836fe7787280ac5b6a19685bd6f540b64811dd6a4a89"
+    },
+    {
+      "category": "obs",
+      "id": "visibility-off",
+      "es": "Ocultar fuente",
+      "en": "Hide source",
+      "path": "obs/visibility-off.svg",
+      "sha256": "056f0ae38baa50a9934bab71cbea3c8707dc9321164b898dba904c29da3d8960"
+    },
+    {
+      "category": "obs",
+      "id": "transition",
+      "es": "Transición",
+      "en": "Transition",
+      "path": "obs/transition.svg",
+      "sha256": "054daa7f15ab385e0071641d1070b256f5a276ed4512ea29d00c22cfed571afb"
+    },
+    {
+      "category": "hardware",
+      "id": "cpu",
+      "es": "Procesador",
+      "en": "CPU",
+      "path": "hardware/cpu.svg",
+      "sha256": "04eaa5c986286eae7773a9f563722ed76e4a8ff00963603402ae3e55ccde2da6"
+    },
+    {
+      "category": "hardware",
+      "id": "gpu",
+      "es": "Tarjeta gráfica",
+      "en": "GPU",
+      "path": "hardware/gpu.svg",
+      "sha256": "241c8bd40b76b29338a8af7da915bd9b7069ed5c5f5d2618fa365eac209d7c39"
+    },
+    {
+      "category": "hardware",
+      "id": "ram",
+      "es": "Memoria RAM",
+      "en": "RAM",
+      "path": "hardware/ram.svg",
+      "sha256": "974ce85069c7808716f829e3c13d8fea7b209f7204b20f17e595bb76a19d2a0c"
+    },
+    {
+      "category": "hardware",
+      "id": "temperature",
+      "es": "Temperatura",
+      "en": "Temperature",
+      "path": "hardware/temperature.svg",
+      "sha256": "795aea58da6a1df769a01a20c5a3dd17687505757324d9f61de93a53fd5a8e04"
+    },
+    {
+      "category": "hardware",
+      "id": "fps",
+      "es": "FPS",
+      "en": "FPS",
+      "path": "hardware/fps.svg",
+      "sha256": "2318cfb76e9ef55353a01cd3c61b61b43069b5c2d546461b84f5823f8c6b7525"
+    },
+    {
+      "category": "hardware",
+      "id": "network",
+      "es": "Red",
+      "en": "Network",
+      "path": "hardware/network.svg",
+      "sha256": "30f3d6437641fcaf56a91b38d3332f46220a0cc593f874ae3aff71a07a7072e0"
+    },
+    {
+      "category": "hardware",
+      "id": "disk",
+      "es": "Disco",
+      "en": "Disk",
+      "path": "hardware/disk.svg",
+      "sha256": "a2a681693eae79ad4e7c0b3910ab144c45a43c40a2ca81d12c946314748e9236"
+    }
+  ]
+}

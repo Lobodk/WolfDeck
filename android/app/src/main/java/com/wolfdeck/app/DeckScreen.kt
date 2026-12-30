@@ -52,6 +52,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
+private data class DeckIconShape(val outline: androidx.compose.ui.graphics.Path,
+    val fill: androidx.compose.ui.graphics.Path?, val viewport: Float, val strokeWidth: Float)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String) -> File?,
@@ -63,7 +66,12 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
     val context = LocalContext.current
     val icons = remember(context.assets) {
         context.assets.open("catalog.txt").bufferedReader().useLines { lines ->
-            lines.associate { line -> val parts = line.split('|'); parts[0] to PathParser().parsePathString(parts[4]).toPath() }
+            lines.associate { line ->
+                val parts = line.split('|')
+                parts[0] to DeckIconShape(PathParser().parsePathString(parts[4]).toPath(),
+                    parts.getOrNull(7)?.takeIf { it.isNotEmpty() }?.let { PathParser().parsePathString(it).toPath() },
+                    parts.getOrNull(5)?.toFloat() ?: 24f, parts.getOrNull(6)?.toFloat() ?: 1.65f)
+            }
         }
     }
     val occupied = remember(positions) { positions.toSortedMap().values.toList() }
@@ -170,7 +178,7 @@ internal fun automaticRows(count: Int, width: Int, height: Int, gap: Int, rectan
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DeckKey(tile: DeckTile?, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp,
-    icon: androidx.compose.ui.graphics.Path?, animate: Boolean, fps: Int,
+    icon: DeckIconShape?, animate: Boolean, fps: Int,
     asset: (String) -> File?, press: (DeckTile, Boolean) -> Unit) {
     val size = minOf(width, height)
     val shape = RoundedCornerShape(minOf(12.dp, size / 5))
@@ -221,8 +229,9 @@ private fun DeckKey(tile: DeckTile?, width: androidx.compose.ui.unit.Dp, height:
                 if (art.assetIcon && art.asset != null) Box(Modifier.size(iconSize)) {
                     TileMedia(art.asset, art, false, fps, asset)
                 } else if (icon != null) Canvas(Modifier.size(iconSize)) {
-                    scale(this.size.width / 24f, this.size.height / 24f, androidx.compose.ui.geometry.Offset.Zero) {
-                        drawPath(icon, iconTint, style = Stroke(width = 1.65f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    scale(this.size.width / icon.viewport, this.size.height / icon.viewport, androidx.compose.ui.geometry.Offset.Zero) {
+                        drawPath(icon.outline, iconTint, style = Stroke(width = icon.strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        icon.fill?.let { drawPath(it, iconTint) }
                     }
                 }
             }

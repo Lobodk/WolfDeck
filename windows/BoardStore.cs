@@ -40,7 +40,10 @@ internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art
         "sc_metric" => action.Target switch { "fuel" => "fuel", "shields" => "shield", "speed" => "gauge", _ => "radar" },
         "sc_action" => action.Target switch
         {
+            "v_retract_landing_system" => "landing_gear_up",
             var x when x.Contains("landing", StringComparison.Ordinal) => "landing",
+            "v_vtol_off" or "v_vtol_on" or "v_vtol_toggle" => "vtol",
+            "v_toggle_all_doorlocks" or "v_toggle_all_portlocks" => "doors_lock_toggle",
             var x when x.Contains("light", StringComparison.Ordinal) => "lights",
             var x when x.Contains("door", StringComparison.Ordinal) || x.Contains("_ports", StringComparison.Ordinal) => x switch
             {
@@ -52,7 +55,7 @@ internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art
                 _ => "door"
             },
             var x when x.Contains("shield", StringComparison.Ordinal) => "shield",
-            var x when x.Contains("power", StringComparison.Ordinal) => "energy",
+            var x when x.Contains("power", StringComparison.Ordinal) => "star_citizen_power",
             var x when x.Contains("engine", StringComparison.Ordinal) => "engine",
             var x when x.Contains("target", StringComparison.Ordinal) => "target",
             var x when x.Contains("radar", StringComparison.Ordinal) || x.Contains("ping", StringComparison.Ordinal) => "radar",

@@ -334,7 +334,7 @@
   <data name="EditorToggleFavorite" xml:space="preserve"><value>Toggle favorite</value></data>
   <data name="EditorSelectIcon" xml:space="preserve"><value>Use icon</value></data>
   <data name="EditorIconGroupAll" xml:space="preserve"><value>All</value></data>
-  <data name="EditorIconGroupsystem" xml:space="preserve"><value>General and system</value></data>
+  <data name="EditorIconGroupsystem" xml:space="preserve"><value>System and audio</value></data>
   <data name="EditorIconGroupaudio" xml:space="preserve"><value>Audio and media</value></data>
   <data name="EditorIconGroupstar" xml:space="preserve"><value>Star Citizen</value></data>
   <data name="EditorIconGroupobs" xml:space="preserve"><value>OBS Studio</value></data>
@@ -356,4 +356,16 @@
   <data name="EditorScopedFirewallMissing" xml:space="preserve"><value>WolfDeck has not created a scoped rule yet.</value></data>
   <data name="EditorFirewallCancelled" xml:space="preserve"><value>Administrator approval was cancelled. Reopen the wizard to use an existing rule or authorize a new one.</value></data>
   <data name="EditorFirewallUnavailable" xml:space="preserve"><value>Windows could not confirm the rule. Check permissions, the active network, and firewall policies.</value></data>
+  <data name="EditorSupport" xml:space="preserve"><value>Support WolfDeck</value></data>
+  <data name="EditorSupportUnavailable" xml:space="preserve"><value>The support page could not be opened.</value></data>
+  <data name="SettingsGeneral" xml:space="preserve"><value>General</value></data>
+  <data name="SettingsStartup" xml:space="preserve"><value>Startup and behavior</value></data>
+  <data name="SettingsNetwork" xml:space="preserve"><value>Network and connectivity</value></data>
+  <data name="SettingsManageIntegrations" xml:space="preserve"><value>Configure OBS and Star Citizen</value></data>
+  <data name="SettingsLocal" xml:space="preserve"><value>Storage and local data</value></data>
+  <data name="UpdateVerifying" xml:space="preserve"><value>Verifying the download…</value></data>
+  <data name="UpdateInstalling" xml:space="preserve"><value>Preparing to install and restart…</value></data>
+  <data name="EditorAddStep" xml:space="preserve"><value>Add action</value></data>
+  <data name="SettingsOpenData" xml:space="preserve"><value>Open data folder</value></data>
+  <data name="UpdateNotChecked" xml:space="preserve"><value>Not checked yet</value></data>
 </root>

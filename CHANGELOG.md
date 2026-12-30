@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## v0.11.2
+
+- La bandeja recupera el estado normal o maximizado. El editor incorpora un acceso discreto a «Apoyar WolfDeck».
+- Ajustes compactos, pestaña independiente de Actualizaciones con progreso cian e inspector con vista previa y nombres localizados junto a los IDs técnicos de Star Citizen.
+- Galería bilingüe con los 82 SVG originales de WolfDeck, compartidos por Windows y Android. Se conservan los iconos asignados, los favoritos, las imágenes personalizadas y las autorizaciones.
+- Tray restore preserves the normal or maximized window state. This version also adds compact settings, a dedicated Updates tab, a revised button inspector and 82 shared original SVG icons.
+
 ## v0.11.1
 
 - Conexión en redes locales que Windows clasifica como públicas o privadas. Las redes públicas requieren autorización expresa y se suspende el servicio si cambia el alcance autorizado.

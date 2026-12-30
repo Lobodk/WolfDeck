@@ -334,7 +334,7 @@
   <data name="EditorToggleFavorite" xml:space="preserve"><value>Añadir o quitar favorito</value></data>
   <data name="EditorSelectIcon" xml:space="preserve"><value>Usar icono</value></data>
   <data name="EditorIconGroupAll" xml:space="preserve"><value>Todos</value></data>
-  <data name="EditorIconGroupsystem" xml:space="preserve"><value>General y sistema</value></data>
+  <data name="EditorIconGroupsystem" xml:space="preserve"><value>Sistema y audio</value></data>
   <data name="EditorIconGroupaudio" xml:space="preserve"><value>Audio y multimedia</value></data>
   <data name="EditorIconGroupstar" xml:space="preserve"><value>Star Citizen</value></data>
   <data name="EditorIconGroupobs" xml:space="preserve"><value>OBS Studio</value></data>
@@ -356,4 +356,16 @@
   <data name="EditorScopedFirewallMissing" xml:space="preserve"><value>Todavía no hay una regla limitada creada por WolfDeck.</value></data>
   <data name="EditorFirewallCancelled" xml:space="preserve"><value>Se canceló el permiso de administrador. Vuelve a abrir el asistente para usar una regla existente o autorizar la nueva.</value></data>
   <data name="EditorFirewallUnavailable" xml:space="preserve"><value>Windows no pudo confirmar la regla. Comprueba los permisos, la red activa y las directivas de cortafuegos.</value></data>
+  <data name="EditorSupport" xml:space="preserve"><value>Apoyar WolfDeck</value></data>
+  <data name="EditorSupportUnavailable" xml:space="preserve"><value>No se pudo abrir la página de apoyo.</value></data>
+  <data name="SettingsGeneral" xml:space="preserve"><value>General</value></data>
+  <data name="SettingsStartup" xml:space="preserve"><value>Inicio y comportamiento</value></data>
+  <data name="SettingsNetwork" xml:space="preserve"><value>Red y conectividad</value></data>
+  <data name="SettingsManageIntegrations" xml:space="preserve"><value>Configurar OBS y Star Citizen</value></data>
+  <data name="SettingsLocal" xml:space="preserve"><value>Almacenamiento y datos locales</value></data>
+  <data name="UpdateVerifying" xml:space="preserve"><value>Verificando la descarga…</value></data>
+  <data name="UpdateInstalling" xml:space="preserve"><value>Preparando la instalación y el reinicio…</value></data>
+  <data name="EditorAddStep" xml:space="preserve"><value>Añadir acción</value></data>
+  <data name="SettingsOpenData" xml:space="preserve"><value>Abrir carpeta de datos</value></data>
+  <data name="UpdateNotChecked" xml:space="preserve"><value>Pendiente de comprobación</value></data>
 </root>

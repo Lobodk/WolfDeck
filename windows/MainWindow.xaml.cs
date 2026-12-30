@@ -31,6 +31,8 @@ public partial class MainWindow : Window
     private readonly IntegrationHub integrations;
     private readonly DesktopTray tray;
     private readonly UpdatePane updater;
+    private WindowState restoredState = WindowState.Normal;
+    private TextBlock? updateIndicator;
     private readonly string dataDirectory;
     private readonly Dictionary<DeckButton, (TextBlock Label, ProgressBar Progress, ButtonArt Art, SolidColorBrush Wash, Image? Icon)> indicators = new();
     private AudioMixer.Session[] mixerChoices = [];
@@ -89,14 +91,27 @@ public partial class MainWindow : Window
         AddNav("▤", Resource("EditorProfiles"), Profiles);
         AddNav("◎", Resource("EditorDevices"), Devices);
         AddNav("⚙", Resource("EditorSettings"), Settings);
+        AddNav("↓", Resource("UpdateHeading"), Updates);
+        var updates = (Button)Navigation.Children[Navigation.Children.Count - 1];
+        var updateLabel = new StackPanel { Orientation = Orientation.Horizontal };
+        updateLabel.Children.Add(Text("↓  " + Resource("UpdateHeading")));
+        updateIndicator = new TextBlock { Text = "●", Foreground = Brush("#62CBFF"),
+            Margin = new Thickness(7, 0, 0, 0), Visibility = Visibility.Collapsed };
+        updateLabel.Children.Add(updateIndicator);
+        updates.Content = updateLabel;
         MinButton.ToolTip = Resource("EditorMinimize");
         MaxButton.ToolTip = Resource("EditorMaximizeOrRestore");
         CloseButton.ToolTip = Resource("EditorClose");
         AddDeviceButton.Content = "＋ " + Resource("EditorAddDevice");
         tray = new(Resource("EditorShowWolfDeck"), Resource("EditorExitWolfDeck"),
             () => Dispatcher.Invoke(ShowFromTray), () => Dispatcher.Invoke(Close));
-        updater = new(dataDirectory, Resource, value => Notice.Text = value, Close);
-        StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) Hide(); };
+        updater = new(dataDirectory, Resource, value => Notice.Text = value, Close,
+            available => updateIndicator.Visibility = available ? Visibility.Visible : Visibility.Collapsed);
+        StateChanged += (_, _) =>
+        {
+            if (WindowState == WindowState.Minimized) Hide();
+            else restoredState = WindowState;
+        };
         Closed += (_, _) =>
         {
             closing = true;
@@ -139,9 +154,12 @@ public partial class MainWindow : Window
     internal void ShowFromTray()
     {
         if (closing) return;
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        if (WindowState == WindowState.Minimized) WindowState = restoredState;
         if (!IsVisible) Show();
-        Activate();
+        if (Activate()) return;
+        bool wasTopmost = Topmost;
+        try { Topmost = true; Activate(); }
+        finally { Topmost = wasTopmost; }
     }
 
     private void AddNav(string icon, string label, Action click)
@@ -537,12 +555,31 @@ public partial class MainWindow : Window
                     group.Children.Add(item);
                 }
                 categories.Children.Add(expander);
+                if (term.Length == 0 && category.Key == "Star")
+                    categories.Children.Add(SupportButton());
             }
             if (categories.Children.Count == 0) categories.Children.Add(Text(Resource("EditorNoActionsFound"), 12));
         }
         search.TextChanged += (_, _) => Filter();
         Filter();
         return Card(panel, 10);
+    }
+
+    private Button SupportButton()
+    {
+        var button = Button("☕  " + Resource("EditorSupport"), () =>
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://ko-fi.com/lobo97")
+                    { UseShellExecute = true })?.Dispose();
+            }
+            catch (Exception error) when (LocalFailure(error) || error is System.ComponentModel.Win32Exception)
+            { Notice.Text = Resource("EditorSupportUnavailable"); }
+        });
+        button.Style = (Style)FindResource("FlatButton");
+        button.HorizontalContentAlignment = HorizontalAlignment.Left;
+        return button;
     }
 
     private void PlaceAction(int slot, ActionEntry entry)
@@ -893,6 +930,33 @@ public partial class MainWindow : Window
         p.Children.Add(title);
         var b = CurrentButton();
         if (b is null) { p.Children.Add(Text(Resource("EditorEmptyKeyHint"))); return; }
+        var preview = Button(Resource("EditorChooseIcon"), ChooseDeckIcon);
+        var previewArt = secondary ? b.ActiveArt ?? b.Art : b.Art;
+        var displayArt = b.Appearance(secondary);
+        var artwork = displayArt.Asset is { } asset && board.Assets.Find(asset) is { } path
+            ? MediaPreview(path, displayArt, false)
+            : MakeDeckIcon(displayArt);
+        var previewContent = new DockPanel();
+        if (artwork is not null)
+        {
+            artwork.Width = artwork.Height = 36;
+            artwork.Margin = new Thickness(0, 0, 9, 0);
+            previewContent.Children.Add(artwork);
+        }
+        previewContent.Children.Add(new TextBlock { Text = b.Label, VerticalAlignment = VerticalAlignment.Center,
+            FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
+            Foreground = Brush(previewArt.TextColor) });
+        preview.Content = previewContent;
+        preview.Background = Brush(previewArt.Color);
+        preview.ToolTip = Resource("EditorChooseIcon");
+        AutomationProperties.SetName(preview, Resource("EditorChooseIcon"));
+        p.Children.Add(preview);
+        AddField(p, Resource("EditorLabel"), b.Label, text =>
+        {
+            if (!EditButton(item => item with { Label = text })) return;
+            ((TextBlock)previewContent.Children[previewContent.Children.Count - 1]).Text = text;
+            DrawTiles();
+        });
         var tabs = new WrapPanel { Margin = new Thickness(0, 0, 0, 5) };
         p.Children.Add(tabs);
         foreach (var (key, index) in new[] { ("ActionConfig", 0), ("AppearanceConfig", 1), ("IconConfig", 2) })
@@ -904,21 +968,6 @@ public partial class MainWindow : Window
         }
         if (inspectorTab == 0)
         {
-            var preview = Button(Resource("EditorChooseIcon"), ChooseDeckIcon);
-            if (MakeDeckIcon(b.Appearance(false)) is { } icon)
-            {
-                var previewContent = new StackPanel { Orientation = Orientation.Horizontal };
-                icon.Width = 36;
-                icon.Height = 36;
-                previewContent.Children.Add(icon);
-                previewContent.Children.Add(new TextBlock { Text = b.Label, Margin = new Thickness(12, 0, 0, 0),
-                    VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold });
-                preview.Content = previewContent;
-                preview.ToolTip = Resource("EditorChooseIcon");
-                AutomationProperties.SetName(preview, Resource("EditorChooseIcon"));
-            }
-            p.Children.Add(preview);
-            AddField(p, Resource("EditorLabel"), b.Label, text => { if (EditButton(item => item with { Label = text })) DrawTiles(); });
             DrawActions(p, b);
             return;
         }
@@ -988,10 +1037,12 @@ public partial class MainWindow : Window
         var search = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
         AutomationProperties.SetName(search, Resource("EditorSearchIcons"));
         var catalog = DeckIcons.All.Values.OrderBy(icon => icon.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
-        string[] groups = ["All", "system", "audio", "star", "obs", "hardware", "Custom", "Favorites"];
+        string[] groups = ["All", "system", "star", "obs", "hardware", "Custom", "Favorites"];
         var category = new ComboBox { ItemsSource = groups.Select(g => Resource("EditorIconGroup" + g)).ToArray(), SelectedIndex = 0 };
         var list = new ListBox { Height = Math.Clamp(ActualHeight - 310, 150, 360), Background = Brush("#081522"),
             Foreground = Brush("#EEF5FC"), BorderBrush = Brush("#314758") };
+        list.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(WrapPanel)));
+        ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
         var status = Text("", 12);
         var preview = new ContentControl { Height = 62, HorizontalContentAlignment = HorizontalAlignment.Center };
         var body = new StackPanel();
@@ -1029,8 +1080,9 @@ public partial class MainWindow : Window
                 }
             }
             else foreach (var icon in catalog.Where(icon => (group == "All" || icon.Category == group ||
+                         group == "system" && icon.Category == "audio" ||
                          group == "Favorites" && favorites.Contains(icon.Id)) &&
-                CultureInfo.CurrentUICulture.CompareInfo.IndexOf(icon.Name + " " + icon.Id, term,
+                CultureInfo.CurrentUICulture.CompareInfo.IndexOf(icon.Spanish + " " + icon.English + " " + icon.Id, term,
                     CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0))
                 Add(icon.Id, (favorites.Contains(icon.Id) ? "★  " : "") + icon.Name, DeckIcons.Draw(icon, Brush("#26DDF2")));
             status.Text = list.Items.Count == 0 ? Resource("EditorNoIcons") :
@@ -1038,10 +1090,12 @@ public partial class MainWindow : Window
         }
         void Add(string id, string label, FrameworkElement? image)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
-            if (image is not null) { image.Width = 26; image.Height = 26; row.Children.Add(image); }
-            row.Children.Add(new TextBlock { Text = label, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
-            var item = new ListBoxItem { Tag = id, Content = row, Foreground = Brush("#EEF5FC") };
+            var row = new StackPanel { Width = 105, MinHeight = 62, Margin = new Thickness(3),
+                VerticalAlignment = VerticalAlignment.Center };
+            if (image is not null) { image.Width = image.Height = 29; row.Children.Add(image); }
+            row.Children.Add(new TextBlock { Text = label, Margin = new Thickness(2, 4, 2, 0),
+                TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, FontSize = 11 });
+            var item = new ListBoxItem { Tag = id, Content = row, Foreground = Brush("#EEF5FC"), ToolTip = label };
             AutomationProperties.SetName(item, label);
             list.Items.Add(item);
         }
@@ -1110,6 +1164,16 @@ public partial class MainWindow : Window
             CurrentButton()?.Id == b.Id && editingLongGesture == longGesture;
         AddChoice(p, Resource("EditorGesture"), [Resource("EditorShortPress"), Resource("EditorLongPress")],
             longGesture ? 1 : 0, i => { longGesture = i == 1; DrawProperties(); });
+        p.Children.Add(Button("+  " + Resource("EditorAddStep"), () =>
+        {
+            var entries = Catalog.SelectMany(group => group.Items.Select(entry =>
+                (Entry: entry, Label: Resource("EditorCategory" + group.Key) + " · " + ActionLabel(entry)))).ToArray();
+            var picker = new ComboBox { ItemsSource = entries.Select(item => item.Label).ToArray(), SelectedIndex = 0 };
+            AutomationProperties.SetName(picker, Resource("EditorAddStep"));
+            if (Dialog(Resource("EditorAddStep"), "", picker, Resource("EditorAddStep"),
+                () => picker.SelectedIndex >= 0) && SameEditor())
+                PlaceAction(selectedSlot, entries[picker.SelectedIndex].Entry);
+        }));
         var steps = longGesture ? b.Hold : b.Tap;
         if (steps.Length == 0) p.Children.Add(Text(Resource("EditorDragAction"), 12));
         for (int i = 0; i < steps.Length; i++)
@@ -1125,7 +1189,10 @@ public partial class MainWindow : Window
                 (Resource("EditorDelete"), () => ChangeStep(index, list => list.RemoveAt(index))));
             DockPanel.SetDock(menu, Dock.Right);
             title.Children.Add(menu);
-            title.Children.Add(Text($"{i + 1}   {entry.Icon}  {ActionLabel(entry)}", 13));
+            var actionTitle = Text(step.Kind == "sc_action" && step.Target.Length != 0
+                ? StarActionChoice.Create(step.Target, "", Resource).Friendly : ActionLabel(entry), 13);
+            actionTitle.FontWeight = FontWeights.SemiBold;
+            title.Children.Add(actionTitle);
             body.Children.Add(title);
             var approved = new CheckBox { Content = Resource("EditorAuthorizeAction"), IsChecked = b.Allows(step),
                 IsEnabled = step.Target.Length != 0 || FixedObs(step.Kind), Margin = new Thickness(0, 4, 0, 0) };
@@ -1140,6 +1207,7 @@ public partial class MainWindow : Window
             {
                 string currentTarget = step.Target;
                 var target = Text(currentTarget.Length == 0 ? Resource("EditorStarChooseAction") : currentTarget, 12);
+                target.Foreground = (Brush)FindResource("SecondaryTextBrush");
                 body.Children.Add(target);
                 bool choosing = false;
                 body.Children.Add(Button(Resource("EditorStarBrowseActions"), async () =>
@@ -1155,7 +1223,8 @@ public partial class MainWindow : Window
                         if (selected is null || !SameEditor()) return;
                         ChangeValue(selected.Name);
                         currentTarget = selected.Name;
-                        target.Text = selected.Label;
+                        target.Text = selected.Name;
+                        actionTitle.Text = selected.Friendly;
                     }
                     catch (Exception error) when (LocalFailure(error) || error is OperationCanceledException)
                     { Notice.Text = Resource("EditorIntegrationUnavailable"); }
@@ -1834,23 +1903,53 @@ public partial class MainWindow : Window
     {
         HighlightNavigation(Resource("EditorSettings"));
         var p = Screen(Resource("EditorSettings"));
-        p.Children.Add(Text(Resource("EditorWolfdeckLocalData"), 18));
-        p.Children.Add(Text(dataDirectory));
-        p.Children.Add(Button(Resource("EditorAdvancedNetwork"), OpenNetwork));
-        p.Children.Add(Button(Resource("EditorIntegrationSettings"), EditIntegrations));
-        p.Children.Add(Button(Resource("EditorMinimizeToTray"), () => WindowState = WindowState.Minimized));
+        p.MaxWidth = 720;
         var startup = new CheckBox { Content = Resource("EditorStartup"), IsChecked = DesktopTray.StartsWithWindows(),
-            IsEnabled = DesktopTray.CanConfigureStartup,
-            Margin = new Thickness(0, 8, 0, 12) };
+            IsEnabled = DesktopTray.CanConfigureStartup, Style = (Style)FindResource("SettingsSwitch") };
         startup.Click += (_, _) =>
         {
             try { DesktopTray.SetStartup(startup.IsChecked == true); }
             catch (Exception error) when (LocalFailure(error)) { Notice.Text = Resource("EditorIntegrationUnavailable"); }
         };
-        p.Children.Add(startup);
+        Section("◉", "SettingsGeneral", Text(Resource("EditorTheInterfaceUsesTheSystemLanguage")));
+        Section("⏻", "SettingsStartup", startup,
+            Button(Resource("EditorMinimizeToTray"), () => WindowState = WindowState.Minimized));
+        Section("◎", "SettingsNetwork", Button(Resource("EditorAdvancedNetwork"), OpenNetwork));
+        Section("◇", "EditorIntegrationSettings", Button(Resource("SettingsManageIntegrations"), EditIntegrations));
+        var storage = Button(Resource("SettingsOpenData"), () =>
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dataDirectory)
+                    { UseShellExecute = true })?.Dispose();
+            }
+            catch (Exception error) when (LocalFailure(error) || error is System.ComponentModel.Win32Exception)
+            { Notice.Text = Resource("EditorChangeWasNotSavedCheckTheValues"); }
+        });
+        storage.ToolTip = dataDirectory;
+        Section("▤", "SettingsLocal", storage);
+
+        void Section(string icon, string key, params FrameworkElement[] controls)
+        {
+            var title = Text(icon + "  " + Resource(key), 16);
+            title.FontWeight = FontWeights.SemiBold;
+            p.Children.Add(title);
+            foreach (var control in controls)
+            {
+                control.HorizontalAlignment = HorizontalAlignment.Left;
+                control.Margin = new Thickness(0, 6, 0, 6);
+                p.Children.Add(control);
+            }
+            p.Children.Add(new Border { Height = 1, Background = Brush("#25455C"), Margin = new Thickness(0, 7, 0, 12) });
+        }
+    }
+
+    private void Updates()
+    {
+        var page = Screen(Resource("UpdateHeading"));
+        page.MaxWidth = 720;
         if (updater.Parent is Panel previous) previous.Children.Remove(updater);
-        p.Children.Add(updater);
-        p.Children.Add(Text(Resource("EditorTheInterfaceUsesTheSystemLanguage")));
+        page.Children.Add(updater);
     }
 
     private void EditIntegrations()

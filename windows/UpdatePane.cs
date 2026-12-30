@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media.Animation;
 using WolfDeck.Updates;
 
 namespace WolfDeck;
@@ -19,6 +20,7 @@ internal sealed class UpdatePane : StackPanel, IDisposable
     private readonly Func<string, string> text;
     private readonly Action<string> announce;
     private readonly Action close;
+    private readonly Action<bool> indicate;
     private readonly string preferences;
     private readonly UpdateVersion installed = UpdateVersion.FromFile(Environment.ProcessPath!);
     private readonly ComboBox channel;
@@ -34,24 +36,28 @@ internal sealed class UpdatePane : StackPanel, IDisposable
     private Guid? staged;
     private bool handingOff, disposed;
 
-    internal UpdatePane(string data, Func<string, string> text, Action<string> announce, Action close)
+    internal UpdatePane(string data, Func<string, string> text, Action<string> announce, Action close, Action<bool> indicate)
     {
         this.text = text;
         this.announce = announce;
         this.close = close;
+        this.indicate = indicate;
         preferences = Path.Combine(data, "update-preferences.json");
         var saved = LoadPreferences();
         Margin = new Thickness(0, 12, 0, 12);
-        Children.Add(new TextBlock { Text = text("UpdateHeading"), FontSize = 18 });
+        progress.SetResourceReference(StyleProperty, "UpdateProgressStyle");
         Children.Add(new TextBlock { Text = Format("UpdateInstalled", installed) });
         Children.Add(latest);
-        Children.Add(new TextBlock { Text = text("UpdateChannel") });
-        channel = new ComboBox { ItemsSource = new[] { text("UpdateStable"), text("UpdateBeta") }, SelectedIndex = saved.Beta ? 1 : 0 };
+        Children.Add(status);
+        status.Margin = new Thickness(0, 6, 0, 10);
+        Children.Add(new TextBlock { Text = text("UpdateChannel"), Margin = new Thickness(0, 0, 0, 4) });
+        channel = new ComboBox { ItemsSource = new[] { text("UpdateStable"), text("UpdateBeta") },
+            SelectedIndex = saved.Beta ? 1 : 0, HorizontalAlignment = HorizontalAlignment.Left, MinWidth = 160 };
         Children.Add(channel);
         automatic = new CheckBox { Content = text("UpdateAutomatic"), IsChecked = saved.Automatic, Margin = new Thickness(0, 5, 0, 5) };
+        automatic.SetResourceReference(StyleProperty, "SettingsSwitch");
         Children.Add(automatic);
         Children.Add(notes);
-        Children.Add(status);
         Children.Add(progress);
         var buttons = new WrapPanel();
         check = Button("UpdateCheck", async () => await Check(false));
@@ -83,10 +89,11 @@ internal sealed class UpdatePane : StackPanel, IDisposable
     {
         RemoveStaged();
         release = null;
+        indicate(false);
         notes.Visibility = Visibility.Collapsed;
         progress.Visibility = Visibility.Collapsed;
         latest.Text = Format("UpdateLatest", "—");
-        status.Text = string.IsNullOrEmpty(UpdateTrust.EmbeddedPublicKey) ? text("UpdateNoTrust") : "";
+        status.Text = text(string.IsNullOrEmpty(UpdateTrust.EmbeddedPublicKey) ? "UpdateNoTrust" : "UpdateNotChecked");
         RefreshButtons();
     }
 
@@ -120,6 +127,7 @@ internal sealed class UpdatePane : StackPanel, IDisposable
             }
             if (layout.IsInstalledProcess) layout.Observe(available.Update, installed);
             release = available;
+            indicate(true);
             latest.Text = Format("UpdateLatest", available.Update.Version);
             notes.Text = available.Update.Manifest.Notes;
             notes.Visibility = Visibility.Visible;
@@ -149,7 +157,7 @@ internal sealed class UpdatePane : StackPanel, IDisposable
         var id = Guid.NewGuid();
         var run = active = new CancellationTokenSource();
         RefreshButtons();
-        progress.Value = 0;
+        SetProgress(0, false);
         progress.Visibility = Visibility.Visible;
         status.Text = text("UpdateDownloading");
         try
@@ -160,24 +168,40 @@ internal sealed class UpdatePane : StackPanel, IDisposable
             await client.Download(available, path, new Progress<DownloadProgress>(report =>
             {
                 if (active != run || disposed) return;
-                progress.Value = 100d * report.Bytes / report.Total;
-                status.Text = Format("UpdateTransfer", progress.Value, report.Bytes / 1048576d,
-                    report.Total / 1048576d, report.BytesPerSecond / 1048576d);
+                double percent = 100d * report.Bytes / report.Total;
+                SetProgress(percent, true);
+                status.Text = report.Bytes == report.Total ? text("UpdateVerifying") :
+                    Format("UpdateTransfer", percent, report.Bytes / 1048576d,
+                        report.Total / 1048576d, report.BytesPerSecond / 1048576d);
             }), run.Token);
             if (disposed) return;
             staged = id;
-            progress.Value = 100;
+            SetProgress(100, false);
             status.Text = text("UpdateReady");
         }
         catch (OperationCanceledException) { if (!disposed) status.Text = text(run.IsCancellationRequested ? "UpdateCancelled" : "UpdateFailed"); }
         catch (Exception error) when (ExpectedFailure(error)) { if (!disposed) status.Text = text("UpdateFailed"); }
         finally
         {
-            if (staged != id) Clean(id);
+            if (staged != id)
+            {
+                Clean(id);
+                progress.Visibility = Visibility.Collapsed;
+            }
             active = null;
             run.Dispose();
             if (!disposed) RefreshButtons();
         }
+    }
+
+    private void SetProgress(double value, bool animate)
+    {
+        double previous = progress.Value;
+        progress.BeginAnimation(ProgressBar.ValueProperty, null);
+        progress.Value = value;
+        if (animate && SystemParameters.ClientAreaAnimation)
+            progress.BeginAnimation(ProgressBar.ValueProperty,
+                new DoubleAnimation(previous, value, TimeSpan.FromMilliseconds(180)) { FillBehavior = FillBehavior.Stop });
     }
 
     private void Install()
@@ -185,6 +209,7 @@ internal sealed class UpdatePane : StackPanel, IDisposable
         if (staged is not Guid job || !layout.IsInstalledProcess) return;
         try
         {
+            status.Text = text("UpdateInstalling");
             InstallLayout.RefuseLinks(layout.Maintenance);
             using var owner = Process.GetCurrentProcess();
             var helper = new ProcessStartInfo(layout.Maintenance) { UseShellExecute = false, WorkingDirectory = layout.ProgramRoot };

@@ -11,22 +11,50 @@ import java.time.Instant
 import java.util.Base64
 
 class UpdateTrustCheck : Instrumentation() {
+    private var pairingFixture = false
+
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
+        pairingFixture = arguments?.getString("pairingFixture") == "true"
         start()
     }
 
     override fun onStart() {
         val report = Bundle()
         try {
-            runChecks()
-            report.putString("stream", "\nPASS: Ed25519 root, delegation, invalid signature, invalid key, " +
-                "expired manifest/delegation, duplicate keys, asset inventory, version order\n")
+            if (pairingFixture) {
+                pairFixture()
+                report.putString("stream", "\nPASS: fixture QR, TLS, manual confirmation and Android Keystore\n")
+            } else {
+                runChecks()
+                report.putString("stream", "\nPASS: Ed25519 root, delegation, invalid signature, invalid key, " +
+                    "expired manifest/delegation, duplicate keys, asset inventory, version order\n")
+            }
             finish(Activity.RESULT_OK, report)
         } catch (error: Throwable) {
             report.putString("stream", "\nFAIL: ${error.stackTraceToString()}")
             finish(Activity.RESULT_CANCELED, report)
         }
+    }
+
+    private fun pairFixture() {
+        val context = targetContext
+        val fixture = java.io.File(context.filesDir, "pairing-fixture.png")
+        val bitmap = try { checkNotNull(android.graphics.BitmapFactory.decodeFile(fixture.path)) }
+            finally { fixture.delete() }
+        val payload = try {
+            val pixels = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            com.wolfdeck.transport.PairingInvitation.decodeImage(bitmap.width, bitmap.height, pixels)
+        } finally { bitmap.recycle() }
+        val invitation = readInvitation(payload)
+        check(invitation.address == "10.0.2.2")
+        val credentials = PairingCredentials(context)
+        val result = PairingFlow(credentials, PrivateLan(context)) { code -> check(code.length == 6) }.run(invitation)
+        check(result.status == "approved")
+        val device = checkNotNull(credentials.load(checkNotNull(result.device)))
+        device.bearer.fill(0)
+        check(context.getSharedPreferences("deck-display", 0).edit().putBoolean("reconnect", true).commit())
     }
 
     private fun runChecks() {

@@ -96,10 +96,12 @@ internal static class Program
         {
             window.ContentRendered -= TrayRendered;
             if (!window.IsVisible || !window.IsLoaded) { window.Close(); return; }
+            window.WindowState = WindowState.Maximized;
             window.WindowState = WindowState.Minimized;
             if (window.IsVisible) { window.Close(); return; }
             window.ShowFromTray();
-            if (!window.IsVisible || window.WindowState == WindowState.Minimized) { window.Close(); return; }
+            if (!window.IsVisible || window.WindowState != WindowState.Maximized || window.Topmost)
+            { window.Close(); return; }
             application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             window.Close();
             var normal = new MainWindow(directory);
@@ -365,13 +367,14 @@ internal static class Program
                     {
                         var search = Walk(popup).OfType<TextBox>().Single();
                         var list = Walk(popup).OfType<ListBox>().Single();
+                        Capture("galeria.png", popup);
                         search.Text = "radar";
-                        var icon = list.Items.Cast<ListBoxItem>().Single();
+                        var icon = list.Items.Cast<ListBoxItem>().Single(item => Equals(item.Tag, "radar"));
                         if (!Equals(icon.Tag, "radar")) throw new InvalidOperationException("Icon search failed.");
                         list.SelectedItem = icon;
                         var favorite = Walk(popup).OfType<Button>().Single(b => Equals(b.Content, "Añadir o quitar favorito"));
                         favorite.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                        list.SelectedIndex = 0;
+                        list.SelectedItem = list.Items.Cast<ListBoxItem>().Single(item => Equals(item.Tag, "radar"));
                         var apply = Walk(popup).OfType<Button>().Single(b => Equals(b.Content, "Usar icono"));
                         apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     }
@@ -389,6 +392,18 @@ internal static class Program
                     throw new InvalidOperationException("Changing the icon changed the action, its authorization, or failed to save.");
                 Console.WriteLine("PASS WPF editor 4x8 at normal and maximized sizes, resizable columns, vector catalog and two-line text");
                 Console.WriteLine("PASS icon picker search, favorites and icon change preserving action and authorization");
+                window.WindowState = WindowState.Normal;
+                window.Width = 1400;
+                window.Height = 880;
+                foreach (var (label, file) in new[] { ("Ajustes", "ajustes.png"), ("Actualizaciones", "actualizaciones.png") })
+                {
+                    if (Walk(window).OfType<StackPanel>().FirstOrDefault(panel =>
+                        panel.Children.OfType<Button>().Any(b => Equals(b.Tag, label))) is not { } nav)
+                        throw new InvalidOperationException($"Missing navigation for {label}.");
+                    nav.Children.OfType<Button>().Single(b => Equals(b.Tag, label)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    window.UpdateLayout();
+                    Capture(file);
+                }
                 result = 0;
             }
             catch (Exception error) { Console.Error.WriteLine(error.Message); }
@@ -397,10 +412,12 @@ internal static class Program
         application.Run(window);
         return result;
 
-        void Capture(string name)
+        void Capture(string name, Window? target = null)
         {
-            var image = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);
-            image.Render(window);
+            target ??= window;
+            target.UpdateLayout();
+            var image = new RenderTargetBitmap((int)target.ActualWidth, (int)target.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            image.Render(target);
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(image));
             using var output = File.Create(Path.Combine(directory, name));
@@ -469,7 +486,7 @@ internal static class Program
     private static int CheckUpdateSettings(Application application, string directory)
     {
         Directory.CreateDirectory(directory);
-        var pane = new UpdatePane(directory, key => key, _ => { }, () => { });
+        var pane = new UpdatePane(directory, key => key, _ => { }, () => { }, _ => { });
         var window = new Window { Title = "WolfDeck Update QA", Content = pane, Width = 400, Height = 350 };
         int result = 1;
         window.Loaded += (_, _) =>
@@ -480,7 +497,7 @@ internal static class Program
                 automatic.IsChecked = true;
                 automatic.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 pane.Children.OfType<ComboBox>().Single().SelectedIndex = 0;
-                using var restored = new UpdatePane(directory, key => key, _ => { }, () => { });
+                using var restored = new UpdatePane(directory, key => key, _ => { }, () => { }, _ => { });
                 if (restored.Children.OfType<CheckBox>().Single().IsChecked != true ||
                     restored.Children.OfType<ComboBox>().Single().SelectedIndex != 0)
                     throw new InvalidOperationException("The update channel or startup preference did not persist.");
