@@ -52,7 +52,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private data class DeckIconShape(val outline: androidx.compose.ui.graphics.Path,
+internal data class DeckIconShape(val outline: androidx.compose.ui.graphics.Path,
     val fill: androidx.compose.ui.graphics.Path?, val viewport: Float, val strokeWidth: Float)
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -73,6 +73,10 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
                     parts.getOrNull(5)?.toFloat() ?: 24f, parts.getOrNull(6)?.toFloat() ?: 1.65f)
             }
         }
+    }
+    if (state.isCabin) {
+        CabinScreen(state, icons, fps, asset, press, navigate, settings, devices, status)
+        return
     }
     val occupied = remember(positions) { positions.toSortedMap().values.toList() }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF080F1A))) {
@@ -305,10 +309,10 @@ private fun wrapLabel(value: String, limit: Int, trim: Boolean, fits: (String) -
     return lines.joinToString("\n")
 }
 
-private fun color(text: String): Color = try { Color(parseColor(text)) } catch (_: IllegalArgumentException) { Color.White }
+internal fun color(text: String): Color = try { Color(parseColor(text)) } catch (_: IllegalArgumentException) { Color.White }
 
 @Composable
-private fun TileMedia(id: String, art: TileArt, animate: Boolean, fps: Int, load: (String) -> File?) {
+internal fun TileMedia(id: String, art: TileArt, animate: Boolean, fps: Int, load: (String) -> File?) {
     val file by produceState<File?>(null, id) { value = withContext(Dispatchers.IO) { load(id) } }
     val path = file ?: return
     val scaled = Modifier.fillMaxSize().graphicsLayer {

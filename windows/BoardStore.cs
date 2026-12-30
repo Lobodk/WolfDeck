@@ -19,7 +19,8 @@ internal sealed record ButtonArt(string Color = "#14283C", string Accent = "#102
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AssetIcon = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? StatusColor = null);
 internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art, ButtonArt? ActiveArt,
-    BoardAction[] Tap, BoardAction[] Hold, bool Enabled = false, string? AutoIcon = null)
+    BoardAction[] Tap, BoardAction[] Hold, bool Enabled = false, string? AutoIcon = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CabinWidget? Cabin = null)
 {
     internal bool Allows(BoardAction action) => action.Approved ?? Enabled;
     internal ButtonArt Appearance(bool active)
@@ -28,6 +29,7 @@ internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art
         if (art.Asset is not null) return art with { AssetIcon = false };
         if (art.Icon is not null) return art;
         if (AutoIcon is not null) return art with { Asset = AutoIcon, AssetIcon = true };
+        if (Cabin?.Group is "metric" or "instrument" or "speed") return art;
         return art with { Icon = DefaultIcon(Tap.FirstOrDefault() ?? Hold.FirstOrDefault()) };
     }
 
@@ -74,7 +76,13 @@ internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art
         Hold = Hold.Select(a => a with { Approved = null }).ToArray()
     };
 }
-internal sealed record DeckPage(Guid Id, string Name, Guid? Parent, DeckButton[] Buttons);
+internal sealed record CabinWidget(string Group, string? LabelKey = null, int Height = 100, int Width = 100);
+internal sealed record DeckPage(Guid Id, string Name, Guid? Parent, DeckButton[] Buttons,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsCabin = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DeckButton[]? AlternateButtons = null)
+{
+    [JsonIgnore] internal IEnumerable<DeckButton> AllButtons => Buttons.Concat(AlternateButtons ?? []);
+}
 internal sealed record DeckProfile(Guid Id, string Name, int Rows, int Columns, int Gap, string ForegroundApp,
     DeckPage[] Pages, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Rectangular = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Automatic = false)
@@ -189,15 +197,25 @@ internal sealed class BoardStore
         var known = new HashSet<Guid>();
         foreach (var page in p.Pages)
         {
-            if (!Text(page.Name, 60) || page.Parent is Guid parent && !known.Contains(parent) ||
-                page.Buttons is not { Length: <= 48 } || !Unique(page.Buttons.Select(b => b.Id)) ||
-                page.Buttons.Select(b => b.Slot).Distinct().Count() != page.Buttons.Length)
+            if (!Text(page.Name, 60) || page.Parent is Guid parent && !known.Contains(parent))
                 throw new InvalidDataException("Invalid page or folder.");
             known.Add(page.Id);
-            foreach (var b in page.Buttons)
+            ValidateButtons(page.Buttons, page.IsCabin);
+            if (page.AlternateButtons is { } alternate) ValidateButtons(alternate, !page.IsCabin);
+        }
+
+        void ValidateButtons(DeckButton[] buttons, bool cabin)
+        {
+            if (buttons is not { Length: <= 48 } || !Unique(buttons.Select(b => b.Id)) ||
+                buttons.Select(b => b.Slot).Distinct().Count() != buttons.Length)
+                throw new InvalidDataException("Invalid page buttons.");
+            foreach (var b in buttons)
             {
-                if (b.Slot < 0 || b.Slot >= p.SlotCount || !Text(b.Label, 60) || !Art(b.Art) ||
+                if (b.Slot < 0 || b.Slot >= (cabin ? 48 : p.SlotCount) || !Text(b.Label, 60) || !Art(b.Art) ||
                     b.ActiveArt is not null && !Art(b.ActiveArt) || !Actions(b.Tap) || !Actions(b.Hold) ||
+                    b.Cabin is { } widget && (widget.Group is not ("metric" or "system" or "atc" or "speed" or "instrument" or "command") ||
+                        widget.Height is < 75 or > 180 || widget.Width is < 75 or > 180 ||
+                        widget.LabelKey is not null && !Text(widget.LabelKey, 45)) ||
                     b.AutoIcon is not null && !BoardAssets.ValidId(b.AutoIcon))
                     throw new InvalidDataException("Invalid button or action.");
             }

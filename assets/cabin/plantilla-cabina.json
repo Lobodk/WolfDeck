@@ -1,0 +1,200 @@
+{
+  "schema": "wolfdeck-cockpit-reference-v1",
+  "nativeImport": false,
+  "reference": {
+    "width": 1600,
+    "height": 720,
+    "aspect": "20:9"
+  },
+  "tokens": {
+    "background": "#08121D",
+    "panel": "#0B1420",
+    "metric": "#112536",
+    "active": "#153342",
+    "inactive": "#142536",
+    "atc": "#17394F",
+    "command": "#112638",
+    "outline": "#28465D",
+    "accent": "#62CBFF",
+    "positive": "#5AD6BB",
+    "text": "#E4F6FF",
+    "secondary": "#AFC2D2",
+    "off": "#94A3B8",
+    "gaugeTrack": "#243C50",
+    "font": "Segoe UI, Arial, sans-serif"
+  },
+  "layout": {
+    "reference": {
+      "header": [
+        24,
+        0,
+        1552,
+        67
+      ],
+      "metrics": [
+        24,
+        67,
+        1552,
+        114
+      ],
+      "systems": [
+        24,
+        195,
+        751,
+        390
+      ],
+      "instruments": [
+        790,
+        195,
+        786,
+        390
+      ],
+      "commands": [
+        24,
+        600,
+        1552,
+        96
+      ]
+    },
+    "wide": {
+      "minAspect": 1.85,
+      "systemsColumns": 3,
+      "instrumentArrangement": "side-by-side"
+    },
+    "tablet": {
+      "minAspect": 1.2,
+      "systemsColumns": 2,
+      "instrumentArrangement": "stacked"
+    },
+    "portrait": {
+      "systemsColumns": 2,
+      "instrumentArrangement": "stacked",
+      "scroll": "vertical-if-needed"
+    },
+    "minTouchDp": 48
+  },
+  "metrics": [
+    {
+      "id": "hydrogen",
+      "name": "HIDRÓGENO",
+      "field": "vehicle.state.flight.instruments.hydrogen_fuel",
+      "unit": "%",
+      "legacyTarget": "fuel"
+    },
+    {
+      "id": "quantumFuel",
+      "name": "CUÁNTICO",
+      "field": "vehicle.state.flight.instruments.quantum_fuel",
+      "unit": "%",
+      "legacyTarget": "quantum"
+    },
+    {
+      "id": "hull",
+      "name": "INTEGRIDAD",
+      "field": "vehicle.state.health",
+      "unit": "%"
+    }
+  ],
+  "systems": [
+    {
+      "id": "power",
+      "label": "Energía",
+      "action": "v_power_toggle",
+      "field": "vehicle.state.power.powerplants"
+    },
+    {
+      "id": "engines",
+      "label": "Motores",
+      "action": "v_power_toggle_thrusters",
+      "field": "vehicle.state.power.engines"
+    },
+    {
+      "id": "shields",
+      "label": "Escudos",
+      "action": "v_power_toggle_shields",
+      "field": "vehicle.state.power.shield_generators"
+    },
+    {
+      "id": "lights",
+      "label": "Luces",
+      "action": "v_lights",
+      "field": "vehicle.state.lights_enabled"
+    },
+    {
+      "id": "weapons",
+      "label": "Armamento",
+      "action": "v_power_toggle_weapons",
+      "field": "vehicle.state.power.weapons"
+    },
+    {
+      "id": "vtol",
+      "label": "VTOL",
+      "action": "v_vtol_toggle",
+      "field": "vehicle.state.flight.state.vtol"
+    }
+  ],
+  "atc": {
+    "id": "atc",
+    "action": "v_atc_request",
+    "label": "Contactar ATC",
+    "field": null
+  },
+  "instruments": [
+    {
+      "id": "speed",
+      "field": "vehicle.state.flight.instruments.speed",
+      "legacyTarget": "speed",
+      "unit": "m/s"
+    },
+    {
+      "id": "altitude",
+      "field": "vehicle.state.flight.instruments.altitude",
+      "unit": "m"
+    },
+    {
+      "id": "heading",
+      "field": "vehicle.state.flight.instruments.heading",
+      "unit": "°"
+    },
+    {
+      "id": "master",
+      "field": "vehicle.state.master_mode.mode"
+    },
+    {
+      "id": "boost",
+      "field": "vehicle.state.flight.instruments.boost.reserves",
+      "unit": "%"
+    }
+  ],
+  "commands": [
+    {
+      "id": "gear",
+      "label": "Tren de aterrizaje",
+      "action": "v_toggle_landing_system",
+      "field": "vehicle.state.flight.state.gear"
+    },
+    {
+      "id": "doors",
+      "label": "Compuertas",
+      "action": "v_toggle_all_doors",
+      "field": "vehicle.state.doors.open_state"
+    },
+    {
+      "id": "locks",
+      "label": "Bloqueo",
+      "action": "v_toggle_all_doorlocks",
+      "field": "vehicle.state.doors.lock_state"
+    },
+    {
+      "id": "quantum",
+      "label": "Cuántico",
+      "action": "v_toggle_qdrive_engagement",
+      "field": "vehicle.state.quantum_travel.state"
+    }
+  ],
+  "notes": [
+    "Demo values only. Verify each identifier against ListTriggerableActions. Do not execute actions before authorization.",
+    "Preserve current icon library and existing profiles. These local SVGs are exact shapes of the approved wide mockup; user may select other icons.",
+    "No invented ATC clearance, no automation, no hidden game data."
+  ]
+}

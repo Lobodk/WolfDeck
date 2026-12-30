@@ -23,9 +23,10 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
         internal readonly System.Collections.Generic.HashSet<Guid> Active = [];
         internal View? Sent;
     }
-    private sealed record Cell(Guid Id, int Slot, string Label, ButtonArt Art, TileReading? Reading = null);
+    private sealed record Cell(Guid Id, int Slot, string Label, ButtonArt Art, TileReading? Reading = null,
+        CabinWidget? Cabin = null, bool Authorized = false);
     private sealed record View(string Revision, Guid Profile, Guid Page, string ProfileName, string PageName,
-        int Rows, int Columns, int Gap, bool Rectangular, bool Automatic, int PageIndex, int PageCount, Cell[] Cells);
+        int Rows, int Columns, int Gap, bool Rectangular, bool Automatic, int PageIndex, int PageCount, bool IsCabin, Cell[] Cells);
 
     internal async Task<object> Handle(Guid device, string type, JsonElement payload, CancellationToken token)
     {
@@ -56,11 +57,11 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
                 bool delta = previous is not null && previous.Revision == clientRev &&
                     previous.Profile == view.Profile && previous.Page == view.Page &&
                     previous.Rows == view.Rows && previous.Columns == view.Columns && previous.Gap == view.Gap &&
-                    previous.Rectangular == view.Rectangular && previous.Automatic == view.Automatic;
+                    previous.Rectangular == view.Rectangular && previous.Automatic == view.Automatic && previous.IsCabin == view.IsCabin;
                 return new
                 {
                     status = "board", view.Revision, view.ProfileName, view.PageName, view.Rows, view.Columns, view.Gap, view.Rectangular,
-                    view.Automatic, previousPage = view.PageIndex > 0, nextPage = view.PageIndex + 1 < view.PageCount,
+                    view.Automatic, view.IsCabin, previousPage = view.PageIndex > 0, nextPage = view.PageIndex + 1 < view.PageCount,
                     reset = !delta,
                     cells = delta ? view.Cells.Where(c => !previous!.Cells.Contains(c)).ToArray() : view.Cells,
                     removed = delta ? previous!.Cells.Where(c => !view.Cells.Any(n => n.Id == c.Id)).Select(c => c.Id).ToArray() : []
@@ -123,6 +124,25 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
         return new { status = ok ? "ok" : "failed" };
     }
 
+    internal void SelectPage(Guid device, Guid profile, Guid page)
+    {
+        var document = Store.Snapshot().Document;
+        if (!document.Profiles.Any(p => p.Id == profile && p.Pages.Any(q => q.Id == page))) return;
+        if (device != Guid.Empty) devices.GetOrAdd(device, _ => new DeviceView());
+        foreach (var (id, state) in devices)
+        {
+            if (device == Guid.Empty ? document.Assignments.Any(a => a.Device == id) : device != id) continue;
+            if (document.ProfileFor(id) != profile) continue;
+            lock (state.Gate)
+            {
+                if (state.Profile != profile) state.Active.Clear();
+                state.Profile = profile;
+                state.Page = page;
+                state.Change++;
+            }
+        }
+    }
+
     private View Build(Guid device, DeviceView state, DeckDocument document, long revision)
     {
         var active = document.Profiles.Any(p => p.ForegroundApp.Length != 0) ? WindowsActions.ForegroundApp() : "";
@@ -139,12 +159,16 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
         var page = profile.Pages.FirstOrDefault(p => p.Id == state.Page) ?? profile.Pages[0];
         state.Page = page.Id;
         return new View($"{revision}:{state.Change}:{page.Id:N}", profile.Id, page.Id, profile.Name, page.Name,
-            profile.Automatic ? 6 : profile.Rows, profile.Automatic ? 8 : profile.Columns, profile.Gap, profile.Rectangular,
-            profile.Automatic, Array.IndexOf(profile.Pages, page), profile.Pages.Length, page.Buttons.Select(b =>
+            profile.Automatic || page.IsCabin ? 6 : profile.Rows, profile.Automatic || page.IsCabin ? 8 : profile.Columns,
+            profile.Gap, profile.Rectangular || page.IsCabin,
+            profile.Automatic || page.IsCabin, Array.IndexOf(profile.Pages, page), profile.Pages.Length, page.IsCabin, page.Buttons.Select(b =>
             {
                 var reading = integrations?.Read(b);
                 bool active = reading?.Active ?? (!HasStarAction(b) && state.Active.Contains(b.Id));
-                return new Cell(b.Id, b.Slot, b.Label, b.Appearance(active), reading);
+                var commands = b.Tap.Where(a => !IntegrationSpec.IsDisplay(a.Kind)).ToArray();
+                return new Cell(b.Id, b.Slot, b.Label, b.Appearance(active), reading,
+                    page.IsCabin ? b.Cabin ?? new("command") : null,
+                    page.IsCabin && commands.Length != 0 && commands.All(b.Allows));
             }).ToArray());
     }
 

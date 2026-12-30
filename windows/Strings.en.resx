@@ -368,4 +368,72 @@
   <data name="EditorAddStep" xml:space="preserve"><value>Add action</value></data>
   <data name="SettingsOpenData" xml:space="preserve"><value>Open data folder</value></data>
   <data name="UpdateNotChecked" xml:space="preserve"><value>Not checked yet</value></data>
+  <data name="CabinHeading" xml:space="preserve"><value>WolfDeck · Cockpit</value></data>
+  <data name="CabinConnected" xml:space="preserve"><value>Connected</value></data>
+  <data name="CabinSystems" xml:space="preserve"><value>SHIP SYSTEMS</value></data>
+  <data name="CabinInstruments" xml:space="preserve"><value>FLIGHT INSTRUMENTS</value></data>
+  <data name="CabinDenied" xml:space="preserve"><value>Not authorized in Windows</value></data>
+  <data name="Cabin_hydrogen" xml:space="preserve"><value>Hydrogen</value></data>
+  <data name="Cabin_quantumFuel" xml:space="preserve"><value>Quantum</value></data>
+  <data name="Cabin_hull" xml:space="preserve"><value>Hull integrity</value></data>
+  <data name="Cabin_power" xml:space="preserve"><value>Power</value></data>
+  <data name="Cabin_engines" xml:space="preserve"><value>Engines</value></data>
+  <data name="Cabin_shields" xml:space="preserve"><value>Shields</value></data>
+  <data name="Cabin_lights" xml:space="preserve"><value>Lights</value></data>
+  <data name="Cabin_weapons" xml:space="preserve"><value>Weapons</value></data>
+  <data name="Cabin_vtol" xml:space="preserve"><value>VTOL</value></data>
+  <data name="Cabin_atc" xml:space="preserve"><value>Contact ATC</value></data>
+  <data name="Cabin_speed" xml:space="preserve"><value>Speed</value></data>
+  <data name="Cabin_altitude" xml:space="preserve"><value>Altitude</value></data>
+  <data name="Cabin_heading" xml:space="preserve"><value>Heading</value></data>
+  <data name="Cabin_master" xml:space="preserve"><value>Master mode</value></data>
+  <data name="Cabin_boost" xml:space="preserve"><value>Boost reserve</value></data>
+  <data name="Cabin_gear" xml:space="preserve"><value>Landing gear</value></data>
+  <data name="Cabin_doors" xml:space="preserve"><value>Doors</value></data>
+  <data name="Cabin_locks" xml:space="preserve"><value>Locks</value></data>
+  <data name="Cabin_quantum" xml:space="preserve"><value>Quantum</value></data>
+  <data name="CabinState_Active" xml:space="preserve"><value>ACTIVE</value></data>
+  <data name="CabinState_Inactive" xml:space="preserve"><value>INACTIVE</value></data>
+  <data name="CabinState_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="CabinState_Opened" xml:space="preserve"><value>Open</value></data>
+  <data name="CabinState_Closed" xml:space="preserve"><value>Closed</value></data>
+  <data name="CabinState_Unlocked" xml:space="preserve"><value>Unlocked</value></data>
+  <data name="CabinState_Locked" xml:space="preserve"><value>Locked</value></data>
+  <data name="CabinState_Deploying" xml:space="preserve"><value>Deploying</value></data>
+  <data name="CabinState_Deployed" xml:space="preserve"><value>Deployed</value></data>
+  <data name="CabinState_Retracting" xml:space="preserve"><value>Retracting</value></data>
+  <data name="CabinState_Retracted" xml:space="preserve"><value>Retracted</value></data>
+  <data name="CabinState_Idle" xml:space="preserve"><value>Idle</value></data>
+  <data name="CabinState_Aligning" xml:space="preserve"><value>Aligning</value></data>
+  <data name="CabinState_Traveling" xml:space="preserve"><value>In transit</value></data>
+  <data name="CabinState_Cooldown" xml:space="preserve"><value>Cooldown</value></data>
+  <data name="CabinState_Stealth" xml:space="preserve"><value>Stealth</value></data>
+  <data name="CabinMode" xml:space="preserve"><value>Cockpit mode</value></data>
+  <data name="CabinClassic" xml:space="preserve"><value>Classic deck</value></data>
+  <data name="CabinTemplate" xml:space="preserve"><value>Star Citizen cockpit</value></data>
+  <data name="CabinRestoreMessage" xml:space="preserve"><value>Restore the default cockpit? This replaces the cockpit controls on this page and keeps the classic deck.</value></data>
+  <data name="CabinComponent" xml:space="preserve"><value>Component type</value></data>
+  <data name="CabinWidth" xml:space="preserve"><value>Width (%)</value></data>
+  <data name="CabinHeight" xml:space="preserve"><value>Height (%)</value></data>
+  <data name="CabinOrder" xml:space="preserve"><value>Order</value></data>
+  <data name="CabinGroup_metric" xml:space="preserve"><value>Top indicator</value></data>
+  <data name="CabinGroup_system" xml:space="preserve"><value>System</value></data>
+  <data name="CabinGroup_atc" xml:space="preserve"><value>ATC contact</value></data>
+  <data name="CabinGroup_speed" xml:space="preserve"><value>Speedometer</value></data>
+  <data name="CabinGroup_instrument" xml:space="preserve"><value>Instrument</value></data>
+  <data name="CabinGroup_command" xml:space="preserve"><value>Bottom control</value></data>
+  <data name="EditorMetrichull" xml:space="preserve"><value>Hull integrity</value></data>
+  <data name="EditorMetricaltitude" xml:space="preserve"><value>Altitude</value></data>
+  <data name="EditorMetricheading" xml:space="preserve"><value>Heading</value></data>
+  <data name="EditorMetricmaster" xml:space="preserve"><value>Master mode</value></data>
+  <data name="EditorMetricboost" xml:space="preserve"><value>Boost reserve</value></data>
+  <data name="EditorMetricpower" xml:space="preserve"><value>Power</value></data>
+  <data name="EditorMetricengines" xml:space="preserve"><value>Engines</value></data>
+  <data name="EditorMetricweapons" xml:space="preserve"><value>Weapons</value></data>
+  <data name="EditorMetricshields_power" xml:space="preserve"><value>Shields</value></data>
+  <data name="EditorMetricvtol" xml:space="preserve"><value>VTOL</value></data>
+  <data name="EditorMetricgear" xml:space="preserve"><value>Landing gear</value></data>
+  <data name="EditorMetricdoors" xml:space="preserve"><value>Doors</value></data>
+  <data name="EditorMetriclocks" xml:space="preserve"><value>Locks</value></data>
+  <data name="EditorMetricquantum_state" xml:space="preserve"><value>Quantum drive state</value></data>
 </root>

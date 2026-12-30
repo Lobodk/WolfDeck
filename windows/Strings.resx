@@ -368,4 +368,72 @@
   <data name="EditorAddStep" xml:space="preserve"><value>Añadir acción</value></data>
   <data name="SettingsOpenData" xml:space="preserve"><value>Abrir carpeta de datos</value></data>
   <data name="UpdateNotChecked" xml:space="preserve"><value>Pendiente de comprobación</value></data>
+  <data name="CabinHeading" xml:space="preserve"><value>WolfDeck · Cabina</value></data>
+  <data name="CabinConnected" xml:space="preserve"><value>Conectado</value></data>
+  <data name="CabinSystems" xml:space="preserve"><value>SISTEMAS DE NAVE</value></data>
+  <data name="CabinInstruments" xml:space="preserve"><value>INSTRUMENTOS DE VUELO</value></data>
+  <data name="CabinDenied" xml:space="preserve"><value>Sin autorización en Windows</value></data>
+  <data name="Cabin_hydrogen" xml:space="preserve"><value>Hidrógeno</value></data>
+  <data name="Cabin_quantumFuel" xml:space="preserve"><value>Cuántico</value></data>
+  <data name="Cabin_hull" xml:space="preserve"><value>Integridad</value></data>
+  <data name="Cabin_power" xml:space="preserve"><value>Energía</value></data>
+  <data name="Cabin_engines" xml:space="preserve"><value>Motores</value></data>
+  <data name="Cabin_shields" xml:space="preserve"><value>Escudos</value></data>
+  <data name="Cabin_lights" xml:space="preserve"><value>Luces</value></data>
+  <data name="Cabin_weapons" xml:space="preserve"><value>Armamento</value></data>
+  <data name="Cabin_vtol" xml:space="preserve"><value>VTOL</value></data>
+  <data name="Cabin_atc" xml:space="preserve"><value>Contactar ATC</value></data>
+  <data name="Cabin_speed" xml:space="preserve"><value>Velocidad</value></data>
+  <data name="Cabin_altitude" xml:space="preserve"><value>Altitud</value></data>
+  <data name="Cabin_heading" xml:space="preserve"><value>Rumbo</value></data>
+  <data name="Cabin_master" xml:space="preserve"><value>Modo maestro</value></data>
+  <data name="Cabin_boost" xml:space="preserve"><value>Reserva de boost</value></data>
+  <data name="Cabin_gear" xml:space="preserve"><value>Tren de aterrizaje</value></data>
+  <data name="Cabin_doors" xml:space="preserve"><value>Compuertas</value></data>
+  <data name="Cabin_locks" xml:space="preserve"><value>Bloqueo</value></data>
+  <data name="Cabin_quantum" xml:space="preserve"><value>Cuántico</value></data>
+  <data name="CabinState_Active" xml:space="preserve"><value>ACTIVO</value></data>
+  <data name="CabinState_Inactive" xml:space="preserve"><value>INACTIVO</value></data>
+  <data name="CabinState_Off" xml:space="preserve"><value>Apagado</value></data>
+  <data name="CabinState_Opened" xml:space="preserve"><value>Abiertas</value></data>
+  <data name="CabinState_Closed" xml:space="preserve"><value>Cerradas</value></data>
+  <data name="CabinState_Unlocked" xml:space="preserve"><value>Desbloqueado</value></data>
+  <data name="CabinState_Locked" xml:space="preserve"><value>Bloqueado</value></data>
+  <data name="CabinState_Deploying" xml:space="preserve"><value>Desplegando</value></data>
+  <data name="CabinState_Deployed" xml:space="preserve"><value>Desplegado</value></data>
+  <data name="CabinState_Retracting" xml:space="preserve"><value>Retrayendo</value></data>
+  <data name="CabinState_Retracted" xml:space="preserve"><value>Retraído</value></data>
+  <data name="CabinState_Idle" xml:space="preserve"><value>En espera</value></data>
+  <data name="CabinState_Aligning" xml:space="preserve"><value>Alineando</value></data>
+  <data name="CabinState_Traveling" xml:space="preserve"><value>En tránsito</value></data>
+  <data name="CabinState_Cooldown" xml:space="preserve"><value>Enfriamiento</value></data>
+  <data name="CabinState_Stealth" xml:space="preserve"><value>Sigilo</value></data>
+  <data name="CabinMode" xml:space="preserve"><value>Modo cabina</value></data>
+  <data name="CabinClassic" xml:space="preserve"><value>Botonera clásica</value></data>
+  <data name="CabinTemplate" xml:space="preserve"><value>Cabina Star Citizen</value></data>
+  <data name="CabinRestoreMessage" xml:space="preserve"><value>¿Restaurar la cabina predeterminada? Se reemplazarán los controles de cabina de esta página. La botonera clásica se conservará.</value></data>
+  <data name="CabinComponent" xml:space="preserve"><value>Tipo de componente</value></data>
+  <data name="CabinWidth" xml:space="preserve"><value>Ancho (%)</value></data>
+  <data name="CabinHeight" xml:space="preserve"><value>Alto (%)</value></data>
+  <data name="CabinOrder" xml:space="preserve"><value>Orden</value></data>
+  <data name="CabinGroup_metric" xml:space="preserve"><value>Indicador superior</value></data>
+  <data name="CabinGroup_system" xml:space="preserve"><value>Sistema</value></data>
+  <data name="CabinGroup_atc" xml:space="preserve"><value>Contacto ATC</value></data>
+  <data name="CabinGroup_speed" xml:space="preserve"><value>Velocímetro</value></data>
+  <data name="CabinGroup_instrument" xml:space="preserve"><value>Instrumento</value></data>
+  <data name="CabinGroup_command" xml:space="preserve"><value>Mando inferior</value></data>
+  <data name="EditorMetrichull" xml:space="preserve"><value>Integridad</value></data>
+  <data name="EditorMetricaltitude" xml:space="preserve"><value>Altitud</value></data>
+  <data name="EditorMetricheading" xml:space="preserve"><value>Rumbo</value></data>
+  <data name="EditorMetricmaster" xml:space="preserve"><value>Modo maestro</value></data>
+  <data name="EditorMetricboost" xml:space="preserve"><value>Reserva de boost</value></data>
+  <data name="EditorMetricpower" xml:space="preserve"><value>Energía</value></data>
+  <data name="EditorMetricengines" xml:space="preserve"><value>Motores</value></data>
+  <data name="EditorMetricweapons" xml:space="preserve"><value>Armamento</value></data>
+  <data name="EditorMetricshields_power" xml:space="preserve"><value>Escudos</value></data>
+  <data name="EditorMetricvtol" xml:space="preserve"><value>VTOL</value></data>
+  <data name="EditorMetricgear" xml:space="preserve"><value>Tren de aterrizaje</value></data>
+  <data name="EditorMetricdoors" xml:space="preserve"><value>Compuertas</value></data>
+  <data name="EditorMetriclocks" xml:space="preserve"><value>Bloqueo</value></data>
+  <data name="EditorMetricquantum_state" xml:space="preserve"><value>Estado del motor cuántico</value></data>
 </root>

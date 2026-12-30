@@ -86,3 +86,15 @@ transition|obs|Transición|Transition|M11 14 h18 a3 3 0 0 1 3 3 v30 a3 3 0 0 1 -
 fps|hardware|FPS|FPS|M11 10 h42 a4 4 0 0 1 4 4 v36 a4 4 0 0 1 -4 4 h-42 a4 4 0 0 1 -4 -4 v-36 a4 4 0 0 1 4 -4 Z M13 42l9-14 8 7 10-17 11 12M15 47h34|64|2.8|
 network|hardware|Red|Network|M7 24q25-24 50 0M15 33q17-17 34 0M23 42q9-9 18 0 M29 51 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 Z|64|2.8|
 disk|hardware|Disco|Disk|M15 8 h34 a5 5 0 0 1 5 5 v38 a5 5 0 0 1 -5 5 h-34 a5 5 0 0 1 -5 -5 v-38 a5 5 0 0 1 5 -5 Z M18 29 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0 Z M29 29 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 Z M39 34l8 10M17 49h6|64|2.8|
+cabin_atc|star|Control de tráfico|Air traffic control|M8 40L22 5L36 40 M13 27H31 M16 18H28 M6 2Q-2 15 6 28 M38 2Q46 15 38 28 M22 0v5|44|2.8|
+cabin_doors|star|Compuertas|Doors|M7 5H37V40H7Z M22 5V40 M14 22H17 M27 22H30|44|2.8|
+cabin_engines|star|Motores|Engines|M7 6H37L32 20H12Z M15 20L10 34 M22 23V39 M29 20L34 34|44|2.8|
+cabin_gear|star|Tren de aterrizaje|Landing gear|M22 3L40 22L30 26L22 18L14 26L4 22Z M10 29L5 39 M34 29L39 39 M18 39H26|44|2.8|
+cabin_lights|star|Luces|Lights|M15 28Q2 14 14 6Q22 0 30 6Q42 14 29 28V34H15Z M17 39H27|44|2.8|
+cabin_locks|star|Bloqueo|Locks|M8 18H36V40H8Z M14 18V11A8 8 0 0 1 30 11V18 M22 26V32|44|2.8|
+cabin_power|star|Energía|Power|M26 2L8 24H23L18 43L37 19H22Z|44|2.8|
+cabin_quantum|star|Motor cuántico|Quantum drive|M22 3L29 16L42 22L29 29L22 42L15 29L2 22L15 16Z|44|2.8|
+cabin_settings|star|Ajustes de cabina|Cockpit settings|M22 5a17 17 0 1 0 0 34 17 17 0 0 0 0-34Z M22 15a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z M22 0v5m0 34v5M0 22h5m34 0h5M6 6l4 4m24 24 4 4M38 6l-4 4M10 34l-4 4|44|2.8|
+cabin_shields|star|Escudos|Shields|M22 4L38 10V23Q34 34 22 40Q10 34 6 23V10Z|44|2.8|
+cabin_vtol|star|VTOL|VTOL|M5 18L22 4L39 18L30 22L22 18L14 22Z M10 28V40 M22 28V40 M34 28V40|44|2.8|
+cabin_weapons|star|Armamento|Weapons|M22 7A15 15 0 1 1 21.9 7 M22 1V13 M22 31V43 M1 22H13 M31 22H43|44|2.8|

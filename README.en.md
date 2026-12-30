@@ -2,7 +2,7 @@
 
 ![WolfDeck logo](assets/brand/wolfdeck.png)
 
-# WolfDeck · v0.11.2
+# WolfDeck · v0.12.0
 
 Version 0.11.2 improves tray restore, reorganizes Settings and adds a dedicated Updates tab with a blue progress bar. The revised inspector gives quick access to 82 original vector icons shared with Android. The action library includes a Ko-fi link.
 
@@ -14,10 +14,10 @@ Turn an Android phone or tablet into a control deck for your Windows PC over a p
 
 | Platform | Requirements | File |
 |---|---|---|
-| Windows | Windows 11 x64 or Windows 10 x64 22H2. .NET runtime included. | [Installer](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.2/WolfDeck-Setup-x64.exe) · [Portable ZIP](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.2/WolfDeck-Portable-x64.zip) |
-| Android | Android 10 (API 29) or later. Camera for QR scanning. | [Signed Release APK](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.2/WolfDeck-Android.apk) |
+| Windows | Windows 11 x64 or Windows 10 x64 22H2. .NET runtime included. | [Installer](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.0/WolfDeck-Setup-x64.exe) · [Portable ZIP](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.0/WolfDeck-Portable-x64.zip) |
+| Android | Android 10 (API 29) or later. Camera for QR scanning. | [Signed Release APK](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.0/WolfDeck-Android.apk) |
 
-[Release notes](docs/releases/v0.11.2.md) · [SHA-256 checksums](https://github.com/Lobodk/WolfDeck/releases/download/v0.11.2/SHA256SUMS.txt)
+[Release notes](docs/releases/v0.12.0.md) · [SHA-256 checksums](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.0/SHA256SUMS.txt)
 
 The Windows editor and Android deck share a local vector icon library. To update an installed copy from v0.9.1, select **Stable** in **Settings → Updates**. Setup keeps existing installed data and carries no Authenticode signature. WolfDeck verifies Ed25519, size, and SHA-256 before installing an update.
 
@@ -40,8 +40,8 @@ From v0.10.0, Android also offers **Settings → Updates**. After verifying the 
 
 ## Screenshots
 
-![Windows editor and button inspector](docs/screenshots/v0112-editor.png)
-![Android deck in landscape mode](docs/screenshots/v0112-android.png)
+![Windows editor and button inspector](docs/screenshots/v012-editor.png)
+![Android deck in landscape mode](docs/screenshots/v012-movil-20-9.png)
 
 [Settings](docs/screenshots/v0112-ajustes.png) · [Updates](docs/screenshots/v0112-actualizaciones.png) · [Icon gallery](docs/screenshots/v0112-galeria.png)
 

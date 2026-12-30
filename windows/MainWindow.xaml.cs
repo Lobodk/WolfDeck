@@ -199,6 +199,7 @@ public partial class MainWindow : Window
         }
         if (pairingWindow is not null && !online) pairingWindow.Close();
         if (!IsVisible) return;
+        RefreshCabin();
         foreach (var (button, (label, progress, art, wash, icon)) in indicators)
         {
             var reading = integrations.Read(button);
@@ -261,7 +262,7 @@ public partial class MainWindow : Window
         var page = profile.Pages.FirstOrDefault(p => p.Id == selectedPage) ?? profile.Pages[0];
         selectedProfile = profile.Id;
         selectedPage = page.Id;
-        selectedSlot = Math.Clamp(selectedSlot, 0, profile.SlotCount - 1);
+        selectedSlot = Math.Clamp(selectedSlot, 0, page.IsCabin ? 47 : profile.SlotCount - 1);
         return (profile, page);
     }
 
@@ -331,13 +332,24 @@ public partial class MainWindow : Window
                 }
                 Editor();
             });
+        void SelectPage(int index)
+        {
+            selectedPage = profile.Pages[index].Id;
+            var target = selectedDevice == Guid.Empty && deviceList.Length == 1 ? deviceList[0].Id : selectedDevice;
+            board.SelectPage(target, profile.Id, selectedPage);
+            secondary = false;
+            Editor();
+        }
         AddChoice(settings, Resource("EditorPageFolder"), profile.Pages
             .Select(x => x.Parent is null ? x.Name : "↳ " + x.Name).ToArray(),
-            Array.FindIndex(profile.Pages, x => x.Id == page.Id), index =>
-            { selectedPage = profile.Pages[index].Id; secondary = false; Editor(); });
+            Array.FindIndex(profile.Pages, x => x.Id == page.Id), SelectPage);
+        AddChoice(settings, Resource("CabinMode"), [Resource("CabinClassic"), Resource("CabinMode")], page.IsCabin ? 1 : 0,
+            i => ChangeCabin(i == 1, restore: false));
         var commands = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         header.Children.Add(commands);
         commands.Children.Add(Button("＋ " + Resource("EditorAddButton"), NewButton));
+        if (page.IsCabin)
+            commands.Children.Add(Button(Resource("CabinTemplate"), () => ChangeCabin(true, restore: true)));
         commands.Children.Add(MenuButton(Resource("EditorPageOrFolder"),
             (Resource("EditorNewPage"), () => AddPage(false)), (Resource("EditorNewFolder"), () => AddPage(true))));
         commands.Children.Add(MenuButton(Resource("EditorEditButton"), EditOptions()));
@@ -352,11 +364,13 @@ public partial class MainWindow : Window
         var layout = new DockPanel();
         DockPanel.SetDock(controls, Dock.Bottom);
         layout.Children.Add(controls);
+        if (!page.IsCabin)
+        {
         AddChoice(controls, Resource("EditorGridMode"), [Resource("EditorGridManual"), Resource("EditorGridAuto")],
             profile.Automatic ? 1 : 0, index =>
             {
                 UpdateProfile(p => index == 1 ? p with { Automatic = true }
-                    : p.Pages.Any(x => x.Buttons.Any(b => b.Slot >= p.Rows * p.Columns))
+                    : p.Pages.Any(x => (x.IsCabin ? x.AlternateButtons ?? [] : x.Buttons).Any(b => b.Slot >= p.Rows * p.Columns))
                         ? p with { Automatic = false, Rows = 6, Columns = 8 } : p with { Automatic = false });
                 Editor();
             });
@@ -368,14 +382,13 @@ public partial class MainWindow : Window
         AddField(controls, Resource("EditorGap"), profile.Gap.ToString(), v => GridSize(v, 2), 76);
         AddChoice(controls, Resource("EditorKeyShape"), [Resource("EditorSquare"), Resource("EditorRectangle")],
             profile.Rectangular ? 1 : 0, index => { if (UpdateProfile(p => p with { Rectangular = index == 1 })) Editor(); });
+        }
         int pageIndex = Array.FindIndex(profile.Pages, p => p.Id == page.Id);
         void ChangePage(int offset)
         {
             int next = pageIndex + offset;
             if (next < 0 || next >= profile.Pages.Length) return;
-            selectedPage = profile.Pages[next].Id;
-            secondary = false;
-            Editor();
+            SelectPage(next);
         }
         var paging = new WrapPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         paging.Children.Add(Button("‹", () => ChangePage(-1)));
@@ -393,6 +406,7 @@ public partial class MainWindow : Window
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
         viewport.SizeChanged += (_, _) =>
         {
+            if (page.IsCabin) { DrawCabin(); return; }
             double ratio = profile.Rectangular ? 1.65 : 1;
             var availableWidth = Math.Max(0, viewport.ActualWidth - 18);
             var availableHeight = Math.Max(0, viewport.ActualHeight - 18);
@@ -406,8 +420,10 @@ public partial class MainWindow : Window
         viewport.Content = grid;
         layout.Children.Add(viewport);
         canvas.Children.Add(layout);
-        tiles = grid;
+        tiles = page.IsCabin ? null : grid;
+        if (page.IsCabin) indicators.Clear();
         tileViewport = viewport;
+        cabinReadings = [];
 
         properties = new StackPanel();
         var inspector = Card(new ScrollViewer { Content = properties, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, 14);
@@ -587,6 +603,8 @@ public partial class MainWindow : Window
         var current = CurrentButton() ?? new DeckButton(Guid.NewGuid(), slot, ActionLabel(entry), new(), null, [], []);
         var steps = longGesture ? current.Hold : current.Tap;
         var action = new BoardAction(entry.Kind, entry.Initial);
+        if (Selection().Page.IsCabin && !longGesture && IntegrationSpec.IsStar(entry.Kind))
+            steps = steps.Where(step => step.Kind != entry.Kind).ToArray();
         var changed = longGesture ? current with { Hold = [.. steps, action with { Approved = false }] }
             : current with { Tap = [.. steps, action with { Approved = false }] };
         if (UpdateButtons(items => [.. items.Where(b => b.Slot != slot), changed]))
@@ -595,7 +613,7 @@ public partial class MainWindow : Window
 
     private void DrawTiles()
     {
-        if (tiles is null) return;
+        if (tiles is null) { DrawCabin(); return; }
         var (profile, page) = Selection();
         tiles.Children.Clear();
         indicators.Clear();
@@ -951,7 +969,8 @@ public partial class MainWindow : Window
         p.Children.Add(preview);
         AddField(p, Resource("EditorLabel"), b.Label, text =>
         {
-            if (!EditButton(item => item with { Label = text })) return;
+            if (!EditButton(item => item with { Label = text,
+                Cabin = item.Cabin is { } widget ? widget with { LabelKey = null } : null })) return;
             ((TextBlock)previewContent.Children[previewContent.Children.Count - 1]).Text = text;
             DrawTiles();
         });
@@ -966,6 +985,7 @@ public partial class MainWindow : Window
         }
         if (inspectorTab == 0)
         {
+            if (Selection().Page.IsCabin) CabinProperties(p, b);
             DrawActions(p, b);
             return;
         }
@@ -1273,7 +1293,19 @@ public partial class MainWindow : Window
                     if (path is not null && SameEditor()) SetTarget(index, path, step.Kind, approved, redraw: true);
                 }));
             }
-            if (!IntegrationSpec.IsDisplay(step.Kind)) body.Children.Add(approved);
+            if (!IntegrationSpec.IsDisplay(step.Kind))
+            {
+                body.Children.Add(approved);
+                if (page.IsCabin)
+                {
+                    var warning = Text(Resource("CabinDenied"), 12);
+                    void Permission() => warning.Visibility = approved.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+                    approved.Checked += (_, _) => Permission();
+                    approved.Unchecked += (_, _) => Permission();
+                    Permission();
+                    body.Children.Add(warning);
+                }
+            }
             var card = Card(body, 8, "#192231");
             card.Margin = new Thickness(0, 0, 0, 6);
             p.Children.Add(card);
@@ -1346,7 +1378,7 @@ public partial class MainWindow : Window
             if (Save(doc => doc with { Profiles = doc.Profiles.Select(p => p.Id != key.Profile ? p : p with
                 { Pages = p.Pages.Select(q => q.Id != key.Page ? q : q with
                     { Buttons = q.Buttons.Select(b => b.Id != key.Button ? b : b with { AutoIcon = icon }).ToArray() }).ToArray() }).ToArray() })
-                && selectedProfile == key.Profile && selectedPage == key.Page && tiles is { IsLoaded: true })
+                && selectedProfile == key.Profile && selectedPage == key.Page && tileViewport is { IsLoaded: true })
             {
                 DrawTiles();
                 if (inspectorTab == 2 && CurrentButton()?.Id == key.Button) DrawProperties();
@@ -1463,6 +1495,7 @@ public partial class MainWindow : Window
         }))
         {
             if (redraw) DrawProperties();
+            if (Selection().Page.IsCabin) DrawCabin();
         }
     }
 
@@ -1475,7 +1508,7 @@ public partial class MainWindow : Window
         "volume" => [("mute", Resource("EditorMute")), ("up", Resource("EditorVolumeUp")), ("down", Resource("EditorVolumeDown"))],
         "mix_up" or "mix_down" or "mix_mute" => mixerChoices.Select(s => (s.Path, s.Name)).ToArray(),
         "monitor" => MetricOptions(["cpu", "gpu", "ram", "temp", "fps"]),
-        "sc_metric" => MetricOptions(["fuel", "quantum", "shields", "speed", "health", "lights", "fps"]),
+        "sc_metric" => MetricOptions(["shields", "health", "fps", .. CabinTemplate.Telemetry]),
         _ => []
     };
 
@@ -1521,10 +1554,10 @@ public partial class MainWindow : Window
     private void NewButton()
     {
         var (profile, page) = Selection();
-        if (profile.Automatic)
+        if (profile.Automatic || page.IsCabin)
         {
             var used = page.Buttons.Select(b => b.Slot).ToHashSet();
-            int free = Enumerable.Range(0, profile.SlotCount).FirstOrDefault(i => !used.Contains(i), -1);
+            int free = Enumerable.Range(0, page.IsCabin ? 48 : profile.SlotCount).FirstOrDefault(i => !used.Contains(i), -1);
             if (free < 0) return;
             selectedSlot = free;
         }
@@ -1547,7 +1580,7 @@ public partial class MainWindow : Window
         if (CurrentButton() is not { } button) return;
         var (profile, page) = Selection();
         var used = page.Buttons.Select(b => b.Slot).ToHashSet();
-        int slot = Enumerable.Range(0, profile.SlotCount).FirstOrDefault(i => !used.Contains(i), -1);
+        int slot = Enumerable.Range(0, page.IsCabin ? 48 : profile.SlotCount).FirstOrDefault(i => !used.Contains(i), -1);
         if (slot < 0) return;
         clipboard = button;
         selectedSlot = slot;
@@ -1565,7 +1598,12 @@ public partial class MainWindow : Window
         var id = Guid.NewGuid();
         var name = folder ? Resource("EditorNewFolder") : Resource("EditorNewPage");
         if (UpdateProfile(p => p with { Pages = [.. p.Pages, new DeckPage(id, name, folder ? page.Id : null, [])] }))
-        { selectedPage = id; Editor(); }
+        {
+            selectedPage = id;
+            var linked = ActiveDevices();
+            board.SelectPage(selectedDevice == Guid.Empty && linked.Length == 1 ? linked[0].Id : selectedDevice, selectedProfile, id);
+            Editor();
+        }
     }
 
     private void ImportAsset()
@@ -1891,6 +1929,8 @@ public partial class MainWindow : Window
 
     private StackPanel Screen(string title)
     {
+        tiles = null;
+        tileViewport = null;
         var p = new StackPanel { MaxWidth = 1080, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 0, 0, 12) };
         p.Children.Add(Text(title, 27));
         Workspace.Content = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };

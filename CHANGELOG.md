@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## v0.12.0 · En preparación / In development
+
+- El editor permite alternar entre la botonera clásica y el modo cabina por página. La plantilla Cabina Star Citizen incorpora 19 componentes configurables, instrumentos de vuelo y 11 mandos que requieren autorización local. Android reorganiza los paneles según el espacio disponible. Los diseños se guardan y se exportan con el perfil sin transmitir autorizaciones.
+- Switch between the classic deck and cockpit mode per page. The Star Citizen cockpit template includes 19 configurable widgets, flight instruments and 11 controls requiring local approval. Android rearranges the panels to fit the available space. Profile exports include the layouts and omit action approvals.
+
 ## v0.11.3
 
 - El parche visual de Windows se puede instalar desde el actualizador de v0.11.2. Ambos actualizadores reconocen revisiones numéricas y sufijos como `0.11.3A`.

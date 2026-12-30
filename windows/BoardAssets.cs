@@ -120,11 +120,12 @@ internal sealed class BoardAssets(string directory)
 
     internal static DeckProfile WithoutApprovals(DeckProfile profile) => profile with
     {
-        Pages = profile.Pages.Select(p => p with { Buttons = p.Buttons.Select(b => b.WithoutApprovals()).ToArray() }).ToArray()
+        Pages = profile.Pages.Select(p => p with { Buttons = p.Buttons.Select(b => b.WithoutApprovals()).ToArray(),
+            AlternateButtons = p.AlternateButtons?.Select(b => b.WithoutApprovals()).ToArray() }).ToArray()
     };
 
     internal static System.Collections.Generic.IEnumerable<string> References(DeckProfile profile) =>
-        profile.Pages.SelectMany(p => p.Buttons).SelectMany(b => new[] { b.Art.Asset, b.ActiveArt?.Asset, b.AutoIcon })
+        profile.Pages.SelectMany(p => p.AllButtons).SelectMany(b => new[] { b.Art.Asset, b.ActiveArt?.Asset, b.AutoIcon })
             .OfType<string>().Distinct(StringComparer.Ordinal);
 
     private static byte[] Read(Stream source, long length)

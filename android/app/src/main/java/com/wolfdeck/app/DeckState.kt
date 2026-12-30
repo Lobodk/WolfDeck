@@ -10,13 +10,16 @@ internal data class TileArt(
     val content: String? = null, val assetIcon: Boolean = false, val statusColor: String? = null
 )
 
-internal data class TileReading(val available: Boolean, val value: Double?, val unit: String, val active: Boolean?)
-internal data class DeckTile(val id: UUID, val slot: Int, val label: String, val art: TileArt, val reading: TileReading? = null)
+internal data class TileReading(val available: Boolean, val value: Double?, val unit: String, val active: Boolean?,
+    val status: String? = null)
+internal data class CabinWidget(val group: String, val labelKey: String?, val height: Int, val width: Int)
+internal data class DeckTile(val id: UUID, val slot: Int, val label: String, val art: TileArt,
+    val reading: TileReading? = null, val cabin: CabinWidget? = null, val authorized: Boolean = false)
 
 internal data class DeckState(
     val revision: String, val profile: String, val page: String, val rows: Int, val columns: Int,
     val gap: Int, val cells: Map<UUID, DeckTile>, val rectangular: Boolean = false,
-    val automatic: Boolean = false, val previousPage: Boolean = false, val nextPage: Boolean = false
+    val automatic: Boolean = false, val previousPage: Boolean = false, val nextPage: Boolean = false, val isCabin: Boolean = false
 ) {
     companion object {
         fun read(data: JSONObject, prior: DeckState?): DeckState {
@@ -47,15 +50,20 @@ internal data class DeckState(
                 require(slot in 0 until rows * columns)
                 val reading = value.optJSONObject("reading")?.let {
                     TileReading(it.getBoolean("available"), it.optDouble("value").takeIf(Double::isFinite),
-                        it.optString("unit").take(10), if (it.isNull("active")) null else it.getBoolean("active"))
+                        it.optString("unit").take(10), if (it.isNull("active")) null else it.getBoolean("active"),
+                        if (it.isNull("status")) null else it.getString("status").takeIf { key -> key.matches(Regex("[A-Za-z]{1,16}")) })
                 }
-                cells[id] = DeckTile(id, slot, value.getString("label").take(60), art, reading)
+                val cabin = value.optJSONObject("cabin")?.let {
+                    CabinWidget(it.optString("group", "command"), it.optString("labelKey", "").takeIf { key -> key.startsWith("Cabin_") },
+                        it.optInt("height", 100).coerceIn(75, 180), it.optInt("width", 100).coerceIn(75, 180))
+                }
+                cells[id] = DeckTile(id, slot, value.getString("label").take(60), art, reading, cabin, value.optBoolean("authorized"))
             }
             require(cells.size <= rows * columns && cells.values.map { it.slot }.distinct().size == cells.size)
             return DeckState(data.getString("revision").also { require(it.length <= 64) },
                 data.getString("profileName").take(60), data.getString("pageName").take(60), rows, columns, gap, cells,
                 data.optBoolean("rectangular"), data.optBoolean("automatic"),
-                data.optBoolean("previousPage"), data.optBoolean("nextPage"))
+                data.optBoolean("previousPage"), data.optBoolean("nextPage"), data.optBoolean("isCabin"))
         }
     }
 }

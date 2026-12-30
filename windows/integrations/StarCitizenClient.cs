@@ -123,10 +123,53 @@ internal sealed class StarCitizenClient(int port = 2942) : IDisposable
             result["speed"] = TileReading.Number(Float(instruments, 1), "m/s");
             result["fuel"] = Ratio(Float(instruments, 2));
             if (Field(instruments, 3, 5).Number != 0) result["quantum"] = Ratio(Float(instruments, 3));
+            if (Field(instruments, 6, 5).Number != 0) result["altitude"] = TileReading.Number(Float(instruments, 6), "m");
+            result["heading"] = TileReading.Number(Float(instruments, 10), "°");
+            var boost = Message(instruments, 5);
+            if (!boost.IsEmpty) result["boost"] = Ratio(Float(boost, 3));
         }
         var shields = Message(ship, 10);
         if (!shields.IsEmpty) result["shields"] = Ratio(Float(shields, 1));
         if (!ship.IsEmpty) result["lights"] = TileReading.State(Field(ship, 5, 0).Value != 0);
+        if (Field(ship, 11, 5).Number != 0) result["hull"] = Ratio(Float(ship, 11));
+        var power = Message(ship, 9);
+        if (Field(ship, 9, 2).Number != 0)
+        {
+            result["power"] = TileReading.State(Field(power, 1, 0).Value != 0);
+            result["engines"] = TileReading.State(Field(power, 2, 0).Value != 0);
+            result["weapons"] = TileReading.State(Field(power, 3, 0).Value != 0);
+            result["shields_power"] = TileReading.State(Field(power, 8, 0).Value != 0);
+        }
+        var mechanical = Message(flight, 1);
+        result["gear"] = Deployment(Field(mechanical, 2, 0).Value);
+        result["vtol"] = Deployment(Field(mechanical, 3, 0).Value);
+        var doors = Message(ship, 6);
+        result["doors"] = Field(doors, 1, 0).Value switch
+        {
+            1 => new(true, Active: true, Status: "Opened"),
+            2 => new(true, Active: false, Status: "Closed"),
+            _ => TileReading.Missing
+        };
+        result["locks"] = Field(doors, 2, 0).Value switch
+        {
+            1 => new(true, Active: false, Status: "Unlocked"),
+            2 => new(true, Active: true, Status: "Locked"),
+            _ => TileReading.Missing
+        };
+        result["quantum_state"] = Field(Message(ship, 13), 1, 0).Value switch
+        {
+            1 => new(true, Active: false, Status: "Off"),
+            2 => new(true, Status: "Idle"),
+            3 => new(true, Status: "Aligning"),
+            4 => new(true, Active: true, Status: "Traveling"),
+            5 => new(true, Status: "Cooldown"),
+            _ => TileReading.Missing
+        };
+        result["master"] = Field(Message(ship, 12), 1, 0).Value switch
+        {
+            1 => new(true, Status: "NAV"), 2 => new(true, Status: "SCM"), 3 => new(true, Status: "Stealth"),
+            _ => TileReading.Missing
+        };
         var playerHealth = Message(Message(Message(frame, 6), 1), 1);
         float max = Float(playerHealth, 2);
         if (max > 0) result["health"] = Ratio(Float(playerHealth, 1) / max);
@@ -136,6 +179,12 @@ internal sealed class StarCitizenClient(int port = 2942) : IDisposable
     }
 
     private static TileReading Ratio(float value) => TileReading.Number(Math.Clamp(value, 0f, 1f) * 100, "%");
+    private static TileReading Deployment(ulong value) => value switch
+    {
+        1 => new(true, Active: false, Status: "Retracted"), 2 => new(true, Status: "Deploying"),
+        3 => new(true, Active: true, Status: "Deployed"), 4 => new(true, Status: "Retracting"),
+        _ => TileReading.Missing
+    };
     private static bool ValidAction(string name) => name.Length is > 0 and <= 100 &&
         name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
     private static ReadOnlyMemory<byte> Message(ReadOnlyMemory<byte> data, int number) => Field(data, number, 2).Data;
