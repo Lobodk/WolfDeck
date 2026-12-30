@@ -13,6 +13,39 @@ using WolfDeck.Identity;
 using WolfDeck.Setup;
 using WolfDeck.Updates;
 
+if (args is ["--release-fallback", var current, var expected])
+{
+    var officialTrust = new UpdateTrust(UpdateTrust.EmbeddedPublicKey!);
+    var installed = UpdateVersion.Parse(current);
+    var proposed = UpdateVersion.Parse(expected);
+    using var throttled = new ReleaseClient(officialTrust, new ThrottledReleaseHttp());
+    var offer = await throttled.Check("stable", installed, default);
+    Check(offer?.Update.Version == proposed, "official stable offer with a throttled API");
+    Check(await throttled.Check("stable", proposed, default) is null, "current version is not offered");
+    try
+    {
+        await throttled.Check("beta", installed, default);
+        throw new Exception("A stable update was offered on the beta channel.");
+    }
+    catch (ReleaseRateLimitedException) { }
+    using var foreign = new ReleaseClient(officialTrust,
+        new ThrottledReleaseHttp(new Uri("https://example.invalid/Lobodk/WolfDeck/releases/tag/v" + expected)));
+    await RejectAsync(() => foreign.Check("stable", installed, default), "foreign latest redirect");
+    using var corrupt = new ReleaseClient(officialTrust, new ThrottledReleaseHttp(corruptSignature: true));
+    await RejectAsync(() => corrupt.Check("stable", installed, default), "invalid signature on fallback");
+    Console.WriteLine($"PASS throttled API, signed v{expected}, channel/version filters, hostile redirect and bad signature");
+    return;
+}
+
+if (args is ["--live-stable", var currentLive, var expectedLive])
+{
+    using var live = new ReleaseClient(new UpdateTrust(UpdateTrust.EmbeddedPublicKey!));
+    var offer = await live.Check("stable", UpdateVersion.Parse(currentLive), default);
+    Check(offer?.Update.Version == UpdateVersion.Parse(expectedLive), "live stable update version");
+    Console.WriteLine($"PASS live stable v{currentLive} → v{expectedLive} (signed sequence {offer!.Update.Manifest.Sequence})");
+    return;
+}
+
 if (args is ["--verify-root", var directory])
 {
     var verifier = new UpdateTrust(UpdateTrust.EmbeddedPublicKey!);
@@ -234,6 +267,31 @@ sealed class FakeHttp(Func<Uri, HttpContent> body, Uri? redirect = null) : HttpM
         response.Content = body(request.RequestUri!);
         response.Headers.Location = redirect;
         return Task.FromResult(response);
+    }
+}
+
+sealed class ThrottledReleaseHttp(Uri? untrustedLatest = null, bool corruptSignature = false) :
+    DelegatingHandler(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        if (request.RequestUri!.Host == "api.github.com")
+        {
+            var limited = new HttpResponseMessage(HttpStatusCode.Forbidden);
+            limited.Headers.Add("X-RateLimit-Remaining", "0");
+            return Task.FromResult(limited);
+        }
+        if (untrustedLatest is not null && request.RequestUri.AbsolutePath.EndsWith("/latest", StringComparison.Ordinal))
+        {
+            var moved = new HttpResponseMessage(HttpStatusCode.Found);
+            moved.Headers.Location = untrustedLatest;
+            return Task.FromResult(moved);
+        }
+        if (corruptSignature && request.RequestUri.AbsolutePath.EndsWith("/" + UpdateTrust.SignatureFile, StringComparison.Ordinal))
+        {
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[64]) });
+        }
+        return base.SendAsync(request, token);
     }
 }
 

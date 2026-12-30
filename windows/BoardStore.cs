@@ -8,7 +8,8 @@ using System.Text.RegularExpressions;
 
 namespace WolfDeck;
 
-internal sealed record BoardAction(string Kind, string Target, bool? Approved = null)
+internal sealed record BoardAction(string Kind, string Target, bool? Approved = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Momentary = false)
 {
     internal static bool HasFixedTarget(string kind) =>
         kind is "obs_record_start" or "obs_record_stop" or "obs_stream_start" or "obs_stream_stop";
@@ -32,6 +33,9 @@ internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CabinWidget? Cabin = null)
 {
     internal bool Allows(BoardAction action) => action.Approved ?? Enabled;
+    internal BoardAction? MomentaryAction => Tap is [{ Kind: "key", Momentary: true } action] &&
+        Hold.Length == 0 && Allows(action) && KeyChord.TryParse(action.Target, out var transitions) &&
+        KeyChord.CanHold(transitions) ? action : null;
     internal ButtonArt Appearance(bool active)
     {
         var art = active ? ActiveArt ?? Art : Art;
@@ -281,5 +285,5 @@ internal sealed class BoardStore
     private static bool Actions(BoardAction[]? actions) => actions is { Length: <= 12 } && actions.All(a =>
         a != null && (a.Kind is "app" or "file" or "folder" or "web" or "key" or "media" or "volume"
             or "page" or "profile" or "delay" || IntegrationSpec.Supports(a.Kind)) &&
-        Text(a.Target, a.Kind == "key" ? KeyChord.MaxTargetLength : 300));
+        (!a.Momentary || a.Kind == "key") && Text(a.Target, a.Kind == "key" ? KeyChord.MaxTargetLength : 300));
 }

@@ -171,7 +171,8 @@ public sealed class DeviceSessions(Func<Guid, byte[], bool> authenticate, Func<G
                 }
                 if (result is null)
                     result = board is null ? new { status = "unavailable" } :
-                        await board(id, request.Type, request.Payload, receive.Token);
+                        await board(id, request.Type, request.Payload,
+                            request.Type == "board.key" ? lifetime.Token : receive.Token);
                 await Send(socket, "session.ack", session, ++serverSequence, request.Id, result, receive.Token);
             }
         }
@@ -182,6 +183,7 @@ public sealed class DeviceSessions(Func<Guid, byte[], bool> authenticate, Func<G
         }
         finally
         {
+            lifetime.Cancel();
             lock (slot.Gate)
             {
                 if (slot.Connection == lifetime)
@@ -255,8 +257,10 @@ public sealed class DeviceSessions(Func<Guid, byte[], bool> authenticate, Func<G
             var payload = root.GetProperty("payload");
             if (id == Guid.Empty || payload.ValueKind != JsonValueKind.Object) return false;
             Guid? op = operation.ValueKind == JsonValueKind.Null ? null : operation.GetGuid();
-            if (type is not ("session.ping" or "sim.pulse" or "sim.hold" or "sim.renew" or "sim.release" or "board.get" or "board.press" or "board.navigate") ||
-                ((type is "sim.pulse" or "sim.hold" or "sim.release" or "board.press" or "board.navigate") != (op is not null)) || op == Guid.Empty)
+            bool needsOperation = type is "sim.pulse" or "sim.hold" or "sim.release" or "board.press" or "board.navigate" ||
+                type == "board.key" && (payload.GetProperty("phase").GetString() is "start" or "end");
+            if (type is not ("session.ping" or "sim.pulse" or "sim.hold" or "sim.renew" or "sim.release" or "board.get" or "board.press" or "board.navigate" or "board.key") ||
+                needsOperation != (op is not null) || op == Guid.Empty)
                 return false;
             var names = payload.EnumerateObject().Select(x => x.Name).Order(StringComparer.Ordinal).ToArray();
             if (type == "board.get")
@@ -273,6 +277,14 @@ public sealed class DeviceSessions(Func<Guid, byte[], bool> authenticate, Func<G
             {
                 if (!names.SequenceEqual(["button", "gesture", "revision"]) || payload.GetProperty("button").GetGuid() == Guid.Empty ||
                     payload.GetProperty("gesture").GetString() is not ("tap" or "hold") ||
+                    payload.GetProperty("revision").GetString() is not { Length: <= 64 }) return false;
+            }
+            else if (type == "board.key")
+            {
+                if (!names.SequenceEqual(["button", "phase", "revision", "touch"]) ||
+                    payload.GetProperty("button").GetGuid() == Guid.Empty ||
+                    payload.GetProperty("touch").GetGuid() == Guid.Empty ||
+                    payload.GetProperty("phase").GetString() is not ("start" or "renew" or "end") ||
                     payload.GetProperty("revision").GetString() is not { Length: <= 64 }) return false;
             }
             else if (names.Length != 0) return false;

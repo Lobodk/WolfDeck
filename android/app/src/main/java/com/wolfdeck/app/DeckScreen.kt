@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -51,14 +53,35 @@ import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.UUID
 
 internal data class DeckIconShape(val outline: androidx.compose.ui.graphics.Path,
     val fill: androidx.compose.ui.graphics.Path?, val viewport: Float, val strokeWidth: Float)
 
+@Composable
+internal fun Modifier.momentaryKey(tile: DeckTile, hold: (DeckTile, UUID, Boolean) -> Unit,
+    highlight: (Boolean) -> Unit = {}): Modifier {
+    val send by rememberUpdatedState(hold)
+    val visual by rememberUpdatedState(highlight)
+    return pointerInput(tile.id) {
+        detectTapGestures(onPress = {
+            val touch = UUID.randomUUID()
+            visual(true)
+            send(tile, touch, true)
+            try { tryAwaitRelease() }
+            finally {
+                send(tile, touch, false)
+                visual(false)
+            }
+        })
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String) -> File?,
-    press: (DeckTile, Boolean) -> Unit, navigate: (Boolean) -> Unit, settings: () -> Unit, devices: () -> Unit) {
+    press: (DeckTile, Boolean) -> Unit, navigate: (Boolean) -> Unit, settings: () -> Unit, devices: () -> Unit,
+    hold: (DeckTile, UUID, Boolean) -> Unit = { _, _, _ -> }) {
     val positions = remember(state.cells) { state.cells.values.associateBy { it.slot } }
     val playing = remember(positions) { positions.entries.sortedBy { it.key }.filter { (_, tile) ->
         tile.art.asset?.substringAfterLast('.') in setOf("gif", "mp4", "webm")
@@ -75,7 +98,7 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
         }
     }
     if (state.isCabin) {
-        CabinScreen(state, icons, fps, asset, press, navigate, settings, devices, status)
+        CabinScreen(state, icons, fps, asset, press, navigate, settings, devices, status, hold)
         return
     }
     val occupied = remember(positions) { positions.toSortedMap().values.toList() }
@@ -135,7 +158,7 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
                                         val keyWidth = usableWidth * (column + 1) / columns - usableWidth * column / columns
                                         key(tile.id) {
                                             DeckKey(tile, with(density) { keyWidth.toDp() }, with(density) { rowHeight.toDp() },
-                                                tile.art.icon?.let(icons::get), tile.slot in playing, fps, asset, press)
+                                                tile.art.icon?.let(icons::get), tile.slot in playing, fps, asset, press, hold)
                                         }
                                     }
                                 }
@@ -160,7 +183,7 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
                                 val tile = positions[slot]
                                 key(tile?.id ?: slot) {
                                     DeckKey(tile, size * ratio.toFloat(), size, tile?.art?.icon?.let(icons::get),
-                                        slot in playing, fps, asset, press)
+                                        slot in playing, fps, asset, press, hold)
                                 }
                             }
                         }
@@ -183,7 +206,7 @@ internal fun automaticRows(count: Int, width: Int, height: Int, gap: Int, rectan
 @Composable
 private fun DeckKey(tile: DeckTile?, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp,
     icon: DeckIconShape?, animate: Boolean, fps: Int,
-    asset: (String) -> File?, press: (DeckTile, Boolean) -> Unit) {
+    asset: (String) -> File?, press: (DeckTile, Boolean) -> Unit, hold: (DeckTile, UUID, Boolean) -> Unit) {
     val size = minOf(width, height)
     val shape = RoundedCornerShape(minOf(12.dp, size / 5))
     val modifier = Modifier.size(width, height)
@@ -207,13 +230,17 @@ private fun DeckKey(tile: DeckTile?, width: androidx.compose.ui.unit.Dp, height:
     val hasStatus = reading?.available == true && reading.active != null
     val edge = if (hasStatus) tint.copy(alpha = .37f) else Color(0xFF25455C)
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
+    val pulsePressed by interaction.collectIsPressedAsState()
+    var held by remember { mutableStateOf(false) }
+    val pressed = if (tile.momentary) held else pulsePressed
     val wash by animateFloatAsState(if (pressed) .18f else 0f, tween(if (pressed) 55 else 145), label = "press")
+    val gesture = if (tile.momentary) Modifier.momentaryKey(tile, hold) { held = it }
+        else Modifier.combinedClickable(interactionSource = interaction, indication = null,
+            onClick = { press(tile, false) }, onLongClick = { press(tile, true) })
     Box(modifier.clip(shape).background(Brush.linearGradient(listOf(color(art.color), color(art.accent))))
         .border(1.dp, edge, shape)
         .semantics { if (stateLabel.isNotEmpty()) stateDescription = stateLabel }
-        .combinedClickable(interactionSource = interaction, indication = null,
-            onClick = { press(tile, false) }, onLongClick = { press(tile, true) })) {
+        .then(gesture)) {
         if (art.asset != null && !art.assetIcon && art.content != "text") TileMedia(art.asset, art, animate, fps, asset)
         if (hasStatus) Box(Modifier.matchParentSize().background(tint.copy(alpha = .09f)))
         if (wash > 0f) Box(Modifier.matchParentSize().background(Color(0xFF9CDFFF).copy(alpha = wash)))

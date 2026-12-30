@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 import java.util.Locale
+import java.util.UUID
 import kotlin.math.*
 
 private val outline = Color(0xff28465d)
@@ -113,7 +114,7 @@ private fun Dial(label: String, tile: DeckTile, value: String, tint: Color, scal
 @Composable
 internal fun CabinScreen(state: DeckState, icons: Map<String, DeckIconShape>, fps: Int, asset: (String) -> File?,
     press: (DeckTile, Boolean) -> Unit, navigate: (Boolean) -> Unit, settings: () -> Unit, devices: () -> Unit,
-    status: Int) {
+    status: Int, hold: (DeckTile, UUID, Boolean) -> Unit) {
     val grouped = remember(state.cells) { state.cells.values.sortedBy { it.slot }.groupBy { it.cabin?.group ?: "command" } }
     val playing = remember(state.cells) { state.cells.values.filter {
         it.art.asset?.substringAfterLast('.') in listOf("mp4", "webm", "gif")
@@ -165,7 +166,8 @@ internal fun CabinScreen(state: DeckState, icons: Map<String, DeckIconShape>, fp
                         val mod = Modifier.weight((tile.cabin?.width ?: 100).toFloat()).clip(shape)
                             .background(Brush.verticalGradient(listOf(color(art.color), color(art.accent))))
                             .semantics { stateDescription = description }
-                            .then(if (tile.authorized || controls) Modifier.clickable {
+                            .then(if (tile.momentary) Modifier.momentaryKey(tile, hold)
+                            else if (tile.authorized || controls) Modifier.clickable {
                                 if (tile.authorized) press(tile, false)
                                 else android.widget.Toast.makeText(context, R.string.cabin_denied, android.widget.Toast.LENGTH_SHORT).show()
                             } else Modifier)

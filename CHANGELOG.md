@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## v0.12.3
+
+- Los botones con un único atajo pueden mantener la combinación hasta soltar el botón. Windows libera las teclas si el dispositivo pierde la conexión o deja de renovar la pulsación.
+- El actualizador de Windows puede consultar la última versión estable por la vía oficial de GitHub cuando la API limita las consultas. Conserva la verificación criptográfica.
+- Buttons with a single keyboard shortcut can hold the combination until released. Windows releases the keys if the device disconnects or stops renewing the hold.
+- When GitHub rate-limits its API, the Windows updater can check the official latest stable release and still verifies its signature.
+
 ## v0.12.2
 
 - Las acciones configuradas en Windows se activan al crearlas. Al abrir el editor se activan las acciones locales que quedaron desmarcadas en versiones anteriores. Se retiran la casilla de autorización y el botón general de la cabina. Los perfiles importados siguen requiriendo activación local.

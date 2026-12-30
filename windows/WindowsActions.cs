@@ -22,6 +22,9 @@ internal sealed class WindowsActions(IntegrationHub? integrations = null)
     private readonly NativeKeys keys = new();
     private const int MaxMacroDelay = 3000;
 
+    internal bool StartKeyHold(Guid device, Guid touch, BoardAction action, CancellationToken session) =>
+        AllowedUser() && KeyChord.TryParse(action.Target, out var steps) && KeyChord.StartHold(device, touch, keys, steps, session);
+
     internal async Task<bool> Run(BoardAction[] actions, Action<BoardAction> navigate, CancellationToken token)
     {
         if (!await running.WaitAsync(0, token).ConfigureAwait(false)) return false;

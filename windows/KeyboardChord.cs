@@ -49,6 +49,89 @@ internal static class KeyChord
     internal const int MaxTransitions = (MaxTargetLength - 6) / 4;
     private static readonly object Gate = new();
     private static bool recording;
+    private static HeldKeys? momentary;
+    private sealed record HeldKeys(Guid Device, Guid Touch, IKeySink Sink, KeyboardKey[] Keys,
+        CancellationToken Session, Timer Watchdog)
+    {
+        internal long Until { get; set; }
+    }
+
+    internal static bool CanHold(IReadOnlyList<KeyTransition> steps) =>
+        steps.Count is >= 2 and <= 10 && Valid(steps) &&
+        steps.Take(steps.Count / 2).All(step => !step.Up) &&
+        steps.Skip(steps.Count / 2).All(step => step.Up);
+
+    internal static bool StartHold(Guid device, Guid touch, IKeySink sink,
+        IReadOnlyList<KeyTransition> steps, CancellationToken session)
+    {
+        lock (Gate)
+        {
+            if (recording || momentary is not null || session.IsCancellationRequested || !CanHold(steps)) return false;
+            var keys = steps.Take(steps.Count / 2).Select(step => step.Key).ToArray();
+            if (keys.Any(sink.IsDown)) return false;
+            int pressed = 0;
+            try
+            {
+                for (; pressed < keys.Length; pressed++)
+                    if (session.IsCancellationRequested || !sink.Send(keys[pressed], false)) return false;
+                var watchdog = new Timer(CheckHold);
+                momentary = new(device, touch, sink, keys, session, watchdog) { Until = Environment.TickCount64 + 1200 };
+                watchdog.Change(50, 50);
+                return true;
+            }
+            finally
+            {
+                if (momentary is null)
+                    for (int i = pressed - 1; i >= 0; i--) ReleaseKey(sink, keys[i]);
+            }
+        }
+    }
+
+    internal static bool RenewHold(Guid device, Guid touch)
+    {
+        lock (Gate)
+        {
+            if (momentary is not { } held || held.Device != device || held.Touch != touch) return false;
+            if (held.Session.IsCancellationRequested || Environment.TickCount64 >= held.Until)
+            {
+                ReleaseHold(held);
+                return false;
+            }
+            held.Until = Environment.TickCount64 + 1200;
+            return true;
+        }
+    }
+
+    internal static void EndHold(Guid device, Guid touch)
+    {
+        lock (Gate)
+            if (momentary is { } held && held.Device == device && held.Touch == touch) ReleaseHold(held);
+    }
+
+    internal static void ReleaseActiveHold()
+    {
+        lock (Gate)
+            if (momentary is { } held) ReleaseHold(held);
+    }
+
+    private static void CheckHold(object? _)
+    {
+        lock (Gate)
+            if (momentary is { } held && (held.Session.IsCancellationRequested || Environment.TickCount64 >= held.Until))
+                ReleaseHold(held);
+    }
+
+    private static void ReleaseHold(HeldKeys held)
+    {
+        held.Watchdog.Dispose();
+        momentary = null;
+        for (int i = held.Keys.Length - 1; i >= 0; i--) ReleaseKey(held.Sink, held.Keys[i]);
+    }
+
+    private static void ReleaseKey(IKeySink sink, KeyboardKey key)
+    {
+        if (!sink.Send(key, true)) sink.Send(key, true);
+    }
     private static readonly Dictionary<string, ushort> Legacy = new(StringComparer.OrdinalIgnoreCase)
     {
         ["CTRL"] = 0x11, ["ALT"] = 0x12, ["SHIFT"] = 0x10, ["WIN"] = 0x5B,
@@ -63,7 +146,7 @@ internal static class KeyChord
         if (!Monitor.TryEnter(Gate)) return false;
         try
         {
-            if (recording) return false;
+            if (recording || momentary is not null) return false;
             recording = true;
             return true;
         }
@@ -151,7 +234,7 @@ internal static class KeyChord
     {
         lock (Gate)
         {
-            if (recording || !Valid(transitions) || transitions.Any(step => !step.Up && sink.IsDown(step.Key)))
+            if (recording || momentary is not null || !Valid(transitions) || transitions.Any(step => !step.Up && sink.IsDown(step.Key)))
                 return false;
             var held = new List<KeyboardKey>();
             bool success = true;

@@ -21,6 +21,8 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
     private val pulse = AtomicBoolean()
     private data class Press(val id: UUID, val long: Boolean, val revision: String)
     private val press = AtomicReference<Press?>()
+    private data class KeyHold(val button: UUID, val touch: UUID, val revision: String)
+    private val keyHold = AtomicReference<KeyHold?>()
     private data class Navigation(val previous: Boolean, val revision: String)
     private val navigation = AtomicReference<Navigation?>()
     @Volatile private var assetRoute: PrivateLan.Route? = null
@@ -30,6 +32,7 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
         stopped = true
         pulse.set(false)
         press.set(null)
+        keyHold.set(null)
         navigation.set(null)
         client?.close()
     }
@@ -40,6 +43,15 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
 
     fun press(id: UUID, long: Boolean, revision: String) {
         if (ready && !stopped) press.compareAndSet(null, Press(id, long, revision))
+    }
+
+    fun hold(id: UUID, touch: UUID, down: Boolean, revision: String) {
+        if (down) {
+            if (ready && !stopped) keyHold.compareAndSet(null, KeyHold(id, touch, revision))
+        } else {
+            val current = keyHold.get()
+            if (current?.touch == touch) keyHold.compareAndSet(current, null)
+        }
     }
 
     fun navigate(previous: Boolean, revision: String) {
@@ -117,13 +129,25 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
             status(R.string.lan_connected)
             var sequence = 0L
             var view: DeckState? = null
+            var sentHold: KeyHold? = null
+            var renewAt = 0L
             var legacy = welcome.optJSONObject("payload")?.optBoolean("board") != true
             while (!stopped && lan.allowed(route)) {
-                val simulate = pulse.getAndSet(false)
-                val action = press.getAndSet(null)
-                val page = if (simulate || action != null) null else navigation.getAndSet(null)
+                val desired = keyHold.get()
+                val phase = when {
+                    legacy -> null
+                    sentHold != null && sentHold != desired -> "end"
+                    sentHold == null && desired != null -> "start"
+                    sentHold != null && android.os.SystemClock.elapsedRealtime() >= renewAt -> "renew"
+                    else -> null
+                }
+                val operationHold = if (phase == "start") desired else sentHold
+                val simulate = phase == null && pulse.getAndSet(false)
+                val action = if (phase == null && !simulate) press.getAndSet(null) else null
+                val page = if (phase != null || simulate || action != null) null else navigation.getAndSet(null)
                 val id = UUID.randomUUID().toString()
                 val type = when {
+                    phase != null -> "board.key"
                     simulate -> "sim.pulse"
                     action != null && !legacy -> "board.press"
                     page != null && !legacy -> "board.navigate"
@@ -131,6 +155,10 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
                     else -> "session.ping"
                 }
                 val body = when (type) {
+                    "board.key" -> checkNotNull(operationHold).let {
+                        JSONObject().put("button", it.button.toString()).put("touch", it.touch.toString())
+                            .put("revision", it.revision).put("phase", phase)
+                    }
                     "board.press" -> JSONObject().put("button", checkNotNull(action).id.toString())
                         .put("gesture", if (action.long) "hold" else "tap").put("revision", action.revision)
                     "board.get" -> JSONObject().put("revision", view?.revision ?: "")
@@ -141,7 +169,8 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
                 }
                 active.send(JSONObject().put("v", 1).put("type", type)
                     .put("id", id).put("sessionId", sessionId).put("seq", ++sequence)
-                    .put("operationId", if (simulate || type == "board.press" || type == "board.navigate") UUID.randomUUID().toString() else JSONObject.NULL)
+                    .put("operationId", if (simulate || type == "board.press" || type == "board.navigate" ||
+                        phase == "start" || phase == "end") UUID.randomUUID().toString() else JSONObject.NULL)
                     .put("payload", body).toString())
                 val event = events.poll(5, TimeUnit.SECONDS)
                 if (event !is String) return retry(event)
@@ -152,6 +181,16 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
                 if (simulate && ack.getJSONObject("payload").getString("status") == "ok")
                     status(R.string.lan_ack)
                 val result = ack.getJSONObject("payload")
+                if (phase != null) {
+                    val ok = result.getString("status") == "ok"
+                    sentHold = if (ok && phase != "end") operationHold else null
+                    renewAt = android.os.SystemClock.elapsedRealtime() + 350
+                    if (!ok) {
+                        keyHold.compareAndSet(operationHold, null)
+                        status(R.string.deck_action_failed)
+                    }
+                    continue
+                }
                 if (type == "board.get") {
                     when (result.getString("status")) {
                         "board" -> {
@@ -165,8 +204,9 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
                 if (type != "board.press" && type != "board.navigate") {
                     val deadline = android.os.SystemClock.elapsedRealtime() + if (legacy) 2000 else 850
                     while (!stopped && press.get() == null && navigation.get() == null && !pulse.get() &&
-                        android.os.SystemClock.elapsedRealtime() < deadline) {
-                        val early = events.poll(80, TimeUnit.MILLISECONDS)
+                        keyHold.get() == sentHold && android.os.SystemClock.elapsedRealtime() < deadline &&
+                        (sentHold == null || android.os.SystemClock.elapsedRealtime() < renewAt)) {
+                        val early = events.poll(40, TimeUnit.MILLISECONDS)
                         if (early != null) return retry(early)
                     }
                 }
@@ -181,6 +221,7 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
             ready = false
             pulse.set(false)
             press.set(null)
+            keyHold.set(null)
             navigation.set(null)
             assetRoute = null
             assetDevice = null

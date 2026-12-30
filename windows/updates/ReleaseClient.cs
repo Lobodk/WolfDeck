@@ -9,9 +9,13 @@ public sealed record DownloadProgress(long Bytes, long Total, double BytesPerSec
 public sealed record ReleaseEnvelope(string Tag, VerifiedUpdate Update, byte[] Manifest, byte[] Signature,
     byte[]? Delegation, byte[]? DelegationSignature);
 
+public sealed class ReleaseRateLimitedException() : HttpRequestException("GitHub update API rate limit reached.");
+
 public sealed class ReleaseClient : IDisposable
 {
     private static readonly Uri Releases = new("https://api.github.com/repos/Lobodk/WolfDeck/releases?per_page=30");
+    private static readonly Uri LatestStable = new($"https://github.com/{UpdateTrust.Repository}/releases/latest");
+    private static readonly string ReleaseTagPrefix = $"/{UpdateTrust.Repository}/releases/tag/";
     private readonly UpdateTrust trust;
     private readonly HttpClient http;
 
@@ -33,6 +37,11 @@ public sealed class ReleaseClient : IDisposable
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(35));
         using var response = await http.GetAsync(Releases, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
+        if (IsRateLimited(response))
+        {
+            if (channel != "stable") throw new ReleaseRateLimitedException();
+            return await CheckLatestStable(installed, deadline.Token).ConfigureAwait(false);
+        }
         response.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await ReadBounded(response.Content, 2 * 1024 * 1024, deadline.Token).ConfigureAwait(false));
         var candidates = new List<(UpdateVersion Version, string Tag, bool Delegated)>();
@@ -58,17 +67,57 @@ public sealed class ReleaseClient : IDisposable
         }
         if (candidates.Count == 0) return null;
         var latest = candidates.MaxBy(entry => entry.Version);
-        var manifest = await ReadAsset(latest.Tag, UpdateTrust.ManifestFile, UpdateTrust.ManifestLimit, deadline.Token).ConfigureAwait(false);
-        var signature = await ReadAsset(latest.Tag, UpdateTrust.SignatureFile, 64, deadline.Token).ConfigureAwait(false);
-        var delegation = latest.Delegated ? await ReadAsset(latest.Tag, UpdateTrust.DelegationFile, UpdateTrust.DelegationLimit, deadline.Token)
-            .ConfigureAwait(false) : null;
-        var delegationSignature = latest.Delegated ? await ReadAsset(latest.Tag, UpdateTrust.DelegationSignatureFile, 64, deadline.Token)
-            .ConfigureAwait(false) : null;
+        return await VerifyRelease(latest.Tag, latest.Version, channel, latest.Delegated, deadline.Token).ConfigureAwait(false);
+    }
+
+    private static bool IsRateLimited(HttpResponseMessage response) =>
+        response.StatusCode == HttpStatusCode.TooManyRequests ||
+        response.StatusCode == HttpStatusCode.Forbidden &&
+        (response.Headers.RetryAfter is not null ||
+         response.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining) && remaining.Contains("0"));
+
+    private async Task<ReleaseEnvelope?> CheckLatestStable(UpdateVersion installed, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, LatestStable);
+        request.Headers.CacheControl = new() { NoCache = true };
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        if (IsRateLimited(response)) throw new ReleaseRateLimitedException();
+        if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308) ||
+            response.Headers.Location is not { } target ||
+            !Uri.TryCreate(LatestStable, target, out var location) ||
+            location is not { Scheme: "https", Host: "github.com", IsDefaultPort: true, UserInfo: "", Query: "", Fragment: "" } ||
+            !location.AbsolutePath.StartsWith(ReleaseTagPrefix, StringComparison.Ordinal))
+            throw new InvalidDataException("Untrusted latest release redirect.");
+
+        string tag = location.AbsolutePath[ReleaseTagPrefix.Length..];
+        if (!tag.StartsWith('v')) throw new InvalidDataException("Invalid latest release tag.");
+        var version = UpdateVersion.Parse(tag[1..]);
+        if (version.Beta.HasValue)
+            throw new InvalidDataException("Invalid stable release tag.");
+        if (version.CompareTo(installed) <= 0) return null;
+        return await VerifyRelease(tag, version, "stable", delegated: null, token).ConfigureAwait(false);
+    }
+
+    private async Task<ReleaseEnvelope> VerifyRelease(string tag, UpdateVersion version, string channel, bool? delegated,
+        CancellationToken token)
+    {
+        var manifest = await ReadAsset(tag, UpdateTrust.ManifestFile, UpdateTrust.ManifestLimit, token).ConfigureAwait(false);
+        var signature = await ReadAsset(tag, UpdateTrust.SignatureFile, 64, token).ConfigureAwait(false);
+        var delegation = await ReadDelegationAsset(UpdateTrust.DelegationFile, UpdateTrust.DelegationLimit).ConfigureAwait(false);
+        var delegationSignature = await ReadDelegationAsset(UpdateTrust.DelegationSignatureFile, 64).ConfigureAwait(false);
         var verified = trust.Verify(manifest, signature, delegation, delegationSignature, DateTimeOffset.UtcNow);
-        if (verified.Version != latest.Version || latest.Tag != "v" + verified.Manifest.Version ||
+        if (verified.Version != version || tag != "v" + verified.Manifest.Version ||
             verified.Manifest.Channel != channel)
             throw new InvalidDataException("Signed version does not match the GitHub release.");
-        return new(latest.Tag, verified, manifest, signature, delegation, delegationSignature);
+        return new(tag, verified, manifest, signature, delegation, delegationSignature);
+
+        async Task<byte[]?> ReadDelegationAsset(string name, int maximum)
+        {
+            if (delegated == false) return null;
+            using var response = await GetAsset(tag, name, token, allowMissing: delegated is null).ConfigureAwait(false);
+            return response.StatusCode == HttpStatusCode.NotFound
+                ? null : await ReadBounded(response.Content, maximum, token).ConfigureAwait(false);
+        }
     }
 
     public async Task Download(ReleaseEnvelope release, string directory, IProgress<DownloadProgress>? progress, CancellationToken token)
@@ -129,7 +178,7 @@ public sealed class ReleaseClient : IDisposable
         return await ReadBounded(response.Content, bound, token).ConfigureAwait(false);
     }
 
-    private async Task<HttpResponseMessage> GetAsset(string tag, string asset, CancellationToken token)
+    private async Task<HttpResponseMessage> GetAsset(string tag, string asset, CancellationToken token, bool allowMissing = false)
     {
         var url = new Uri($"https://github.com/{UpdateTrust.Repository}/releases/download/{Uri.EscapeDataString(tag)}/{asset}");
         for (int step = 0; step < 3; step++)
@@ -137,7 +186,13 @@ public sealed class ReleaseClient : IDisposable
             var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308))
             {
-                if (response.IsSuccessStatusCode) return response;
+                if (response.IsSuccessStatusCode || allowMissing && response.StatusCode == HttpStatusCode.NotFound)
+                    return response;
+                if (IsRateLimited(response))
+                {
+                    response.Dispose();
+                    throw new ReleaseRateLimitedException();
+                }
                 using (response) response.EnsureSuccessStatusCode();
             }
             using (response)

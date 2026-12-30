@@ -436,4 +436,8 @@
   <data name="EditorMetricdoors" xml:space="preserve"><value>Doors</value></data>
   <data name="EditorMetriclocks" xml:space="preserve"><value>Locks</value></data>
   <data name="EditorMetricquantum_state" xml:space="preserve"><value>Quantum drive state</value></data>
+  <data name="UpdateRateLimited" xml:space="preserve"><value>GitHub has temporarily limited update requests. Check again later.</value></data>
+  <data name="EditorKeyMode" xml:space="preserve"><value>Shortcut mode</value></data>
+  <data name="EditorKeyPulse" xml:space="preserve"><value>Single pulse</value></data>
+  <data name="EditorKeyMomentary" xml:space="preserve"><value>Hold until released</value></data>
 </root>

@@ -14,7 +14,8 @@ internal data class TileReading(val available: Boolean, val value: Double?, val 
     val status: String? = null)
 internal data class CabinWidget(val group: String, val labelKey: String?, val height: Int, val width: Int)
 internal data class DeckTile(val id: UUID, val slot: Int, val label: String, val art: TileArt,
-    val reading: TileReading? = null, val cabin: CabinWidget? = null, val authorized: Boolean = false)
+    val reading: TileReading? = null, val cabin: CabinWidget? = null, val authorized: Boolean = false,
+    val momentary: Boolean = false)
 
 internal data class DeckState(
     val revision: String, val profile: String, val page: String, val rows: Int, val columns: Int,
@@ -57,7 +58,8 @@ internal data class DeckState(
                     CabinWidget(it.optString("group", "command"), it.optString("labelKey", "").takeIf { key -> key.startsWith("Cabin_") },
                         it.optInt("height", 100).coerceIn(75, 180), it.optInt("width", 100).coerceIn(75, 180))
                 }
-                cells[id] = DeckTile(id, slot, value.getString("label").take(60), art, reading, cabin, value.optBoolean("authorized"))
+                cells[id] = DeckTile(id, slot, value.getString("label").take(60), art, reading, cabin,
+                    value.optBoolean("authorized"), value.optBoolean("momentary"))
             }
             require(cells.size <= rows * columns && cells.values.map { it.slot }.distinct().size == cells.size)
             return DeckState(data.getString("revision").also { require(it.length <= 64) },

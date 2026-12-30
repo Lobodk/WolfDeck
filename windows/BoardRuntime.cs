@@ -24,7 +24,7 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
         internal View? Sent;
     }
     private sealed record Cell(Guid Id, int Slot, string Label, ButtonArt Art, TileReading? Reading = null,
-        CabinWidget? Cabin = null, bool Authorized = false);
+        CabinWidget? Cabin = null, bool Authorized = false, bool Momentary = false);
     private sealed record View(string Revision, Guid Profile, Guid Page, string ProfileName, string PageName,
         int Rows, int Columns, int Gap, bool Rectangular, bool Automatic, int PageIndex, int PageCount, bool IsCabin, Cell[] Cells);
 
@@ -36,6 +36,11 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
         BoardAction[] steps;
         lock (state.Gate)
         {
+            if (type == "board.key" && payload.GetProperty("phase").GetString() == "end")
+            {
+                KeyChord.EndHold(device, payload.GetProperty("touch").GetGuid());
+                return new { status = "ok" };
+            }
             var (document, revision) = Store.Snapshot();
             var view = Build(device, state, document, revision);
             string clientRev = payload.GetProperty("revision").GetString()!;
@@ -71,6 +76,18 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
             var target = payload.GetProperty("button").GetGuid();
             var page = document.Profiles.First(p => p.Id == view.Profile).Pages.First(p => p.Id == view.Page);
             var configured = page.Buttons.FirstOrDefault(b => b.Id == target);
+            if (type == "board.key")
+            {
+                var touch = payload.GetProperty("touch").GetGuid();
+                if (clientRev != view.Revision || configured?.MomentaryAction is not { } action)
+                {
+                    KeyChord.EndHold(device, touch);
+                    return new { status = "denied" };
+                }
+                bool accepted = payload.GetProperty("phase").GetString() == "start"
+                    ? actions.StartKeyHold(device, touch, action, token) : KeyChord.RenewHold(device, touch);
+                return new { status = accepted ? "ok" : "denied" };
+            }
             if (configured is null || clientRev != view.Revision)
                 return new { status = "denied" };
             button = configured;
@@ -168,7 +185,7 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
                 var commands = b.Tap.Where(a => !IntegrationSpec.IsDisplay(a.Kind)).ToArray();
                 return new Cell(b.Id, b.Slot, b.Label, b.Appearance(active), reading,
                     page.IsCabin ? b.Cabin ?? new("command") : null,
-                    page.IsCabin && commands.Length != 0 && commands.All(b.Allows));
+                    page.IsCabin && commands.Length != 0 && commands.All(b.Allows), b.MomentaryAction is not null);
             }).ToArray());
     }
 

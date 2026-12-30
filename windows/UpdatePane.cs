@@ -135,6 +135,7 @@ internal sealed class UpdatePane : StackPanel, IDisposable
             if (startup) announce(status.Text);
         }
         catch (OperationCanceledException) { if (!disposed) status.Text = text(run.IsCancellationRequested ? "UpdateCancelled" : "UpdateFailed"); }
+        catch (ReleaseRateLimitedException) { if (!disposed) status.Text = text("UpdateRateLimited"); }
         catch (Exception error) when (ExpectedFailure(error)) { if (!disposed) status.Text = text("UpdateFailed"); }
         finally
         {

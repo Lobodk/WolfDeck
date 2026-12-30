@@ -112,7 +112,9 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             closing = true;
-            updater.Dispose(); refresh.Stop(); editorClosed.Cancel(); lan.Dispose(); integrations.Dispose(); tray.Dispose();
+            updater.Dispose(); refresh.Stop(); editorClosed.Cancel(); lan.Dispose();
+            KeyChord.ReleaseActiveHold();
+            integrations.Dispose(); tray.Dispose();
         };
         Loaded += (_, _) => StartServices();
         var document = board.Store.Snapshot().Document;
@@ -1252,7 +1254,16 @@ public partial class MainWindow : Window
             else if (options.Length > 0)
                 AddChoice(body, Resource("EditorActionValue"), options.Select(o => o.Label).ToArray(),
                     Array.FindIndex(options, o => o.Value == step.Target), n => ChangeValue(options[n].Value));
-            else if (step.Kind == "key") AddRecorder(body, step.Target, ChangeValue);
+            else if (step.Kind == "key")
+            {
+                AddRecorder(body, step.Target, ChangeValue);
+                if (!longGesture && b.Tap.Length == 1 && b.Hold.Length == 0)
+                    AddChoice(body, Resource("EditorKeyMode"), [Resource("EditorKeyPulse"), Resource("EditorKeyMomentary")],
+                        step.Momentary ? 1 : 0, mode =>
+                        {
+                            if (SameEditor()) ChangeStep(index, list => list[index] = list[index] with { Momentary = mode == 1 });
+                        });
+            }
             else if (!BoardAction.HasFixedTarget(step.Kind) && step.Kind != "sc_action" && !IntegrationSpec.IsMixer(step.Kind))
                 AddField(body, Resource(step.Kind switch { "delay" => "EditorMilliseconds", "obs_source" => "EditorObsSceneSource",
                     _ => "EditorActionValue" }), step.Target, ChangeValue);

@@ -135,8 +135,46 @@ internal static class BoardChecks
         try { _ = KeyChord.Pulse(sink, legacy, cancellation.Token); }
         catch (OperationCanceledException) { }
         Check(sink.Held.Count == 0, "cancellation did not release the acquired key");
+        await CheckMomentaryShortcut(token);
         await CheckProfileSwitch(root, token);
         Console.WriteLine("PASS board save, per-device snapshot/delta, stale revision, navigation, safe import and key release");
+    }
+
+    private static async Task CheckMomentaryShortcut(CancellationToken token)
+    {
+        Check(KeyChord.TryParse("ALT+9", out var chord) && KeyChord.CanHold(chord), "ALT+9 is not holdable");
+        var sink = new Keys();
+        var device = Guid.NewGuid();
+        var touch = Guid.NewGuid();
+        try
+        {
+            Check(KeyChord.StartHold(device, touch, sink, chord!, token), "momentary shortcut did not start");
+            Check(sink.Events.SequenceEqual(["18 down", "57 down"]), "keys released before the finger lifted");
+            Check(!KeyChord.BeginRecording() && !KeyChord.RenewHold(Guid.NewGuid(), touch), "hold ownership not enforced");
+            KeyChord.EndHold(device, Guid.NewGuid());
+            Check(sink.Held.SetEquals([18, 57]), "unrelated release interrupted the shortcut");
+            await Task.Delay(750, token);
+            Check(KeyChord.RenewHold(device, touch), "active hold could not renew");
+            await Task.Delay(600, token);
+            Check(sink.Events.SequenceEqual(["18 down", "57 down"]), "renewal retriggered or released the shortcut");
+            KeyChord.EndHold(device, touch);
+            Check(sink.Events.SequenceEqual(["18 down", "57 down", "57 up", "18 up"]), "lift did not release in reverse order");
+
+            var released = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            sink.AfterUp = key => { if (key == 18) released.TrySetResult(true); };
+            Check(KeyChord.StartHold(device, touch, sink, chord!, token), "second hold did not start");
+            await released.Task.WaitAsync(TimeSpan.FromSeconds(4), token);
+            Check(!KeyChord.RenewHold(device, touch) && sink.Held.Count == 0, "expired hold survived");
+
+            using var connection = new CancellationTokenSource();
+            released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Check(KeyChord.StartHold(device, touch, sink, chord!, connection.Token), "connected hold did not start");
+            connection.Cancel();
+            await released.Task.WaitAsync(TimeSpan.FromMilliseconds(850), token);
+            Check(sink.Held.Count == 0, "disconnect left keys pressed");
+        }
+        finally { KeyChord.EndHold(device, touch); }
+        Console.WriteLine("PASS ALT+9 down/renew/up, ownership, expiry and disconnect");
     }
 
     private static async Task CheckProfileSwitch(string root, CancellationToken token)
@@ -289,13 +327,14 @@ internal static class BoardChecks
         internal readonly List<string> Events = [];
         internal ushort FailAt;
         internal Action? AfterDown;
+        internal Action<ushort>? AfterUp;
         public bool IsDown(KeyboardKey key) => Held.Contains(key.VirtualKey);
         public bool Send(KeyboardKey stroke, bool up)
         {
             ushort key = stroke.VirtualKey;
             if (!up && key == FailAt) return false;
             Events.Add($"{key} {(up ? "up" : "down")}");
-            if (up) Held.Remove(key);
+            if (up) { Held.Remove(key); AfterUp?.Invoke(key); }
             else { Held.Add(key); AfterDown?.Invoke(); }
             return true;
         }

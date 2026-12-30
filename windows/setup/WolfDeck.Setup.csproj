@@ -7,8 +7,8 @@
     <AssemblyName>WolfDeck.Maintenance</AssemblyName>
     <ApplicationIcon>../../assets/brand/wolfdeck.ico</ApplicationIcon>
     <ApplicationManifest>../app.manifest</ApplicationManifest>
-    <Version>0.12.2</Version>
-    <FileVersion>0.12.2.0</FileVersion>
+    <Version>0.12.3</Version>
+    <FileVersion>0.12.3.0</FileVersion>
     <Product>WolfDeck</Product>
   </PropertyGroup>
   <ItemGroup>

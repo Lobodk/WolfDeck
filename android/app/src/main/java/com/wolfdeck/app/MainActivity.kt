@@ -154,7 +154,8 @@ class MainActivity : ComponentActivity() {
                                     asset = { connection?.asset(cache, it) ?: cache.file(it, null, null, lan) },
                                     press = { tile, long -> connection?.press(tile.id, long, deck.revision) },
                                     navigate = { previous -> connection?.navigate(previous, deck.revision) },
-                                    settings = { showSettings.value = true }, devices = { showDevices.value = true })
+                                      settings = { showSettings.value = true }, devices = { showDevices.value = true },
+                                      hold = { tile, touch, down -> connection?.hold(tile.id, touch, down, deck.revision) })
                             }
                         }
                     }

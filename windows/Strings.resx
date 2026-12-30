@@ -292,6 +292,7 @@
   <data name="UpdateAvailable" xml:space="preserve"><value>Hay una actualización firmada disponible.</value></data>
   <data name="UpdateCancelled" xml:space="preserve"><value>Descarga o comprobación cancelada.</value></data>
   <data name="UpdateFailed" xml:space="preserve"><value>No se pudo verificar o completar la actualización. Prueba de nuevo.</value></data>
+  <data name="UpdateRateLimited" xml:space="preserve"><value>GitHub ha limitado temporalmente las consultas. Vuelve a comprobar más tarde.</value></data>
   <data name="UpdateDownloading" xml:space="preserve"><value>Descargando el paquete verificado…</value></data>
   <data name="UpdateTransfer" xml:space="preserve"><value>{0:F1} % · {1:F1} de {2:F1} MiB · {3:F2} MiB/s</value></data>
   <data name="UpdateReady" xml:space="preserve"><value>Descarga verificada. La instalación cerrará WolfDeck y volverá a abrirlo.</value></data>
@@ -436,4 +437,7 @@
   <data name="EditorMetricdoors" xml:space="preserve"><value>Compuertas</value></data>
   <data name="EditorMetriclocks" xml:space="preserve"><value>Bloqueo</value></data>
   <data name="EditorMetricquantum_state" xml:space="preserve"><value>Estado del motor cuántico</value></data>
+  <data name="EditorKeyMode" xml:space="preserve"><value>Modo del atajo</value></data>
+  <data name="EditorKeyPulse" xml:space="preserve"><value>Pulso único</value></data>
+  <data name="EditorKeyMomentary" xml:space="preserve"><value>Mantener hasta soltar</value></data>
 </root>
