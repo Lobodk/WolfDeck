@@ -42,7 +42,7 @@ internal static class CabinTemplate
                 string target = action.GetString()!;
                 if (!StarActionChoice.Labels.ContainsKey(target))
                     throw new InvalidOperationException("The cockpit references an unknown official action.");
-                steps.Add(new("sc_action", target, Approved: false));
+                steps.Add(new("sc_action", target, Approved: true));
             }
             string icon = "cabin_" + id;
             string name = "Cabin_" + id;

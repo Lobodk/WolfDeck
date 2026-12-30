@@ -10,6 +10,8 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.DateTimeException
 import java.util.Base64
 
 internal const val ANDROID_ASSET = "WolfDeck-Android.apk"
@@ -18,10 +20,10 @@ internal const val MAX_UPDATE_BYTES = 512L * 1024 * 1024
 internal const val MAX_MANIFEST_BYTES = 64 * 1024
 internal const val MAX_DELEGATION_BYTES = 4096
 
-internal class InvalidUpdate : IOException()
+internal class InvalidUpdate(val reason: Int = R.string.updates_manifest_invalid, cause: Throwable? = null) : IOException(cause)
 
-internal fun requireUpdate(condition: Boolean) {
-    if (!condition) throw InvalidUpdate()
+internal fun requireUpdate(condition: Boolean, reason: Int = R.string.updates_manifest_invalid) {
+    if (!condition) throw InvalidUpdate(reason)
 }
 
 internal data class UpdateVersion(val major: Int, val minor: Int, val patch: Int, val beta: Int?,
@@ -61,32 +63,33 @@ internal class UpdateTrust(private val root: String) {
         var epoch = 0
         var delegatedUntil = Instant.MAX
         if (delegation != null || delegationSignature != null) {
-            if (delegation == null || delegationSignature == null) throw InvalidUpdate()
-            verifySignature(signingKey, delegation, delegationSignature, MAX_DELEGATION_BYTES)
+            if (delegation == null || delegationSignature == null) throw InvalidUpdate(R.string.updates_delegation)
+            verifySignature(signingKey, delegation, delegationSignature, MAX_DELEGATION_BYTES, R.string.updates_delegation)
             val key = decode(delegation, "schema", "repository", "epoch", "publicKey", "notBefore", "notAfter")
-            val start = Instant.parse(key.text("notBefore"))
-            delegatedUntil = Instant.parse(key.text("notAfter"))
+            val start = timestamp(key.text("notBefore"))
+            delegatedUntil = timestamp(key.text("notAfter"))
             val number = key.integer("epoch")
             requireUpdate(key.integer("schema") == 1L && key.text("repository") == UPDATE_REPOSITORY &&
-                number in 1..Int.MAX_VALUE.toLong() && start <= now && delegatedUntil > now &&
-                Duration.between(start, delegatedUntil) <= Duration.ofDays(366))
+                number in 1..Int.MAX_VALUE.toLong(), R.string.updates_delegation)
+            requireUpdate(start <= now && delegatedUntil > now &&
+                Duration.between(start, delegatedUntil) <= Duration.ofDays(366), R.string.updates_dates)
             epoch = number.toInt()
             signingKey = readKey(key.text("publicKey"))
         }
 
-        verifySignature(signingKey, manifest, signature, MAX_MANIFEST_BYTES)
+        verifySignature(signingKey, manifest, signature, MAX_MANIFEST_BYTES, R.string.updates_signature)
         val value = decode(manifest, "schema", "repository", "version", "channel", "sequence",
             "keyEpoch", "issuedAt", "expiresAt", "notes", "assets")
         val version = value.text("version")
         val parsed = UpdateVersion.parse(version) ?: throw InvalidUpdate()
-        val issued = Instant.parse(value.text("issuedAt"))
-        val expiry = Instant.parse(value.text("expiresAt"))
+        val issued = timestamp(value.text("issuedAt"))
+        val expiry = timestamp(value.text("expiresAt"))
         val sequence = value.integer("sequence")
         requireUpdate(tag == "v$version" && value.integer("schema") == 1L &&
             value.text("repository") == UPDATE_REPOSITORY && value.text("channel") == parsed.channel &&
-            value.integer("keyEpoch") == epoch.toLong() && sequence >= 1 &&
-            issued <= now.plusSeconds(300) && expiry > now && expiry > issued &&
-            Duration.between(issued, expiry) <= Duration.ofDays(180) && value.text("notes").length <= 12_000)
+            value.integer("keyEpoch") == epoch.toLong() && sequence >= 1 && value.text("notes").length <= 12_000)
+        requireUpdate(issued <= now.plusSeconds(300) && expiry > now && expiry > issued &&
+            Duration.between(issued, expiry) <= Duration.ofDays(180), R.string.updates_dates)
 
         val assets = value.getJSONArray("assets")
         val platforms = mutableMapOf(ANDROID_ASSET to "android", "WolfDeck-Setup-x64.exe" to "win-x64",
@@ -109,18 +112,31 @@ internal class UpdateTrust(private val root: String) {
         return android ?: throw InvalidUpdate()
     }
 
-    private fun readKey(encoded: String): Ed25519PublicKeyParameters {
-        requireUpdate(encoded.length in 1..90)
-        return PublicKeyFactory.createKey(Base64.getDecoder().decode(encoded))
-            as? Ed25519PublicKeyParameters ?: throw InvalidUpdate()
+    // Android 10 and 11's Instant.parse rejects an explicit UTC offset.
+    private fun timestamp(value: String): Instant = try {
+        OffsetDateTime.parse(value).toInstant()
+    } catch (error: DateTimeException) {
+        throw InvalidUpdate(R.string.updates_dates, error)
     }
 
-    private fun verifySignature(key: Ed25519PublicKeyParameters, data: ByteArray, signature: ByteArray, max: Int) {
-        requireUpdate(data.size in 1..max && signature.size == 64)
+    private fun readKey(encoded: String): Ed25519PublicKeyParameters {
+        requireUpdate(encoded.length in 1..90, R.string.updates_key)
+        try {
+            return PublicKeyFactory.createKey(Base64.getDecoder().decode(encoded))
+                as? Ed25519PublicKeyParameters ?: throw InvalidUpdate(R.string.updates_key)
+        } catch (error: IllegalArgumentException) {
+            throw InvalidUpdate(R.string.updates_key, error)
+        } catch (error: IOException) {
+            throw InvalidUpdate(R.string.updates_key, error)
+        }
+    }
+
+    private fun verifySignature(key: Ed25519PublicKeyParameters, data: ByteArray, signature: ByteArray, max: Int, reason: Int) {
+        requireUpdate(data.size in 1..max && signature.size == 64, reason)
         val verifier = Ed25519Signer()
         verifier.init(false, key)
         verifier.update(data, 0, data.size)
-        requireUpdate(verifier.verifySignature(signature))
+        requireUpdate(verifier.verifySignature(signature), reason)
     }
 
     private fun decode(bytes: ByteArray, vararg fields: String): JSONObject {

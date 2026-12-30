@@ -93,7 +93,7 @@ private fun Dial(label: String, tile: DeckTile, value: String, tint: Color, scal
                 }
                 arc(1f, Color(0xff243c50))
                 if (speed != null) {
-                    val fraction = (speed / 350).coerceIn(0.0, 1.0)
+                    val fraction = (speed / 1700).coerceIn(0.0, 1.0)
                     if (fraction > 0) arc(fraction.toFloat(), tint)
                     val angle = Math.PI * fraction
                     val tip = center - Offset(cos(angle).toFloat() * r, sin(angle).toFloat() * r)
@@ -103,7 +103,7 @@ private fun Dial(label: String, tile: DeckTile, value: String, tint: Color, scal
             }
             Text(label.uppercase(), Modifier.align(Alignment.Center).offset(y = (14*scale).dp),
                 color = Color(0xff8dafc3), fontSize = max(10f, (if (wide) 20 else 18)*scale).sp)
-            Text("0–350 m/s", Modifier.align(Alignment.BottomEnd).padding(end = (16*scale).dp), color = secondary, fontSize = max(8f, 13*scale).sp)
+            Text("0–1700 m/s", Modifier.align(Alignment.BottomEnd).padding(end = (16*scale).dp), color = secondary, fontSize = max(8f, 13*scale).sp)
         }
         Text(value, Modifier.padding(bottom = ((if (wide) 48 else 16)*scale).dp), color = color(tile.art.textColor),
             fontSize = (42*scale).sp, lineHeight = (46*scale).sp, fontWeight = FontWeight.Bold)

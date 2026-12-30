@@ -14,6 +14,20 @@ public partial class MainWindow
     private TileReading?[] cabinReadings = [];
     private static readonly string[] CabinGroups = ["metric", "system", "atc", "speed", "instrument", "command"];
 
+    private void EnableCabinActions()
+    {
+        if (!Selection().Page.IsCabin) return;
+        if (UpdateButtons(buttons => buttons.Select(button => button with
+        {
+            Tap = button.Tap.Select(action => action.Kind == "sc_action" && action.Target.Length != 0
+                ? action with { Approved = true } : action).ToArray()
+        }).ToArray()))
+        {
+            DrawTiles();
+            DrawProperties();
+        }
+    }
+
     private void ChangeCabin(bool cabin, bool restore)
     {
         var (profile, page) = Selection();
@@ -228,7 +242,7 @@ public partial class MainWindow
                 var speed = Label(value, 44, art.TextColor, true);
                 speed.TextAlignment = TextAlignment.Center;
                 body.Children.Add(speed);
-                var range = Label("0–350 m/s", 14, "#AFC2D2");
+                var range = Label("0–1700 m/s", 14, "#AFC2D2");
                 range.TextAlignment = TextAlignment.Center;
                 body.Children.Add(range);
             }
@@ -388,7 +402,7 @@ public partial class MainWindow
             }
             Arc(1, "#243C50");
             if (value is not double speed) return;
-            double fraction = Math.Clamp(speed / 350, 0, 1);
+            double fraction = Math.Clamp(speed / 1700, 0, 1);
             if (fraction > 0) Arc(fraction, tint);
             dc.DrawLine(new Pen(Brush("#E4F6FF"), Math.Max(2, radius * .028)), center, At(fraction));
             dc.DrawEllipse(Brush(tint), null, center, radius * .05, radius * .05);

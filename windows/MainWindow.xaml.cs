@@ -349,7 +349,10 @@ public partial class MainWindow : Window
         header.Children.Add(commands);
         commands.Children.Add(Button("＋ " + Resource("EditorAddButton"), NewButton));
         if (page.IsCabin)
+        {
             commands.Children.Add(Button(Resource("CabinTemplate"), () => ChangeCabin(true, restore: true)));
+            commands.Children.Add(Button(Resource("CabinEnableActions"), EnableCabinActions));
+        }
         commands.Children.Add(MenuButton(Resource("EditorPageOrFolder"),
             (Resource("EditorNewPage"), () => AddPage(false)), (Resource("EditorNewFolder"), () => AddPage(true))));
         commands.Children.Add(MenuButton(Resource("EditorEditButton"), EditOptions()));
@@ -602,11 +605,12 @@ public partial class MainWindow : Window
         inspectorTab = 0;
         var current = CurrentButton() ?? new DeckButton(Guid.NewGuid(), slot, ActionLabel(entry), new(), null, [], []);
         var steps = longGesture ? current.Hold : current.Tap;
-        var action = new BoardAction(entry.Kind, entry.Initial);
+        var action = new BoardAction(entry.Kind, entry.Initial,
+            Approved: IsConfiguredAction(entry.Kind, entry.Initial));
         if (Selection().Page.IsCabin && !longGesture && IntegrationSpec.IsStar(entry.Kind))
             steps = steps.Where(step => step.Kind != entry.Kind).ToArray();
-        var changed = longGesture ? current with { Hold = [.. steps, action with { Approved = false }] }
-            : current with { Tap = [.. steps, action with { Approved = false }] };
+        var changed = longGesture ? current with { Hold = [.. steps, action] }
+            : current with { Tap = [.. steps, action] };
         if (UpdateButtons(items => [.. items.Where(b => b.Slot != slot), changed]))
         { DrawTiles(); DrawProperties(); }
     }
@@ -1346,7 +1350,11 @@ public partial class MainWindow : Window
         bool changed = steps[index].Target != value;
         if (!changed && icon is null) return;
         var next = (BoardAction[])steps.Clone();
-        if (changed) next[index] = next[index] with { Target = value, Approved = false };
+        if (changed)
+        {
+            bool approved = IsConfiguredAction(kind, value);
+            next[index] = next[index] with { Target = value, Approved = approved };
+        }
         bool webOrApp = kind is "app" or "web";
         if (!EditButton(current =>
         {
@@ -1354,7 +1362,7 @@ public partial class MainWindow : Window
             return webOrApp ? edited with { AutoIcon = icon } : edited;
         })) return;
         approval.IsEnabled = value.Length != 0;
-        approval.IsChecked = !changed && button.Allows(steps[index]);
+        approval.IsChecked = button.Allows(next[index]);
         DrawTiles();
         if (redraw) DrawProperties();
         if (omittedArguments) Notice.Text = Resource("EditorShortcutArgumentsOmitted");
@@ -1513,6 +1521,9 @@ public partial class MainWindow : Window
     };
 
     private static bool FixedObs(string kind) => kind is "obs_record_start" or "obs_record_stop" or "obs_stream_start" or "obs_stream_stop";
+
+    private static bool IsConfiguredAction(string kind, string target) =>
+        !IntegrationSpec.IsDisplay(kind) && (target.Length != 0 || FixedObs(kind));
 
     private static (string Value, string Label)[] MetricOptions(string[] values) =>
         values.Select(v => (v, Resource("EditorMetric" + v))).ToArray();

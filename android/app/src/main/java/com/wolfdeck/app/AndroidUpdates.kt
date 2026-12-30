@@ -27,7 +27,7 @@ internal class AndroidUpdates(private val context: Context) {
     private val packageFile get() = File(cache, ANDROID_ASSET)
 
     suspend fun check(): VerifiedAndroidUpdate? {
-        val current = UpdateVersion.parse(installed.versionName.orEmpty()) ?: throw InvalidUpdate()
+        val current = UpdateVersion.parse(installed.versionName.orEmpty()) ?: throw InvalidUpdate(R.string.updates_version)
         val deadline = SystemClock.elapsedRealtime() + 35_000
         val releases = JSONArray(read(URI("https://api.github.com/repos/$UPDATE_REPOSITORY/releases?per_page=30"),
             2 * 1024 * 1024, deadline).decodeToString())
@@ -49,7 +49,7 @@ internal class AndroidUpdates(private val context: Context) {
         requireUpdate(listOf("manifest.json", "manifest.sig", ANDROID_ASSET,
             "WolfDeck-Setup-x64.exe", "WolfDeck-Portable-x64.zip").all { name -> names.count { it == name } == 1 } &&
             names.count { it == "update-key.json" } == names.count { it == "update-key.sig" } &&
-            names.count { it == "update-key.json" } <= 1)
+            names.count { it == "update-key.json" } <= 1, R.string.updates_inventory)
         val verified = UpdateTrust(context.getString(R.string.android_update_root)).verify(tag,
             read(asset(tag, "manifest.json"), MAX_MANIFEST_BYTES, deadline),
             read(asset(tag, "manifest.sig"), 64, deadline),
@@ -58,7 +58,8 @@ internal class AndroidUpdates(private val context: Context) {
             Instant.now())
         val lastSequence = state.getLong("sequence", 0)
         requireUpdate(verified.epoch >= state.getInt("epoch", 0) && verified.sequence >= lastSequence &&
-            (verified.sequence != lastSequence || verified.digest == state.getString("digest", null)))
+            (verified.sequence != lastSequence || verified.digest == state.getString("digest", null)),
+            R.string.updates_sequence)
         if (!state.edit().putLong("sequence", verified.sequence).putInt("epoch", verified.epoch)
                 .putString("digest", verified.digest).commit()) throw IOException()
         return verified
@@ -71,7 +72,7 @@ internal class AndroidUpdates(private val context: Context) {
         try {
             val deadline = SystemClock.elapsedRealtime() + 30 * 60_000
             request(asset(update.tag, ANDROID_ASSET), deadline, allowAssetRedirects = true) { response ->
-                requireUpdate(response.contentLengthLong < 0 || response.contentLengthLong == update.size)
+                requireUpdate(response.contentLengthLong < 0 || response.contentLengthLong == update.size, R.string.updates_size)
                 val digest = MessageDigest.getInstance("SHA-256")
                 partial.outputStream().buffered().use { output ->
                     var previous = -1
@@ -84,7 +85,8 @@ internal class AndroidUpdates(private val context: Context) {
                             progress(percent)
                         }
                     }
-                    requireUpdate(bytes == update.size && MessageDigest.isEqual(digest.digest(), update.sha256))
+                    requireUpdate(bytes == update.size, R.string.updates_size)
+                    requireUpdate(MessageDigest.isEqual(digest.digest(), update.sha256), R.string.updates_hash)
                 }
             }
             verifyPackage(partial, update, rehash = false)
@@ -102,27 +104,32 @@ internal class AndroidUpdates(private val context: Context) {
     }
 
     private fun checkFresh(update: VerifiedAndroidUpdate) {
-        requireUpdate(update.expires > Instant.now() && update.digest == state.getString("digest", null))
+        requireUpdate(update.expires > Instant.now(), R.string.updates_dates)
+        requireUpdate(update.digest == state.getString("digest", null), R.string.updates_sequence)
     }
 
     private suspend fun verifyPackage(file: File, update: VerifiedAndroidUpdate, rehash: Boolean) {
         checkFresh(update)
-        requireUpdate(file.isFile && file.length() == update.size)
+        requireUpdate(file.isFile && file.length() == update.size, R.string.updates_size)
         if (rehash) {
             val digest = MessageDigest.getInstance("SHA-256")
             val size = chunks(file.inputStream(), update.size, SystemClock.elapsedRealtime() + 60_000) {
                 buffer, count, _ -> digest.update(buffer, 0, count)
             }
-            requireUpdate(size == update.size && MessageDigest.isEqual(digest.digest(), update.sha256))
+            requireUpdate(size == update.size, R.string.updates_size)
+            requireUpdate(MessageDigest.isEqual(digest.digest(), update.sha256), R.string.updates_hash)
         }
         val current = installed
         val downloaded = manager.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
-            ?: throw InvalidUpdate()
+            ?: throw InvalidUpdate(R.string.updates_apk)
         val signers = current.signingInfo?.apkContentsSigners.orEmpty().map { it.toByteArray().sha256().hex() }.toSet()
         val newSigners = downloaded.signingInfo?.apkContentsSigners.orEmpty().map { it.toByteArray().sha256().hex() }.toSet()
-        requireUpdate(downloaded.packageName == context.packageName && downloaded.versionName == update.tag.drop(1) &&
-            downloaded.longVersionCode > current.longVersionCode && signers.isNotEmpty() && signers == newSigners &&
-            downloaded.applicationInfo?.minSdkVersion?.let { it <= android.os.Build.VERSION.SDK_INT } == true)
+        requireUpdate(downloaded.packageName == context.packageName, R.string.updates_package)
+        requireUpdate(downloaded.versionName == update.tag.drop(1), R.string.updates_version)
+        requireUpdate(downloaded.longVersionCode > current.longVersionCode, R.string.updates_version_code)
+        requireUpdate(signers.isNotEmpty() && signers == newSigners, R.string.updates_certificate)
+        requireUpdate(downloaded.applicationInfo?.minSdkVersion?.let { it <= android.os.Build.VERSION.SDK_INT } == true,
+            R.string.updates_android_version)
     }
 
     private fun asset(tag: String, name: String) =
@@ -130,7 +137,7 @@ internal class AndroidUpdates(private val context: Context) {
 
     private suspend fun read(uri: URI, max: Int, deadline: Long): ByteArray =
         request(uri, deadline, allowAssetRedirects = uri.host == "github.com") { response ->
-            requireUpdate(response.contentLengthLong <= max)
+            requireUpdate(response.contentLengthLong <= max, R.string.updates_size)
             val body = ByteArrayOutputStream()
             chunks(response.inputStream, max.toLong(), deadline) { bytes, count, _ -> body.write(bytes, 0, count) }
             body.toByteArray()
@@ -145,7 +152,8 @@ internal class AndroidUpdates(private val context: Context) {
             if (timeout <= 0) throw IOException()
             requireUpdate(target.scheme == "https" && target.rawUserInfo == null && target.rawFragment == null &&
                 target.port in listOf(-1, 443) && (hop == 0 || target.host in
-                    setOf("release-assets.githubusercontent.com", "objects.githubusercontent.com")))
+                    setOf("release-assets.githubusercontent.com", "objects.githubusercontent.com")),
+                R.string.updates_redirect)
             val response = target.toURL().openConnection() as HttpsURLConnection
             try {
                 response.instanceFollowRedirects = false
@@ -157,8 +165,12 @@ internal class AndroidUpdates(private val context: Context) {
                 when (response.responseCode) {
                     200 -> return read(response)
                     301, 302, 303, 307, 308 -> {
-                        requireUpdate(allowAssetRedirects)
-                        target = target.resolve(response.getHeaderField("Location") ?: throw IOException())
+                        requireUpdate(allowAssetRedirects, R.string.updates_redirect)
+                        val location = response.getHeaderField("Location")
+                            ?: throw InvalidUpdate(R.string.updates_redirect)
+                        target = try { target.resolve(location) } catch (error: IllegalArgumentException) {
+                            throw InvalidUpdate(R.string.updates_redirect, error)
+                        }
                     }
                     else -> throw IOException()
                 }
@@ -166,7 +178,7 @@ internal class AndroidUpdates(private val context: Context) {
                 response.disconnect()
             }
         }
-        throw IOException()
+        throw InvalidUpdate(R.string.updates_redirect)
     }
 
     private suspend fun chunks(source: InputStream, limit: Long, deadline: Long,
@@ -180,7 +192,7 @@ internal class AndroidUpdates(private val context: Context) {
                 val count = source.read(buffer)
                 if (count < 0) return total
                 total += count
-                requireUpdate(total <= limit)
+                requireUpdate(total <= limit, R.string.updates_size)
                 consume(buffer, count, total)
             }
         }

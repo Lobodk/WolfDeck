@@ -107,4 +107,22 @@
     <string name="cabin_state_traveling">En tránsito</string>
     <string name="cabin_state_cooldown">Enfriamiento</string>
     <string name="cabin_state_stealth">Sigilo</string>
+    <string name="updates_manifest_invalid">El manifiesto de actualización tiene un formato o contenido incorrecto.</string>
+    <string name="updates_delegation">La autorización de la clave de firma delegada no es válida.</string>
+    <string name="updates_key">La clave pública de firma de la actualización no es válida.</string>
+    <string name="updates_dates">Las fechas de la actualización no son válidas. Comprueba la fecha y hora del dispositivo.</string>
+    <string name="updates_signature">La firma Ed25519 del manifiesto no coincide.</string>
+    <string name="updates_inventory">Faltan archivos de actualización en GitHub o hay duplicados.</string>
+    <string name="updates_sequence">La secuencia, la clave o el manifiesto difieren de la última actualización verificada.</string>
+    <string name="updates_size">El tamaño del archivo no coincide con los límites de la actualización.</string>
+    <string name="updates_hash">El SHA-256 del APK no coincide con el manifiesto firmado.</string>
+    <string name="updates_apk">Android no pudo leer el APK descargado.</string>
+    <string name="updates_package">El APK descargado pertenece a otra aplicación.</string>
+    <string name="updates_version">La versión de la aplicación o del APK no coincide con la actualización.</string>
+    <string name="updates_version_code">El número de compilación del APK no supera al instalado.</string>
+    <string name="updates_certificate">El certificado del APK no coincide con el de WolfDeck instalado.</string>
+    <string name="updates_android_version">El APK requiere otra versión de Android.</string>
+    <string name="updates_redirect">GitHub devolvió una redirección de descarga no válida.</string>
+    <string name="updates_tls">No se pudo verificar la conexión segura con GitHub.</string>
+    <string name="updates_progress">%1$d %%</string>
 </resources>

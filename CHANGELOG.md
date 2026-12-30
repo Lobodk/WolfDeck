@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## v0.12.1
+
+- Corregida la lectura de fechas firmadas en el actualizador Android. Diagnósticos específicos y progreso azul. La cabina amplía la escala a 1.700 m/s y habilita por defecto las acciones nuevas configuradas localmente.
+- Fixed signed timestamp parsing in the Android updater, added specific diagnostics and a blue progress bar. The cockpit now reads up to 1,700 m/s and enables new locally configured actions by default.
+
 ## v0.12.0 · En preparación / In development
 
 - El editor permite alternar entre la botonera clásica y el modo cabina por página. La plantilla Cabina Star Citizen incorpora 19 componentes configurables, instrumentos de vuelo y 11 mandos que requieren autorización local. Android reorganiza los paneles según el espacio disponible. Los diseños se guardan y se exportan con el perfil sin transmitir autorizaciones.

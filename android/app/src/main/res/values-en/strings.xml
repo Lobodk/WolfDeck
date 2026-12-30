@@ -107,4 +107,22 @@
     <string name="cabin_state_traveling">In transit</string>
     <string name="cabin_state_cooldown">Cooldown</string>
     <string name="cabin_state_stealth">Stealth</string>
+    <string name="updates_manifest_invalid">The update manifest is malformed or contains invalid metadata.</string>
+    <string name="updates_delegation">The delegated signing key authorization is invalid.</string>
+    <string name="updates_key">The update signing public key is invalid.</string>
+    <string name="updates_dates">The update dates are invalid. Check the device date and time.</string>
+    <string name="updates_signature">The manifest Ed25519 signature does not match.</string>
+    <string name="updates_inventory">GitHub update files are missing or duplicated.</string>
+    <string name="updates_sequence">The sequence, key or manifest conflicts with the last verified update.</string>
+    <string name="updates_size">The file size does not match the update limits.</string>
+    <string name="updates_hash">The APK SHA-256 does not match the signed manifest.</string>
+    <string name="updates_apk">Android could not read the downloaded APK.</string>
+    <string name="updates_package">The downloaded APK belongs to another app.</string>
+    <string name="updates_version">The app or APK version does not match the update.</string>
+    <string name="updates_version_code">The APK build number is not newer than the installed one.</string>
+    <string name="updates_certificate">The APK certificate does not match the installed WolfDeck app.</string>
+    <string name="updates_android_version">The APK requires a different Android version.</string>
+    <string name="updates_redirect">GitHub returned an invalid download redirect.</string>
+    <string name="updates_tls">The secure connection to GitHub could not be verified.</string>
+    <string name="updates_progress">%1$d%%</string>
 </resources>
