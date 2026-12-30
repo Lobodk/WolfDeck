@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## v0.11.2.1
+
+- Actualizaciones queda alineada con Ajustes en Windows y utiliza un icono circular. El actualizador de Windows admite cuatro componentes de versión. El APK firmado de Android v0.11.2 se conserva.
+- The Windows Updates tab aligns with Settings and uses a circular icon. The Windows updater accepts four-part versions. The signed Android v0.11.2 APK is reused.
+
 ## v0.11.2
 
 - La bandeja recupera el estado normal o maximizado. El editor incorpora un acceso discreto a «Apoyar WolfDeck».

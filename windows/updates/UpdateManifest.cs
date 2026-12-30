@@ -10,9 +10,9 @@ using Org.BouncyCastle.Security;
 
 namespace WolfDeck.Updates;
 
-public sealed record UpdateVersion(int Major, int Minor, int Patch, int? Beta) : IComparable<UpdateVersion>
+public sealed record UpdateVersion(int Major, int Minor, int Patch, int? Beta, int Revision = 0) : IComparable<UpdateVersion>
 {
-    private static readonly Regex Format = new(@"\A(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(?:-beta(?:\.([1-9][0-9]{0,8}))?)?\z",
+    private static readonly Regex Format = new(@"\A(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(?:\.([1-9][0-9]{0,8}))?(?:-beta(?:\.([1-9][0-9]{0,8}))?)?\z",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     public static UpdateVersion Parse(string? value)
@@ -21,18 +21,25 @@ public sealed record UpdateVersion(int Major, int Minor, int Patch, int? Beta) :
         if (!m.Success) throw new InvalidDataException("Invalid update version.");
         int Part(int index) => int.Parse(m.Groups[index].Value, CultureInfo.InvariantCulture);
         return new(Part(1), Part(2), Part(3), value!.Contains("-beta", StringComparison.Ordinal)
-            ? m.Groups[4].Success ? Part(4) : 0 : null);
+            ? m.Groups[5].Success ? Part(5) : 0 : null,
+            m.Groups[4].Success ? Part(4) : 0);
     }
 
     public int CompareTo(UpdateVersion? other) => other is null ? 1 :
-        (Major, Minor, Patch, Beta ?? int.MaxValue).CompareTo((other.Major, other.Minor, other.Patch, other.Beta ?? int.MaxValue));
+        (Major, Minor, Patch, Revision, Beta ?? int.MaxValue)
+            .CompareTo((other.Major, other.Minor, other.Patch, other.Revision, other.Beta ?? int.MaxValue));
 
-    public override string ToString() => Beta switch
+    public override string ToString()
     {
-        null => FormattableString.Invariant($"{Major}.{Minor}.{Patch}"),
-        0 => FormattableString.Invariant($"{Major}.{Minor}.{Patch}-beta"),
-        _ => FormattableString.Invariant($"{Major}.{Minor}.{Patch}-beta.{Beta}")
-    };
+        string version = Revision == 0 ? FormattableString.Invariant($"{Major}.{Minor}.{Patch}")
+            : FormattableString.Invariant($"{Major}.{Minor}.{Patch}.{Revision}");
+        return Beta switch
+        {
+            null => version,
+            0 => version + "-beta",
+            _ => version + FormattableString.Invariant($"-beta.{Beta}")
+        };
+    }
 
     public static UpdateVersion FromFile(string executable) =>
         Parse(System.Diagnostics.FileVersionInfo.GetVersionInfo(executable).ProductVersion?.Split('+', 2)[0]);

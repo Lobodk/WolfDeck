@@ -32,7 +32,7 @@ public partial class MainWindow : Window
     private readonly DesktopTray tray;
     private readonly UpdatePane updater;
     private WindowState restoredState = WindowState.Normal;
-    private TextBlock? updateIndicator;
+    private readonly System.Windows.Documents.Run updateIndicator = new() { Foreground = Brush("#62CBFF") };
     private readonly string dataDirectory;
     private readonly Dictionary<DeckButton, (TextBlock Label, ProgressBar Progress, ButtonArt Art, SolidColorBrush Wash, Image? Icon)> indicators = new();
     private AudioMixer.Session[] mixerChoices = [];
@@ -78,7 +78,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         this.dataDirectory = dataDirectory;
         Title = "WolfDeck";
-        VersionBadge.Text = "WolfDeck v" + typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
+        var version = typeof(MainWindow).Assembly.GetName().Version!;
+        VersionBadge.Text = "WolfDeck v" + version.ToString(version.Revision > 0 ? 4 : 3);
         Language = System.Windows.Markup.XmlLanguage.GetLanguage(CultureInfo.CurrentUICulture.IetfLanguageTag);
         var directory = Path.Combine(dataDirectory, "Board");
         integrations = new(new IntegrationCredentials(Path.Combine(dataDirectory, "Integrations")));
@@ -91,14 +92,7 @@ public partial class MainWindow : Window
         AddNav("▤", Resource("EditorProfiles"), Profiles);
         AddNav("◎", Resource("EditorDevices"), Devices);
         AddNav("⚙", Resource("EditorSettings"), Settings);
-        AddNav("↓", Resource("UpdateHeading"), Updates);
-        var updates = (Button)Navigation.Children[Navigation.Children.Count - 1];
-        var updateLabel = new StackPanel { Orientation = Orientation.Horizontal };
-        updateLabel.Children.Add(Text("↓  " + Resource("UpdateHeading")));
-        updateIndicator = new TextBlock { Text = "●", Foreground = Brush("#62CBFF"),
-            Margin = new Thickness(7, 0, 0, 0), Visibility = Visibility.Collapsed };
-        updateLabel.Children.Add(updateIndicator);
-        updates.Content = updateLabel;
+        AddNav("⟳", Resource("UpdateHeading"), Updates, updateIndicator);
         MinButton.ToolTip = Resource("EditorMinimize");
         MaxButton.ToolTip = Resource("EditorMaximizeOrRestore");
         CloseButton.ToolTip = Resource("EditorClose");
@@ -106,7 +100,7 @@ public partial class MainWindow : Window
         tray = new(Resource("EditorShowWolfDeck"), Resource("EditorExitWolfDeck"),
             () => Dispatcher.Invoke(ShowFromTray), () => Dispatcher.Invoke(Close));
         updater = new(dataDirectory, Resource, value => Notice.Text = value, Close,
-            available => updateIndicator.Visibility = available ? Visibility.Visible : Visibility.Collapsed);
+            available => updateIndicator.Text = available ? "  ●" : "");
         StateChanged += (_, _) =>
         {
             if (WindowState == WindowState.Minimized) Hide();
@@ -162,13 +156,17 @@ public partial class MainWindow : Window
         finally { Topmost = wasTopmost; }
     }
 
-    private void AddNav(string icon, string label, Action click)
+    private void AddNav(string icon, string label, Action click, System.Windows.Documents.Run? indicator = null)
     {
         var button = Button(icon + "  " + label, () =>
         {
             HighlightNavigation(label);
             click();
         });
+        var content = new TextBlock { Text = icon + "  " + label };
+        if (indicator is not null) content.Inlines.Add(indicator);
+        button.Content = content;
+        AutomationProperties.SetName(button, label);
         button.Tag = label;
         button.Style = (Style)FindResource("NavigationButton");
         button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
