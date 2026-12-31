@@ -4,11 +4,13 @@
 
 # WolfDeck · v0.12.4b
 
-Modo Cabina Star Citizen incorpora 19 componentes personalizables con acciones e indicadores preconfigurados. Se adapta a móviles y tablets y permite importar y exportar diseños conservando la botonera clásica. Pendientes las pruebas en un teléfono físico y la telemetría en vuelo.
+**Convierte tu móvil o tablet Android en una botonera táctil personalizable para Windows.** WolfDeck es una alternativa independiente a las botoneras tipo Stream Deck para controlar tu escritorio, hacer streaming y tener tus atajos a mano.
 
-WolfDeck v0.11.1 admite redes locales clasificadas como públicas o privadas por Windows. El asistente detecta la interfaz y la subred, y permite autorizar una regla limitada de cortafuegos.
+Organiza tus teclas desde el editor de Windows y usa tus perfiles en Android. Puedes abrir aplicaciones, ejecutar atajos, controlar el audio y cambiar escenas de OBS desde la misma botonera.
 
-Convierte un móvil o una tablet Android en una botonera para controlar tu PC Windows en una red local privada. WolfDeck es una alternativa independiente a las botoneras tipo Stream Deck. Elgato, OBS y Cloud Imperium Games son proyectos y marcas independientes de WolfDeck.
+![Editor visual de WolfDeck con una botonera de escritorio](docs/screenshots/deck-windows.png)
+
+![Botonera Android con controles de streaming, audio y reproducción](docs/screenshots/deck-android.png)
 
 ## Descargas y requisitos
 
@@ -19,7 +21,7 @@ Convierte un móvil o una tablet Android en una botonera para controlar tu PC Wi
 
 [Notas de lanzamiento](docs/releases/v0.12.4b.md) · [Sumas SHA-256](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/SHA256SUMS.txt)
 
-El editor Windows y la botonera Android comparten una biblioteca local de iconos vectoriales. Para actualizar desde v0.9.1 con el instalador, selecciona **Estable** en **Ajustes → Actualizaciones**. El instalador conserva los datos de las instalaciones existentes y carece de firma Authenticode. WolfDeck comprueba Ed25519, tamaño y SHA-256 antes de instalar una actualización.
+El editor Windows y la botonera Android comparten una biblioteca local de iconos vectoriales. Para buscar actualizaciones, selecciona **Estable** en **Ajustes → Actualizaciones**. WolfDeck comprueba Ed25519, tamaño y SHA-256 antes de instalar una actualización.
 
 Desde v0.10.0, Android también ofrece **Ajustes → Actualizaciones**. Tras verificar el APK, WolfDeck abre el instalador de Android para que confirmes la actualización. Si Android lo pide, concede a WolfDeck permiso para instalar desde esta fuente.
 
@@ -35,13 +37,18 @@ Desde v0.10.0, Android también ofrece **Ajustes → Actualizaciones**. Tras ver
 - Texto, colores y degradados, iconos automáticos, imágenes, GIF y vídeo en bucle sin sonido. Caché local y sincronización incremental.
 - Apertura de apps, archivos, carpetas y enlaces, grabación de atajos, controles multimedia y macros configuradas y autorizadas en Windows.
 - Orientación vertical y horizontal, modo inmersivo horizontal, pantalla activa opcional y atenuación por inactividad en Android. Bandeja e inicio automático optativo en Windows.
-- OBS mediante WebSocket 5, volumen y silencio por aplicación, indicadores de CPU, GPU y RAM, e integración local de Star Citizen mediante la API oficial. Consulta los límites de validación.
+- OBS mediante WebSocket 5, volumen y silencio por aplicación e indicadores de CPU, GPU y RAM.
 - Aplicaciones y documentación en español e inglés.
 
-## Capturas
+## Integración opcional con Star Citizen
 
-![Editor e inspector de botón en Windows](docs/screenshots/v012-editor.png)
-![Botonera Android en modo horizontal](docs/screenshots/v012-movil-20-9.png)
+Puedes añadir acciones y lecturas de Star Citizen a cualquier botonera clásica o elegir **Modo Cabina** para una página concreta. La plantilla incluye instrumentos de vuelo, 19 componentes personalizables y mandos que usan la API oficial del juego.
+
+![Modo Cabina de Star Citizen en Android horizontal](docs/screenshots/v012-movil-20-9.png)
+
+[Cabina en el editor de Windows](docs/screenshots/v012-editor.png) · [Móvil en vertical](docs/screenshots/v012-movil-vertical.png) · [Tablet](docs/screenshots/v012-tablet-16-10.png)
+
+## Más capturas
 
 [Ajustes](docs/screenshots/v0112-ajustes.png) · [Actualizaciones](docs/screenshots/v0112-actualizaciones.png) · [Galería de iconos](docs/screenshots/v0112-galeria.png)
 
@@ -62,3 +69,5 @@ Desde v0.10.0, Android también ofrece **Ajustes → Actualizaciones**. Tras ver
 ## Participar
 
 Usa [GitHub Issues](https://github.com/Lobodk/WolfDeck/issues) para errores y sugerencias, y consulta la [guía de contribución](CONTRIBUTING.md). El código propio se distribuye bajo [MIT](LICENSE). La marca y los componentes de terceros se detallan en [avisos de licencia](THIRD_PARTY_NOTICES.md).
+
+WolfDeck es un proyecto independiente. Stream Deck, OBS Studio y Star Citizen pertenecen a sus respectivos titulares.
