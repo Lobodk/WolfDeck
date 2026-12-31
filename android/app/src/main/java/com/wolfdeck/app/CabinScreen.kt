@@ -272,7 +272,17 @@ internal fun CabinScreen(state: DeckState, icons: Map<String, DeckIconShape>, fp
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = (24*s).dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = header.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { label(stringResource(R.string.cabin_title), 27, light, true) }
+                Column(Modifier.weight(1f)) {
+                    label(stringResource(R.string.cabin_title), 27, light, true)
+                    val vehicle = state.cells.values.firstNotNullOfOrNull { tile ->
+                        tile.reading?.takeIf { it.available && (it.vehicleName != null || it.vehicleManufacturer != null) }
+                    }
+                    if (vehicle != null) {
+                        val identity = listOfNotNull(vehicle.vehicleName, vehicle.vehicleManufacturer).distinct().joinToString(" · ")
+                        Text(identity, color = secondary, fontSize = max(10f, 16*s).sp,
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
                 if (state.previousPage || state.nextPage) {
                     val prev = stringResource(R.string.deck_previous_page)
                     val next = stringResource(R.string.deck_next_page)

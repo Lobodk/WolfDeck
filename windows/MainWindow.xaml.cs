@@ -78,8 +78,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         this.dataDirectory = dataDirectory;
         Title = "WolfDeck";
-        var version = typeof(MainWindow).Assembly.GetName().Version!;
-        VersionBadge.Text = "WolfDeck v" + version.ToString(version.Revision > 0 ? 4 : 3);
+        var version = ((System.Reflection.AssemblyInformationalVersionAttribute?)Attribute.GetCustomAttribute(
+            typeof(MainWindow).Assembly, typeof(System.Reflection.AssemblyInformationalVersionAttribute)))
+            ?.InformationalVersion.Split('+', 2)[0] ?? typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
+        VersionBadge.Text = "WolfDeck v" + version;
         Language = System.Windows.Markup.XmlLanguage.GetLanguage(CultureInfo.CurrentUICulture.IetfLanguageTag);
         var directory = Path.Combine(dataDirectory, "Board");
         integrations = new(new IntegrationCredentials(Path.Combine(dataDirectory, "Integrations")));
@@ -88,7 +90,7 @@ public partial class MainWindow : Window
         try
         {
             board.Store.EnableLegacyLocalActions();
-            CabinTemplate.UpdateMasterCommand(board.Store);
+            CabinTemplate.UpdateStockControls(board.Store, Resource);
         }
         catch (Exception error) when (LocalFailure(error)) { actionMigrationFailed = true; }
         actionIcons = new(board.Assets);
@@ -359,7 +361,7 @@ public partial class MainWindow : Window
         header.Children.Add(commands);
         commands.Children.Add(Button("＋ " + Resource("EditorAddButton"), NewButton));
         if (page.IsCabin)
-            commands.Children.Add(Button(Resource("CabinTemplate"), () => ChangeCabin(true, restore: true)));
+            commands.Children.Add(Button(Resource("CabinReset"), () => ChangeCabin(true, restore: true)));
         commands.Children.Add(MenuButton(Resource("EditorPageOrFolder"),
             (Resource("EditorNewPage"), () => AddPage(false)), (Resource("EditorNewFolder"), () => AddPage(true))));
         commands.Children.Add(MenuButton(Resource("EditorEditButton"), EditOptions()));

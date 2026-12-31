@@ -413,6 +413,7 @@
   <data name="CabinMode" xml:space="preserve"><value>Modo cabina</value></data>
   <data name="CabinClassic" xml:space="preserve"><value>Botonera clásica</value></data>
   <data name="CabinTemplate" xml:space="preserve"><value>Cabina Star Citizen</value></data>
+  <data name="CabinReset" xml:space="preserve"><value>Restablecer</value></data>
   <data name="CabinRestoreMessage" xml:space="preserve"><value>¿Restaurar la cabina predeterminada? Se reemplazarán los controles de cabina de esta página. La botonera clásica se conservará.</value></data>
   <data name="CabinComponent" xml:space="preserve"><value>Tipo de componente</value></data>
   <data name="CabinWidth" xml:space="preserve"><value>Ancho (%)</value></data>

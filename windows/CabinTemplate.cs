@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace WolfDeck;
@@ -48,41 +49,112 @@ internal static class CabinTemplate
             string name = "Cabin_" + id;
             var art = new ButtonArt(color, color, "#E4F6FF", Icon: DeckIcons.All.ContainsKey(icon) ? icon : null,
                 IconColor: id == "hull" ? "#5AD6BB" : "#62CBFF");
-            buttons.Add(new(Guid.NewGuid(), buttons.Count, localize(name), art,
+            var button = new DeckButton(Guid.NewGuid(), buttons.Count, localize(name), art,
                 group == "system" ? art with { Color = "#153342", Accent = "#153342" } : null,
-                steps.ToArray(), [], Cabin: new(group, name)));
+                steps.ToArray(), [], Cabin: new(group, name));
+            buttons.Add(button with { Defaults = Describe(id, button) });
         }
     }
 
-    internal static void UpdateMasterCommand(BoardStore store) => store.Update(document =>
+    private static string Fingerprint<T>(T value) => Convert.ToHexString(SHA256.HashData(
+        JsonSerializer.SerializeToUtf8Bytes(value, BoardStore.Json)));
+
+    private static string Content(DeckButton button) => Fingerprint(new
     {
+        Caption = button.Cabin?.LabelKey ?? button.Label,
+        Tap = button.Tap.Select(a => new { a.Kind, a.Target, a.Momentary }),
+        Hold = button.Hold.Select(a => new { a.Kind, a.Target, a.Momentary })
+    });
+
+    private static string Appearance(DeckButton button) => Fingerprint(new { button.Art, button.ActiveArt, button.AutoIcon });
+
+    private static CabinDefaults Describe(string id, DeckButton button) => new(id, Content(button), Appearance(button));
+
+    internal static DeckButton RefreshStock(DeckButton button, DeckButton stock)
+    {
+        var current = stock.Defaults!;
+        if (button.Defaults is not { } previous)
+        {
+            if (button.Cabin?.LabelKey != stock.Cabin?.LabelKey || Content(button) != current.Content) return button;
+            return button with { Defaults = current with
+                { Appearance = Appearance(button) == current.Appearance ? current.Appearance : null } };
+        }
+
+        if (previous == current) return button;
+        var next = button;
+        if (previous.Content != current.Content && Content(button) == previous.Content)
+        {
+            next = next with
+            {
+                Label = stock.Label,
+                Cabin = next.Cabin! with { LabelKey = stock.Cabin!.LabelKey },
+                Tap = CarryPermissions(button.Tap, stock.Tap),
+                Hold = CarryPermissions(button.Hold, stock.Hold)
+            };
+        }
+        bool updateAppearance = previous.Appearance != current.Appearance && previous.Appearance == Appearance(button);
+        if (updateAppearance)
+            next = next with { Art = stock.Art, ActiveArt = stock.ActiveArt, AutoIcon = stock.AutoIcon };
+        return next with
+        {
+            Defaults = previous with
+            {
+                Content = Content(next) == current.Content ? current.Content : previous.Content,
+                Appearance = updateAppearance ? current.Appearance : previous.Appearance
+            }
+        };
+
+        BoardAction[] CarryPermissions(BoardAction[] old, BoardAction[] replacement) => replacement.Select((a, i) =>
+        {
+            if (IntegrationSpec.IsDisplay(a.Kind)) return a;
+            var match = old.FirstOrDefault(b => b.Kind == a.Kind && b.Target == a.Target);
+            if (match is null && i < old.Length && old[i].Kind == a.Kind) match = old[i];
+            return a with { Approved = match is not null && button.Allows(match) };
+        }).ToArray();
+    }
+
+    internal static void UpdateStockControls(BoardStore store, Func<string, string> localize) => store.Update(document =>
+    {
+        var stocks = Create(localize).ToDictionary(b => b.Defaults!.Id, StringComparer.Ordinal);
         static bool IsOriginal(DeckButton button) =>
             button.Cabin is { Group: "command", LabelKey: "Cabin_quantum" } &&
             button.Tap is [{ Kind: "sc_metric", Target: "quantum_state" },
-                           { Kind: "sc_action", Target: "v_toggle_qdrive_engagement" }] &&
+                           { Kind: "sc_action", Target: "v_toggle_qdrive_engagement" or "v_master_mode_cycle" }] &&
             button.Hold.Length == 0;
 
-        if (!document.Profiles.SelectMany(p => p.Pages).SelectMany(p => p.AllButtons).Any(IsOriginal))
-            return document;
-
-        static DeckButton Replace(DeckButton button) => IsOriginal(button) ? button with
+        DeckButton Replace(DeckButton button)
         {
-            Label = "Master Mode",
-            Cabin = button.Cabin! with { LabelKey = "Cabin_masterCommand" },
-            Tap = [button.Tap[0] with { Target = "master" },
-                   button.Tap[1] with { Target = "v_master_mode_cycle" }]
-        } : button;
-
-        return document with
-        {
-            Profiles = document.Profiles.Select(profile => profile with
-            {
-                Pages = profile.Pages.Select(page => page with
+            if (button.Cabin is not { } widget) return button;
+            if (IsOriginal(button))
+                button = button with
                 {
-                    Buttons = page.Buttons.Select(Replace).ToArray(),
-                    AlternateButtons = page.AlternateButtons?.Select(Replace).ToArray()
-                }).ToArray()
+                    Label = localize("Cabin_masterCommand"),
+                    Cabin = widget with { LabelKey = "Cabin_masterCommand" },
+                    Tap = [button.Tap[0] with { Target = "master" },
+                           button.Tap[1] with { Target = "v_master_mode_cycle" }]
+                };
+            string? id = button.Defaults?.Id ??
+                (button.Cabin!.LabelKey is { } key && key.StartsWith("Cabin_", StringComparison.Ordinal) ? key[6..] : null);
+            return id is not null && stocks.TryGetValue(id, out var stock) ? RefreshStock(button, stock) : button;
+        }
+
+        bool changed = false;
+        DeckButton[] ReplaceButtons(DeckButton[] buttons)
+        {
+            var result = buttons.Select(Replace).ToArray();
+            if (result.SequenceEqual(buttons)) return buttons;
+            changed = true;
+            return result;
+        }
+        var profiles = document.Profiles.Select(profile => profile with
+        {
+            Pages = profile.Pages.Select(page => page with
+            {
+                Buttons = page.IsCabin ? ReplaceButtons(page.Buttons) : page.Buttons,
+                AlternateButtons = !page.IsCabin && page.AlternateButtons is { } alternate
+                    ? ReplaceButtons(alternate) : page.AlternateButtons
             }).ToArray()
-        };
+        }).ToArray();
+        return changed ? document with { Profiles = profiles } : document;
     });
 }

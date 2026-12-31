@@ -3,6 +3,11 @@ package com.wolfdeck.app
 import org.json.JSONObject
 import java.util.UUID
 
+private fun JSONObject.vehicleText(field: String): String? =
+    (opt(field) as? String)?.takeIf { value ->
+        value.isNotBlank() && value.length <= 128 && value.none { it.isISOControl() }
+    }
+
 internal data class TileArt(
     val color: String, val accent: String, val textColor: String, val font: String, val size: Int,
     val textPosition: String, val fit: String, val scale: Int, val x: Int, val y: Int, val asset: String?,
@@ -11,7 +16,7 @@ internal data class TileArt(
 )
 
 internal data class TileReading(val available: Boolean, val value: Double?, val unit: String, val active: Boolean?,
-    val status: String? = null)
+    val status: String? = null, val vehicleName: String? = null, val vehicleManufacturer: String? = null)
 internal data class CabinWidget(val group: String, val labelKey: String?, val height: Int, val width: Int)
 internal data class DeckTile(val id: UUID, val slot: Int, val label: String, val art: TileArt,
     val reading: TileReading? = null, val cabin: CabinWidget? = null, val authorized: Boolean = false,
@@ -52,7 +57,8 @@ internal data class DeckState(
                 val reading = value.optJSONObject("reading")?.let {
                     TileReading(it.getBoolean("available"), it.optDouble("value").takeIf(Double::isFinite),
                         it.optString("unit").take(10), if (it.isNull("active")) null else it.getBoolean("active"),
-                        if (it.isNull("status")) null else it.getString("status").takeIf { key -> key.matches(Regex("[A-Za-z]{1,16}")) })
+                        if (it.isNull("status")) null else it.getString("status").takeIf { key -> key.matches(Regex("[A-Za-z]{1,16}")) },
+                        it.vehicleText("vehicleName"), it.vehicleText("vehicleManufacturer"))
                 }
                 val cabin = value.optJSONObject("cabin")?.let {
                     CabinWidget(it.optString("group", "command"), it.optString("labelKey", "").takeIf { key -> key.startsWith("Cabin_") },

@@ -1,7 +1,11 @@
+using System.Text.Json.Serialization;
+
 namespace WolfDeck;
 
 internal sealed record TileReading(bool Available, double? Value = null, string Unit = "", bool? Active = null,
-    string? Status = null)
+    string? Status = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? VehicleName = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? VehicleManufacturer = null)
 {
     internal static TileReading Missing { get; } = new(false);
     internal static TileReading State(bool active) => new(true, Active: active);

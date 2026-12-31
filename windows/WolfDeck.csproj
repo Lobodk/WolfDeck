@@ -8,7 +8,8 @@
     <ApplicationIcon>../assets/brand/wolfdeck.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Version>0.12.4</Version>
-    <FileVersion>0.12.4.0</FileVersion>
+    <InformationalVersion>0.12.4b</InformationalVersion>
+    <FileVersion>0.12.4.2</FileVersion>
     <Product>WolfDeck</Product>
     <AssemblyTitle>WolfDeck</AssemblyTitle>
     <Description>Botonera local para Windows y Android</Description>

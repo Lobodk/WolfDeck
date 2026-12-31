@@ -17,8 +17,8 @@ public partial class MainWindow
     private void ChangeCabin(bool cabin, bool restore)
     {
         var (profile, page) = Selection();
-        if (restore && !Dialog(Resource("CabinTemplate"), Resource("CabinRestoreMessage"), new StackPanel(),
-            Resource("EditorRestoreIcon"), () => true)) return;
+        if (restore && !Dialog(Resource("CabinReset"), Resource("CabinRestoreMessage"), new StackPanel(),
+            Resource("CabinReset"), () => true)) return;
         if (!restore && cabin == page.IsCabin) return;
         var next = restore ? page with { Buttons = CabinTemplate.Create(Resource) } : page with
         {
@@ -109,7 +109,21 @@ public partial class MainWindow
             18, "#5AD6BB");
         DockPanel.SetDock(status, Dock.Right);
         title.Children.Add(status);
-        title.Children.Add(Label(Resource("CabinHeading"), 27, "#E4F6FF", true));
+        var heading = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        heading.Children.Add(Label(Resource("CabinHeading"), 27, "#E4F6FF", true));
+        var ship = entries.Select(e => e.Reading).FirstOrDefault(r =>
+            r is { Available: true } && (r.VehicleName is not null || r.VehicleManufacturer is not null));
+        if (ship is not null)
+        {
+            string identity = string.Join(" · ", new[] { ship.VehicleName, ship.VehicleManufacturer }
+                .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase));
+            var subtitle = Label(identity, 16, "#AFC2D2");
+            subtitle.TextWrapping = TextWrapping.NoWrap;
+            subtitle.TextTrimming = TextTrimming.CharacterEllipsis;
+            subtitle.ToolTip = identity;
+            heading.Children.Add(subtitle);
+        }
+        title.Children.Add(heading);
         content.Children.Add(title);
         AddRows(content, "metric", width < 330 ? 2 : 3, 114, gap);
 

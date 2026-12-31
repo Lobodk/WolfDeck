@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## v0.12.4b
+
+- La cabina muestra el modelo y el fabricante cuando la telemetría oficial los entrega. El velocímetro conserva su escala de 1.700 m/s.
+- «Restablecer» restaura solo la cabina de la página seleccionada. Los mandos de serie ya presentes pueden incorporar cambios de plantilla conservando los ajustes personalizados.
+- The cockpit shows the model and manufacturer when available from official telemetry. The speedometer retains its 1,700 m/s scale.
+- Reset restores only the selected page’s cockpit. Existing default controls can receive template changes while keeping custom settings.
+
 ## v0.12.4
 
 - El mando inferior «Cuántico» de la cabina cambia a «Master Mode» y utiliza `v_master_mode_cycle`. Se actualizan los mandos originales de cabinas existentes y se conservan los personalizados.

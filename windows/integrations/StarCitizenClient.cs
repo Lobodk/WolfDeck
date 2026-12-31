@@ -120,7 +120,11 @@ internal sealed class StarCitizenClient(int port = 2942) : IDisposable
         var instruments = Message(flight, 3);
         if (!instruments.IsEmpty)
         {
-            result["speed"] = TileReading.Number(Float(instruments, 1), "m/s");
+            result["speed"] = TileReading.Number(Float(instruments, 1), "m/s") with
+            {
+                VehicleName = VehicleText(ship, 1),
+                VehicleManufacturer = VehicleText(ship, 3)
+            };
             result["fuel"] = Ratio(Float(instruments, 2));
             if (Field(instruments, 3, 5).Number != 0) result["quantum"] = Ratio(Float(instruments, 3));
             if (Field(instruments, 6, 5).Number != 0) result["altitude"] = TileReading.Number(Float(instruments, 6), "m");
@@ -194,6 +198,12 @@ internal sealed class StarCitizenClient(int port = 2942) : IDisposable
         var message = Message(data, number);
         return message.Length <= 128 ? Encoding.UTF8.GetString(message.Span) : "";
     }
+    private static string? VehicleText(ReadOnlyMemory<byte> data, int number)
+    {
+        string value = Text(data, number).Trim();
+        return value.Length > 0 && !value.Any(char.IsControl) ? value : null;
+    }
+
     private static ProtoField Field(ReadOnlyMemory<byte> data, int number, int wire) =>
         Fields(data).FirstOrDefault(f => f.Number == number && f.Wire == wire);
 

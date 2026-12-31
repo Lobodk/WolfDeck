@@ -412,6 +412,7 @@
   <data name="CabinMode" xml:space="preserve"><value>Cockpit mode</value></data>
   <data name="CabinClassic" xml:space="preserve"><value>Classic deck</value></data>
   <data name="CabinTemplate" xml:space="preserve"><value>Star Citizen cockpit</value></data>
+  <data name="CabinReset" xml:space="preserve"><value>Reset</value></data>
   <data name="CabinRestoreMessage" xml:space="preserve"><value>Restore the default cockpit? This replaces the cockpit controls on this page and keeps the classic deck.</value></data>
   <data name="CabinComponent" xml:space="preserve"><value>Component type</value></data>
   <data name="CabinWidth" xml:space="preserve"><value>Width (%)</value></data>

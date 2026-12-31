@@ -2,7 +2,7 @@
 
 ![Logotipo de WolfDeck](assets/brand/wolfdeck.png)
 
-# WolfDeck · v0.12.4
+# WolfDeck · v0.12.4b
 
 Modo Cabina Star Citizen incorpora 19 componentes personalizables con acciones e indicadores preconfigurados. Se adapta a móviles y tablets y permite importar y exportar diseños conservando la botonera clásica. Pendientes las pruebas en un teléfono físico y la telemetría en vuelo.
 
@@ -14,10 +14,10 @@ Convierte un móvil o una tablet Android en una botonera para controlar tu PC Wi
 
 | Plataforma | Requisitos | Archivo |
 |---|---|---|
-| Windows | Windows 11 x64 o Windows 10 x64 22H2. Runtime .NET incluido. | [Instalador](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4/WolfDeck-Setup-x64.exe) · [ZIP portable](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4/WolfDeck-Portable-x64.zip) |
-| Android | Android 10 (API 29) o posterior. Cámara para leer el QR. | [APK Release firmado](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4/WolfDeck-Android.apk) |
+| Windows | Windows 11 x64 o Windows 10 x64 22H2. Runtime .NET incluido. | [Instalador](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/WolfDeck-Setup-x64.exe) · [ZIP portable](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/WolfDeck-Portable-x64.zip) |
+| Android | Android 10 (API 29) o posterior. Cámara para leer el QR. | [APK Release firmado](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/WolfDeck-Android.apk) |
 
-[Notas de lanzamiento](docs/releases/v0.12.4.md) · [Sumas SHA-256](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4/SHA256SUMS.txt)
+[Notas de lanzamiento](docs/releases/v0.12.4b.md) · [Sumas SHA-256](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/SHA256SUMS.txt)
 
 El editor Windows y la botonera Android comparten una biblioteca local de iconos vectoriales. Para actualizar desde v0.9.1 con el instalador, selecciona **Estable** en **Ajustes → Actualizaciones**. El instalador conserva los datos de las instalaciones existentes y carece de firma Authenticode. WolfDeck comprueba Ed25519, tamaño y SHA-256 antes de instalar una actualización.
 

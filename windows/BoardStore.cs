@@ -30,7 +30,8 @@ internal sealed record ButtonArt(string Color = "#14283C", string Accent = "#102
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? StatusColor = null);
 internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art, ButtonArt? ActiveArt,
     BoardAction[] Tap, BoardAction[] Hold, bool Enabled = false, string? AutoIcon = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CabinWidget? Cabin = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CabinWidget? Cabin = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CabinDefaults? Defaults = null)
 {
     internal bool Allows(BoardAction action) => action.Approved ?? Enabled;
     internal BoardAction? MomentaryAction => Tap is [{ Kind: "key", Momentary: true } action] &&
@@ -85,11 +86,12 @@ internal sealed record DeckButton(Guid Id, int Slot, string Label, ButtonArt Art
 
     internal DeckButton WithoutApprovals() => this with
     {
-        Enabled = false, Tap = Tap.Select(a => a with { Approved = null }).ToArray(),
+        Enabled = false, Defaults = null, Tap = Tap.Select(a => a with { Approved = null }).ToArray(),
         Hold = Hold.Select(a => a with { Approved = null }).ToArray()
     };
 }
 internal sealed record CabinWidget(string Group, string? LabelKey = null, int Height = 100, int Width = 100);
+internal sealed record CabinDefaults(string Id, string Content, string? Appearance);
 internal sealed record DeckPage(Guid Id, string Name, Guid? Parent, DeckButton[] Buttons,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsCabin = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DeckButton[]? AlternateButtons = null)
@@ -256,6 +258,9 @@ internal sealed class BoardStore
                     b.Cabin is { } widget && (widget.Group is not ("metric" or "system" or "atc" or "speed" or "instrument" or "command") ||
                         widget.Height is < 75 or > 180 || widget.Width is < 75 or > 180 ||
                         widget.LabelKey is not null && !Text(widget.LabelKey, 45)) ||
+                    b.Defaults is { } defaults && (b.Cabin is null ||
+                        defaults.Id is not { Length: > 0 and <= 32 } || !defaults.Id.All(char.IsAsciiLetterOrDigit) ||
+                        !IsFingerprint(defaults.Content) || defaults.Appearance is not null && !IsFingerprint(defaults.Appearance)) ||
                     b.AutoIcon is not null && !BoardAssets.ValidId(b.AutoIcon))
                     throw new InvalidDataException("Invalid button or action.");
             }
@@ -270,6 +275,8 @@ internal sealed class BoardStore
 
     private static bool Text(string? text, int limit) =>
         text is not null && text.Length <= limit && text.All(c => !char.IsControl(c));
+
+    private static bool IsFingerprint(string? value) => value is { Length: 64 } && value.All(char.IsAsciiHexDigit);
 
     private static bool Art(ButtonArt? a) => a is not null &&
         new[] { a.Color, a.Accent, a.TextColor }.All(c => c is not null && Color.IsMatch(c)) &&
