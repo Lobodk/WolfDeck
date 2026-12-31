@@ -393,6 +393,7 @@
   <data name="Cabin_doors" xml:space="preserve"><value>Compuertas</value></data>
   <data name="Cabin_locks" xml:space="preserve"><value>Bloqueo</value></data>
   <data name="Cabin_quantum" xml:space="preserve"><value>Cuántico</value></data>
+  <data name="Cabin_masterCommand" xml:space="preserve"><value>Master Mode</value></data>
   <data name="CabinState_Active" xml:space="preserve"><value>ACTIVO</value></data>
   <data name="CabinState_Inactive" xml:space="preserve"><value>INACTIVO</value></data>
   <data name="CabinState_Off" xml:space="preserve"><value>Apagado</value></data>

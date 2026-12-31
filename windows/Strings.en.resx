@@ -392,6 +392,7 @@
   <data name="Cabin_doors" xml:space="preserve"><value>Doors</value></data>
   <data name="Cabin_locks" xml:space="preserve"><value>Locks</value></data>
   <data name="Cabin_quantum" xml:space="preserve"><value>Quantum</value></data>
+  <data name="Cabin_masterCommand" xml:space="preserve"><value>Master Mode</value></data>
   <data name="CabinState_Active" xml:space="preserve"><value>ACTIVE</value></data>
   <data name="CabinState_Inactive" xml:space="preserve"><value>INACTIVE</value></data>
   <data name="CabinState_Off" xml:space="preserve"><value>Off</value></data>

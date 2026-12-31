@@ -91,6 +91,7 @@
     <string name="cabin_doors">Doors</string>
     <string name="cabin_locks">Locks</string>
     <string name="cabin_quantum">Quantum</string>
+    <string name="cabin_mastercommand">Master Mode</string>
     <string name="cabin_state_active">ACTIVE</string>
     <string name="cabin_state_inactive">INACTIVE</string>
     <string name="cabin_state_off">Off</string>

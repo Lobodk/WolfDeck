@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## v0.12.4
+
+- El mando inferior «Cuántico» de la cabina cambia a «Master Mode» y utiliza `v_master_mode_cycle`. Se actualizan los mandos originales de cabinas existentes y se conservan los personalizados.
+- The cockpit’s bottom Quantum control becomes Master Mode and uses `v_master_mode_cycle`. Existing default controls are updated and custom controls are preserved.
+
 ## v0.12.3
 
 - Los botones con un único atajo pueden mantener la combinación hasta soltar el botón. Windows libera las teclas si el dispositivo pierde la conexión o deja de renovar la pulsación.

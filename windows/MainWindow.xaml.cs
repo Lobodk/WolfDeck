@@ -85,7 +85,11 @@ public partial class MainWindow : Window
         integrations = new(new IntegrationCredentials(Path.Combine(dataDirectory, "Integrations")));
         board = new(new BoardStore(directory), new BoardAssets(Path.Combine(directory, "media")), integrations);
         bool actionMigrationFailed = false;
-        try { board.Store.EnableLegacyLocalActions(); }
+        try
+        {
+            board.Store.EnableLegacyLocalActions();
+            CabinTemplate.UpdateMasterCommand(board.Store);
+        }
         catch (Exception error) when (LocalFailure(error)) { actionMigrationFailed = true; }
         actionIcons = new(board.Assets);
         devices = new(Path.Combine(dataDirectory, "PairedDevices"));

@@ -13,10 +13,10 @@ internal static class CabinTemplate
         ["altitude"] = "altitude", ["heading"] = "heading", ["master"] = "master", ["boost"] = "boost",
         ["power"] = "power", ["engines"] = "engines", ["shields"] = "shields_power",
         ["lights"] = "lights", ["weapons"] = "weapons", ["vtol"] = "vtol",
-        ["gear"] = "gear", ["doors"] = "doors", ["locks"] = "locks", ["quantum"] = "quantum_state"
+        ["gear"] = "gear", ["doors"] = "doors", ["locks"] = "locks", ["masterCommand"] = "master"
     };
 
-    internal static string[] Telemetry => Metrics.Values.Distinct().ToArray();
+    internal static string[] Telemetry => [.. Metrics.Values.Distinct(), "quantum_state"];
 
     internal static DeckButton[] Create(Func<string, string> localize)
     {
@@ -44,7 +44,7 @@ internal static class CabinTemplate
                     throw new InvalidOperationException("The cockpit references an unknown official action.");
                 steps.Add(new("sc_action", target, Approved: true));
             }
-            string icon = "cabin_" + id;
+            string icon = "cabin_" + (item.TryGetProperty("icon", out var iconOverride) ? iconOverride.GetString() : id);
             string name = "Cabin_" + id;
             var art = new ButtonArt(color, color, "#E4F6FF", Icon: DeckIcons.All.ContainsKey(icon) ? icon : null,
                 IconColor: id == "hull" ? "#5AD6BB" : "#62CBFF");
@@ -53,4 +53,36 @@ internal static class CabinTemplate
                 steps.ToArray(), [], Cabin: new(group, name)));
         }
     }
+
+    internal static void UpdateMasterCommand(BoardStore store) => store.Update(document =>
+    {
+        static bool IsOriginal(DeckButton button) =>
+            button.Cabin is { Group: "command", LabelKey: "Cabin_quantum" } &&
+            button.Tap is [{ Kind: "sc_metric", Target: "quantum_state" },
+                           { Kind: "sc_action", Target: "v_toggle_qdrive_engagement" }] &&
+            button.Hold.Length == 0;
+
+        if (!document.Profiles.SelectMany(p => p.Pages).SelectMany(p => p.AllButtons).Any(IsOriginal))
+            return document;
+
+        static DeckButton Replace(DeckButton button) => IsOriginal(button) ? button with
+        {
+            Label = "Master Mode",
+            Cabin = button.Cabin! with { LabelKey = "Cabin_masterCommand" },
+            Tap = [button.Tap[0] with { Target = "master" },
+                   button.Tap[1] with { Target = "v_master_mode_cycle" }]
+        } : button;
+
+        return document with
+        {
+            Profiles = document.Profiles.Select(profile => profile with
+            {
+                Pages = profile.Pages.Select(page => page with
+                {
+                    Buttons = page.Buttons.Select(Replace).ToArray(),
+                    AlternateButtons = page.AlternateButtons?.Select(Replace).ToArray()
+                }).ToArray()
+            }).ToArray()
+        };
+    });
 }

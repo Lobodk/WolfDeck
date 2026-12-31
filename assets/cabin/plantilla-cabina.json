@@ -186,10 +186,11 @@
       "field": "vehicle.state.doors.lock_state"
     },
     {
-      "id": "quantum",
-      "label": "Cuántico",
-      "action": "v_toggle_qdrive_engagement",
-      "field": "vehicle.state.quantum_travel.state"
+      "id": "masterCommand",
+      "label": "Master Mode",
+      "action": "v_master_mode_cycle",
+      "field": "vehicle.state.master_mode.mode",
+      "icon": "quantum"
     }
   ],
   "notes": [

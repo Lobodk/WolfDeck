@@ -91,6 +91,7 @@
     <string name="cabin_doors">Compuertas</string>
     <string name="cabin_locks">Bloqueo</string>
     <string name="cabin_quantum">Cuántico</string>
+    <string name="cabin_mastercommand">Master Mode</string>
     <string name="cabin_state_active">ACTIVO</string>
     <string name="cabin_state_inactive">INACTIVO</string>
     <string name="cabin_state_off">Apagado</string>
