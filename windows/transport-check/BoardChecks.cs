@@ -137,6 +137,7 @@ internal static class BoardChecks
         Check(sink.Held.Count == 0, "cancellation did not release the acquired key");
         await CheckMomentaryShortcut(token);
         await CheckProfileSwitch(root, token);
+        await CheckMobileSelection(root, token);
         Console.WriteLine("PASS board save, per-device snapshot/delta, stale revision, navigation, safe import and key release");
     }
 
@@ -238,6 +239,61 @@ internal static class BoardChecks
             (await Get(restarted, other)).GetProperty("profileName").GetString() == first.Name,
             "device assignments or common profile did not survive a restart");
         Console.WriteLine("PASS profile switch on next board.get, two independent assignments, folder media and reconnect");
+    }
+
+    private static async Task CheckMobileSelection(string root, CancellationToken token)
+    {
+        var path = Path.Combine(root, "mobile-selection");
+        var store = new BoardStore(path);
+        var assets = new BoardAssets(Path.Combine(path, "media"));
+        var classic = new DeckButton(Guid.NewGuid(), 0, "Opening", new(), null, [], []);
+        var cabin = classic with { Id = Guid.NewGuid(), Label = "Cabin tile", Cabin = new("command") };
+        var first = store.Snapshot().Document.Profiles[0];
+        first = first with { Pages = [first.Pages[0] with { Buttons = [classic], AlternateButtons = [cabin] }] };
+        var second = BoardStore.NewProfile("Streaming", "Live");
+        var phone = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        store.Update(d => d with { Profiles = [first, second] });
+        var runtime = new BoardRuntime(store, assets);
+
+        async Task<JsonElement> Get(BoardRuntime board, Guid device) =>
+            AsJson(await board.Handle(device, "board.get", AsJson(new { revision = "" }), token));
+        async Task<string?> Select(string kind, string value, JsonElement snapshot) =>
+            AsJson(await runtime.Handle(phone, "board.select", AsJson(new
+            {
+                kind, value, revision = snapshot.GetProperty("revision").GetString()
+            }), token)).GetProperty("status").GetString();
+        static Guid Cell(JsonElement snapshot) => snapshot.GetProperty("cells")[0].GetProperty("id").GetGuid();
+
+        var before = await Get(runtime, phone);
+        Check(before.GetProperty("profiles").GetArrayLength() == 2 &&
+            before.GetProperty("canShowClassic").GetBoolean() && before.GetProperty("canShowCabin").GetBoolean() &&
+            Cell(before) == classic.Id, "selector options are missing");
+        Check(await Select("mode", "cabin", before) == "ok", "cabin selection failed");
+        var after = await Get(runtime, phone);
+        Check(after.GetProperty("isCabin").GetBoolean() && Cell(after) == cabin.Id &&
+            Cell(await Get(runtime, other)) == classic.Id, "mode did not stay local to the phone");
+        Check(await Select("mode", "classic", before) == "denied", "stale selection was accepted");
+        var hiddenTile = AsJson(await runtime.Handle(phone, "board.press", AsJson(new
+        {
+            button = classic.Id, gesture = "tap", revision = after.GetProperty("revision").GetString()
+        }), token));
+        Check(hiddenTile.GetProperty("status").GetString() == "denied", "hidden classic tile accepted in cabin");
+        Check(await Select("mode", "classic", after) == "ok" && Cell(await Get(runtime, phone)) == classic.Id,
+            "returning to classic failed");
+        Check(await Select("profile", second.Id.ToString(), await Get(runtime, phone)) == "ok" &&
+            (await Get(runtime, phone)).GetProperty("profileId").GetGuid() == second.Id &&
+            (await Get(runtime, other)).GetProperty("profileId").GetGuid() == first.Id,
+            "profile switch changed the wrong device");
+        var selected = await Get(runtime, phone);
+        Check(!selected.GetProperty("canShowCabin").GetBoolean() &&
+            await Select("mode", "cabin", selected) == "denied", "unconfigured cabin accepted");
+        var restarted = new BoardRuntime(new BoardStore(path), assets);
+        Check((await Get(restarted, phone)).GetProperty("profileId").GetGuid() == second.Id &&
+            (await Get(restarted, other)).GetProperty("profileId").GetGuid() == first.Id &&
+            store.Snapshot().Document.Profiles[0].Pages[0].AlternateButtons?[0].Id == cabin.Id,
+            "profile did not persist or mode altered the saved design");
+        Console.WriteLine("PASS mobile profile and mode selection, isolation, persistence and stale/hidden command rejection");
     }
 
     internal static BoardRuntime CreateEmulatorBoard(string directory, string fixtures)

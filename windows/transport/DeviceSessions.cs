@@ -257,9 +257,9 @@ public sealed class DeviceSessions(Func<Guid, byte[], bool> authenticate, Func<G
             var payload = root.GetProperty("payload");
             if (id == Guid.Empty || payload.ValueKind != JsonValueKind.Object) return false;
             Guid? op = operation.ValueKind == JsonValueKind.Null ? null : operation.GetGuid();
-            bool needsOperation = type is "sim.pulse" or "sim.hold" or "sim.release" or "board.press" or "board.navigate" ||
+            bool needsOperation = type is "sim.pulse" or "sim.hold" or "sim.release" or "board.press" or "board.navigate" or "board.select" ||
                 type == "board.key" && (payload.GetProperty("phase").GetString() is "start" or "end");
-            if (type is not ("session.ping" or "sim.pulse" or "sim.hold" or "sim.renew" or "sim.release" or "board.get" or "board.press" or "board.navigate" or "board.key") ||
+            if (type is not ("session.ping" or "sim.pulse" or "sim.hold" or "sim.renew" or "sim.release" or "board.get" or "board.press" or "board.navigate" or "board.select" or "board.key") ||
                 needsOperation != (op is not null) || op == Guid.Empty)
                 return false;
             var names = payload.EnumerateObject().Select(x => x.Name).Order(StringComparer.Ordinal).ToArray();
@@ -272,6 +272,18 @@ public sealed class DeviceSessions(Func<Guid, byte[], bool> authenticate, Func<G
             {
                 if (!names.SequenceEqual(["direction", "revision"]) || payload.GetProperty("direction").GetString() is not ("previous" or "next") ||
                     payload.GetProperty("revision").GetString() is not { Length: <= 64 }) return false;
+            }
+            else if (type == "board.select")
+            {
+                if (!names.SequenceEqual(["kind", "revision", "value"]) ||
+                    payload.GetProperty("revision").GetString() is not { Length: <= 64 }) return false;
+                string? value = payload.GetProperty("value").GetString();
+                if (payload.GetProperty("kind").GetString() switch
+                    {
+                        "profile" => value is not { Length: 36 } || !Guid.TryParseExact(value, "D", out var selected) || selected == Guid.Empty,
+                        "mode" => value is not ("classic" or "cabin"),
+                        _ => true
+                    }) return false;
             }
             else if (type == "board.press")
             {

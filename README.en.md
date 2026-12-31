@@ -2,7 +2,7 @@
 
 ![WolfDeck logo](assets/brand/wolfdeck.png)
 
-# WolfDeck · v0.12.4b
+# WolfDeck · v0.12.5
 
 **Turn your Android phone or tablet into a customizable control deck for Windows.** WolfDeck is an independent Stream Deck-style alternative for desktop control, streaming, and quick access to keyboard shortcuts.
 
@@ -16,10 +16,10 @@ Arrange your keys in the Windows editor and use your profiles on Android. Launch
 
 | Platform | Requirements | File |
 |---|---|---|
-| Windows | Windows 11 x64 or Windows 10 x64 22H2. .NET runtime included. | [Installer](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/WolfDeck-Setup-x64.exe) · [Portable ZIP](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/WolfDeck-Portable-x64.zip) |
-| Android | Android 10 (API 29) or later. Camera for QR scanning. | [Signed Release APK](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/WolfDeck-Android.apk) |
+| Windows | Windows 11 x64 or Windows 10 x64 22H2. .NET runtime included. | [Installer](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.5/WolfDeck-Setup-x64.exe) · [Portable ZIP](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.5/WolfDeck-Portable-x64.zip) |
+| Android | Android 10 (API 29) or later. Camera for QR scanning. | [Signed Release APK](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.5/WolfDeck-Android.apk) |
 
-[Release notes](docs/releases/v0.12.4b.md) · [SHA-256 checksums](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/SHA256SUMS.txt)
+[Release notes](docs/releases/v0.12.5.md) · [SHA-256 checksums](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.5/SHA256SUMS.txt)
 
 The Windows editor and Android deck share a local vector icon library. To check for updates, select **Stable** in **Settings → Updates**. WolfDeck verifies Ed25519, size, and SHA-256 before installing an update.
 

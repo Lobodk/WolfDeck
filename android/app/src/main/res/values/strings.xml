@@ -36,6 +36,11 @@
     <string name="lan_ack">Acción simulada confirmada.</string>
     <string name="deck_devices">Dispositivos</string>
     <string name="deck_settings">Ajustes</string>
+    <string name="deck_select_profile">Perfil</string>
+    <string name="deck_select_mode">Modos</string>
+    <string name="deck_mode_classic">Stream Deck</string>
+    <string name="deck_mode_cabin">Modo Cabina</string>
+    <string name="deck_selection_failed">No se pudo cambiar el perfil o el modo. Vuelve a intentarlo.</string>
     <string name="deck_board">Botonera</string>
     <string name="deck_action_failed">El PC no pudo ejecutar esta acción o no está autorizada.</string>
     <string name="deck_awake">Mantener pantalla activa</string>

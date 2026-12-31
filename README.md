@@ -2,7 +2,7 @@
 
 ![Logotipo de WolfDeck](assets/brand/wolfdeck.png)
 
-# WolfDeck · v0.12.4b
+# WolfDeck · v0.12.5
 
 **Convierte tu móvil o tablet Android en una botonera táctil personalizable para Windows.** WolfDeck es una alternativa independiente a las botoneras tipo Stream Deck para controlar tu escritorio, hacer streaming y tener tus atajos a mano.
 
@@ -16,10 +16,10 @@ Organiza tus teclas desde el editor de Windows y usa tus perfiles en Android. Pu
 
 | Plataforma | Requisitos | Archivo |
 |---|---|---|
-| Windows | Windows 11 x64 o Windows 10 x64 22H2. Runtime .NET incluido. | [Instalador](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/WolfDeck-Setup-x64.exe) · [ZIP portable](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/WolfDeck-Portable-x64.zip) |
-| Android | Android 10 (API 29) o posterior. Cámara para leer el QR. | [APK Release firmado](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/WolfDeck-Android.apk) |
+| Windows | Windows 11 x64 o Windows 10 x64 22H2. Runtime .NET incluido. | [Instalador](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.5/WolfDeck-Setup-x64.exe) · [ZIP portable](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.5/WolfDeck-Portable-x64.zip) |
+| Android | Android 10 (API 29) o posterior. Cámara para leer el QR. | [APK Release firmado](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.5/WolfDeck-Android.apk) |
 
-[Notas de lanzamiento](docs/releases/v0.12.4b.md) · [Sumas SHA-256](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.4b/SHA256SUMS.txt)
+[Notas de lanzamiento](docs/releases/v0.12.5.md) · [Sumas SHA-256](https://github.com/Lobodk/WolfDeck/releases/download/v0.12.5/SHA256SUMS.txt)
 
 El editor Windows y la botonera Android comparten una biblioteca local de iconos vectoriales. Para buscar actualizaciones, selecciona **Estable** en **Ajustes → Actualizaciones**. WolfDeck comprueba Ed25519, tamaño y SHA-256 antes de instalar una actualización.
 

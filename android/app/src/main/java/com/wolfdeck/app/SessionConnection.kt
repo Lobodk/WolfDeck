@@ -25,6 +25,8 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
     private val keyHold = AtomicReference<KeyHold?>()
     private data class Navigation(val previous: Boolean, val revision: String)
     private val navigation = AtomicReference<Navigation?>()
+    private data class Selection(val kind: String, val value: String, val revision: String)
+    private val selection = AtomicReference<Selection?>()
     @Volatile private var assetRoute: PrivateLan.Route? = null
     @Volatile private var assetDevice: PairingCredentials.Device? = null
 
@@ -34,6 +36,7 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
         press.set(null)
         keyHold.set(null)
         navigation.set(null)
+        selection.set(null)
         client?.close()
     }
 
@@ -56,6 +59,14 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
 
     fun navigate(previous: Boolean, revision: String) {
         if (ready && !stopped) navigation.compareAndSet(null, Navigation(previous, revision))
+    }
+
+    fun select(kind: String, value: String, revision: String) {
+        if (ready && !stopped && selection.compareAndSet(null, Selection(kind, value, revision))) {
+            keyHold.set(null)
+            press.set(null)
+            navigation.set(null)
+        }
     }
 
     fun asset(cache: MediaCache, id: String): File? = cache.file(id, assetDevice, assetRoute, lan)
@@ -142,12 +153,14 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
                     else -> null
                 }
                 val operationHold = if (phase == "start") desired else sentHold
-                val simulate = phase == null && pulse.getAndSet(false)
-                val action = if (phase == null && !simulate) press.getAndSet(null) else null
-                val page = if (phase != null || simulate || action != null) null else navigation.getAndSet(null)
+                val choice = if (phase == null && view?.profiles?.isNotEmpty() == true) selection.getAndSet(null) else null
+                val simulate = phase == null && choice == null && pulse.getAndSet(false)
+                val action = if (phase == null && choice == null && !simulate) press.getAndSet(null) else null
+                val page = if (phase != null || choice != null || simulate || action != null) null else navigation.getAndSet(null)
                 val id = UUID.randomUUID().toString()
                 val type = when {
                     phase != null -> "board.key"
+                    choice != null -> "board.select"
                     simulate -> "sim.pulse"
                     action != null && !legacy -> "board.press"
                     page != null && !legacy -> "board.navigate"
@@ -165,11 +178,14 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
                     "board.navigate" -> checkNotNull(page).let {
                         JSONObject().put("direction", if (it.previous) "previous" else "next").put("revision", it.revision)
                     }
+                    "board.select" -> checkNotNull(choice).let {
+                        JSONObject().put("kind", it.kind).put("value", it.value).put("revision", it.revision)
+                    }
                     else -> JSONObject()
                 }
                 active.send(JSONObject().put("v", 1).put("type", type)
                     .put("id", id).put("sessionId", sessionId).put("seq", ++sequence)
-                    .put("operationId", if (simulate || type == "board.press" || type == "board.navigate" ||
+                    .put("operationId", if (simulate || type == "board.press" || type == "board.navigate" || type == "board.select" ||
                         phase == "start" || phase == "end") UUID.randomUUID().toString() else JSONObject.NULL)
                     .put("payload", body).toString())
                 val event = events.poll(5, TimeUnit.SECONDS)
@@ -191,6 +207,11 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
                     }
                     continue
                 }
+                if (type == "board.select") {
+                    if (result.getString("status") != "ok") status(R.string.deck_selection_failed)
+                    else status(R.string.lan_connected)
+                    continue
+                }
                 if (type == "board.get") {
                     when (result.getString("status")) {
                         "board" -> {
@@ -203,7 +224,7 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
                     status(R.string.deck_action_failed)
                 if (type != "board.press" && type != "board.navigate") {
                     val deadline = android.os.SystemClock.elapsedRealtime() + if (legacy) 2000 else 850
-                    while (!stopped && press.get() == null && navigation.get() == null && !pulse.get() &&
+                    while (!stopped && press.get() == null && navigation.get() == null && selection.get() == null && !pulse.get() &&
                         keyHold.get() == sentHold && android.os.SystemClock.elapsedRealtime() < deadline &&
                         (sentHold == null || android.os.SystemClock.elapsedRealtime() < renewAt)) {
                         val early = events.poll(40, TimeUnit.MILLISECONDS)
@@ -223,6 +244,7 @@ internal class SessionConnection(private val credentials: PairingCredentials, pr
             press.set(null)
             keyHold.set(null)
             navigation.set(null)
+            selection.set(null)
             assetRoute = null
             assetDevice = null
             boardChanged(null)

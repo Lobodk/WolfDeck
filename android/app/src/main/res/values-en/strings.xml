@@ -36,6 +36,11 @@
     <string name="lan_ack">Simulated action confirmed.</string>
     <string name="deck_devices">Devices</string>
     <string name="deck_settings">Settings</string>
+    <string name="deck_select_profile">Profile</string>
+    <string name="deck_select_mode">Modes</string>
+    <string name="deck_mode_classic">Stream Deck</string>
+    <string name="deck_mode_cabin">Cockpit Mode</string>
+    <string name="deck_selection_failed">Could not switch profile or mode. Try again.</string>
     <string name="deck_board">Deck</string>
     <string name="deck_action_failed">The PC could not perform this action or it is not authorized.</string>
     <string name="deck_awake">Keep screen on</string>

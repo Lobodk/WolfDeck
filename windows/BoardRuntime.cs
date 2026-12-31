@@ -19,12 +19,15 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
         internal readonly object Gate = new();
         internal Guid Profile;
         internal Guid Page;
+        internal Guid? ManualProfile;
+        internal bool? CabinMode;
         internal long Change;
         internal readonly System.Collections.Generic.HashSet<Guid> Active = [];
         internal View? Sent;
     }
     private sealed record Cell(Guid Id, int Slot, string Label, ButtonArt Art, TileReading? Reading = null,
         CabinWidget? Cabin = null, bool Authorized = false, bool Momentary = false);
+    private sealed record ProfileChoice(Guid Id, string Name);
     private sealed record View(string Revision, Guid Profile, Guid Page, string ProfileName, string PageName,
         int Rows, int Columns, int Gap, bool Rectangular, bool Automatic, int PageIndex, int PageCount, bool IsCabin, Cell[] Cells);
 
@@ -44,9 +47,41 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
             var (document, revision) = Store.Snapshot();
             var view = Build(device, state, document, revision);
             string clientRev = payload.GetProperty("revision").GetString()!;
+            var profile = document.Profiles.First(p => p.Id == view.Profile);
+            if (type == "board.select")
+            {
+                if (clientRev != view.Revision) return new { status = "denied" };
+                string value = payload.GetProperty("value").GetString()!;
+                string? kind = payload.GetProperty("kind").GetString();
+                if (kind == "profile")
+                {
+                    if (!Guid.TryParseExact(value, "D", out var selected) || !document.Profiles.Any(p => p.Id == selected))
+                        return new { status = "denied" };
+                    try { Store.SelectProfile(device, selected); }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+                    { return new { status = "failed" }; }
+                    state.ManualProfile = selected;
+                    if (state.Profile != selected)
+                    {
+                        state.Profile = selected;
+                        state.Page = Guid.Empty;
+                        state.CabinMode = null;
+                        state.Active.Clear();
+                    }
+                }
+                else
+                {
+                    if (kind != "mode" || value is not ("classic" or "cabin")) return new { status = "denied" };
+                    bool cabin = value == "cabin";
+                    if (!profile.Pages.Any(p => CanShow(p, cabin))) return new { status = "denied" };
+                    state.CabinMode = cabin;
+                }
+                state.Change++;
+                return new { status = "ok" };
+            }
             if (type == "board.navigate")
             {
-                var pages = document.Profiles.First(p => p.Id == view.Profile).Pages;
+                var pages = PagesFor(profile, state.CabinMode);
                 int next = view.PageIndex + (payload.GetProperty("direction").GetString() == "previous" ? -1 : 1);
                 if (clientRev != view.Revision || next < 0 || next >= pages.Length) return new { status = "denied" };
                 state.Page = pages[next].Id;
@@ -67,6 +102,9 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
                 {
                     status = "board", view.Revision, view.ProfileName, view.PageName, view.Rows, view.Columns, view.Gap, view.Rectangular,
                     view.Automatic, view.IsCabin, previousPage = view.PageIndex > 0, nextPage = view.PageIndex + 1 < view.PageCount,
+                    profileId = view.Profile, profiles = document.Profiles.Select(p => new ProfileChoice(p.Id, p.Name)),
+                    canShowClassic = profile.Pages.Any(p => CanShow(p, false)),
+                    canShowCabin = profile.Pages.Any(p => CanShow(p, true)),
                     reset = !delta,
                     cells = delta ? view.Cells.Where(c => !previous!.Cells.Contains(c)).ToArray() : view.Cells,
                     removed = delta ? previous!.Cells.Where(c => !view.Cells.Any(n => n.Id == c.Id)).Select(c => c.Id).ToArray() : []
@@ -74,8 +112,8 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
             }
 
             var target = payload.GetProperty("button").GetGuid();
-            var page = document.Profiles.First(p => p.Id == view.Profile).Pages.First(p => p.Id == view.Page);
-            var configured = page.Buttons.FirstOrDefault(b => b.Id == target);
+            var page = profile.Pages.First(p => p.Id == view.Page);
+            var configured = ButtonsFor(page, view.IsCabin).FirstOrDefault(b => b.Id == target);
             if (type == "board.key")
             {
                 var touch = payload.GetProperty("touch").GetGuid();
@@ -110,6 +148,8 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
                     document.Profiles.Any(p => p.Id == profile))
                 {
                     Store.SelectProfile(device, profile);
+                    state.ManualProfile = profile;
+                    state.CabinMode = null;
                     state.Profile = profile;
                     state.Page = Guid.Empty;
                     state.Active.Clear();
@@ -118,9 +158,9 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
                 {
                     var current = document.Profiles.FirstOrDefault(p => p.Id == state.Profile);
                     var currentPage = current?.Pages.FirstOrDefault(p => p.Id == state.Page);
-                    if (action.Target == "back" && currentPage?.Parent is Guid parent) state.Page = parent;
+                    if (action.Target == "back" && currentPage?.Parent is Guid parent) { state.Page = parent; state.CabinMode = null; }
                     else if (Guid.TryParse(action.Target, out var page) &&
-                        current?.Pages.Any(p => p.Id == page) == true) state.Page = page;
+                        current?.Pages.Any(p => p.Id == page) == true) { state.Page = page; state.CabinMode = null; }
                 }
                 state.Change++;
             }
@@ -155,6 +195,7 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
                 if (state.Profile != profile) state.Active.Clear();
                 state.Profile = profile;
                 state.Page = page;
+                state.CabinMode = null;
                 state.Change++;
             }
         }
@@ -165,29 +206,44 @@ internal sealed class BoardRuntime(BoardStore store, BoardAssets assets, Integra
         var active = document.Profiles.Any(p => p.ForegroundApp.Length != 0) ? WindowsActions.ForegroundApp() : "";
         var foreground = active.Length == 0 ? null : document.Profiles.FirstOrDefault(p =>
             p.ForegroundApp.Equals(active, StringComparison.OrdinalIgnoreCase));
-        var profile = foreground ?? document.Profiles.First(p => p.Id == document.ProfileFor(device));
+        var assignment = document.ProfileFor(device);
+        if (state.ManualProfile != assignment) state.ManualProfile = null;
+        var assigned = document.Profiles.First(p => p.Id == assignment);
+        var profile = state.ManualProfile.HasValue ? assigned : foreground ?? assigned;
         if (profile.Id != state.Profile)
         {
             state.Profile = profile.Id;
             state.Page = Guid.Empty;
+            state.CabinMode = null;
             state.Active.Clear();
             state.Change++;
         }
-        var page = profile.Pages.FirstOrDefault(p => p.Id == state.Page) ?? profile.Pages[0];
+        if (state.CabinMode is bool mode && !profile.Pages.Any(p => CanShow(p, mode))) state.CabinMode = null;
+        var pages = PagesFor(profile, state.CabinMode);
+        var page = pages.FirstOrDefault(p => p.Id == state.Page) ?? pages[0];
+        bool cabin = state.CabinMode ?? page.IsCabin;
         state.Page = page.Id;
         return new View($"{revision}:{state.Change}:{page.Id:N}", profile.Id, page.Id, profile.Name, page.Name,
-            profile.Automatic || page.IsCabin ? 6 : profile.Rows, profile.Automatic || page.IsCabin ? 8 : profile.Columns,
-            profile.Gap, profile.Rectangular || page.IsCabin,
-            profile.Automatic || page.IsCabin, Array.IndexOf(profile.Pages, page), profile.Pages.Length, page.IsCabin, page.Buttons.Select(b =>
+            profile.Automatic || cabin ? 6 : profile.Rows, profile.Automatic || cabin ? 8 : profile.Columns,
+            profile.Gap, profile.Rectangular || cabin,
+            profile.Automatic || cabin, Array.IndexOf(pages, page), pages.Length, cabin, ButtonsFor(page, cabin).Select(b =>
             {
                 var reading = integrations?.Read(b);
                 bool active = reading?.Active ?? (!HasStarAction(b) && state.Active.Contains(b.Id));
                 var commands = b.Tap.Where(a => !IntegrationSpec.IsDisplay(a.Kind)).ToArray();
                 return new Cell(b.Id, b.Slot, b.Label, b.Appearance(active), reading,
-                    page.IsCabin ? b.Cabin ?? new("command") : null,
-                    page.IsCabin && commands.Length != 0 && commands.All(b.Allows), b.MomentaryAction is not null);
+                    cabin ? b.Cabin ?? new("command") : null,
+                    cabin && commands.Length != 0 && commands.All(b.Allows), b.MomentaryAction is not null);
             }).ToArray());
     }
+
+    private static bool CanShow(DeckPage page, bool cabin) => page.IsCabin == cabin || page.AlternateButtons is not null;
+
+    private static DeckPage[] PagesFor(DeckProfile profile, bool? mode) =>
+        mode is bool cabin ? profile.Pages.Where(p => CanShow(p, cabin)).ToArray() : profile.Pages;
+
+    private static DeckButton[] ButtonsFor(DeckPage page, bool cabin) =>
+        page.IsCabin == cabin ? page.Buttons : page.AlternateButtons ?? [];
 
     private static bool HasStarAction(DeckButton button) =>
         button.Tap.Any(a => a.Kind == "sc_action") || button.Hold.Any(a => a.Kind == "sc_action");

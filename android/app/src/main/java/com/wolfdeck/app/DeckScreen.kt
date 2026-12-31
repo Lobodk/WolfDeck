@@ -81,7 +81,8 @@ internal fun Modifier.momentaryKey(tile: DeckTile, hold: (DeckTile, UUID, Boolea
 @Composable
 internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String) -> File?,
     press: (DeckTile, Boolean) -> Unit, navigate: (Boolean) -> Unit, settings: () -> Unit, devices: () -> Unit,
-    hold: (DeckTile, UUID, Boolean) -> Unit = { _, _, _ -> }) {
+    hold: (DeckTile, UUID, Boolean) -> Unit = { _, _, _ -> },
+    select: (String, String) -> Unit = { _, _ -> }) {
     val positions = remember(state.cells) { state.cells.values.associateBy { it.slot } }
     val playing = remember(positions) { positions.entries.sortedBy { it.key }.filter { (_, tile) ->
         tile.art.asset?.substringAfterLast('.') in setOf("gif", "mp4", "webm")
@@ -98,22 +99,29 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
         }
     }
     if (state.isCabin) {
-        CabinScreen(state, icons, fps, asset, press, navigate, settings, devices, status, hold)
+        CabinScreen(state, icons, fps, asset, press, navigate, settings, devices, status, hold, select)
         return
     }
     val occupied = remember(positions) { positions.toSortedMap().values.toList() }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF080F1A))) {
         val compact = maxWidth > maxHeight
+        val inlineSelectors = maxWidth >= 540.dp
         Column(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 3.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.foundation.Image(
                     painter = androidx.compose.ui.res.painterResource(R.drawable.wolfdeck_logo),
                     contentDescription = null, modifier = Modifier.size(24.dp))
-                Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text(state.profile, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleSmall)
-                    if (!compact) Text(state.page, maxLines = 1, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary)
+                Row(Modifier.weight(1f).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Text(state.profile, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleSmall)
+                        if (!compact) Text(state.page, maxLines = 1, style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary)
+                    }
+                    if (inlineSelectors && state.profiles.isNotEmpty()) {
+                        Spacer(Modifier.width(8.dp))
+                        DeckSelectors(state, select)
+                    }
                 }
                 if (compact && status == R.string.lan_connected) {
                     Text(state.page, Modifier.weight(.6f), maxLines = 1, style = MaterialTheme.typography.labelMedium,
@@ -132,6 +140,7 @@ internal fun DeckScreen(state: DeckState, status: Int, fps: Int, asset: (String)
                 IconButton(onClick = devices, modifier = Modifier.semantics { contentDescription = devicesText }) { Text("▣") }
                 IconButton(onClick = settings, modifier = Modifier.semantics { contentDescription = settingsText }) { Text("⚙") }
             }
+            if (!inlineSelectors) DeckSelectors(state, select)
             if (status != R.string.lan_connected)
                 Text(stringResource(status), Modifier.padding(bottom = 4.dp), maxLines = 1, style = MaterialTheme.typography.labelMedium)
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {

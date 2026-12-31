@@ -22,10 +22,14 @@ internal data class DeckTile(val id: UUID, val slot: Int, val label: String, val
     val reading: TileReading? = null, val cabin: CabinWidget? = null, val authorized: Boolean = false,
     val momentary: Boolean = false)
 
+internal data class DeckProfileChoice(val id: UUID, val name: String)
+
 internal data class DeckState(
     val revision: String, val profile: String, val page: String, val rows: Int, val columns: Int,
     val gap: Int, val cells: Map<UUID, DeckTile>, val rectangular: Boolean = false,
-    val automatic: Boolean = false, val previousPage: Boolean = false, val nextPage: Boolean = false, val isCabin: Boolean = false
+    val automatic: Boolean = false, val previousPage: Boolean = false, val nextPage: Boolean = false, val isCabin: Boolean = false,
+    val profileId: UUID? = null, val profiles: List<DeckProfileChoice> = emptyList(),
+    val canShowClassic: Boolean = false, val canShowCabin: Boolean = false
 ) {
     companion object {
         fun read(data: JSONObject, prior: DeckState?): DeckState {
@@ -68,10 +72,20 @@ internal data class DeckState(
                     value.optBoolean("authorized"), value.optBoolean("momentary"))
             }
             require(cells.size <= rows * columns && cells.values.map { it.slot }.distinct().size == cells.size)
+            val profiles = data.optJSONArray("profiles")?.let { choices ->
+                require(choices.length() in 1..16)
+                List(choices.length()) { index ->
+                    val choice = choices.getJSONObject(index)
+                    DeckProfileChoice(UUID.fromString(choice.getString("id")), choice.getString("name").take(60))
+                }
+            }.orEmpty()
+            val profileId = if (profiles.isEmpty()) null else UUID.fromString(data.getString("profileId"))
+            require(profiles.isEmpty() || profiles.any { it.id == profileId })
             return DeckState(data.getString("revision").also { require(it.length <= 64) },
                 data.getString("profileName").take(60), data.getString("pageName").take(60), rows, columns, gap, cells,
                 data.optBoolean("rectangular"), data.optBoolean("automatic"),
-                data.optBoolean("previousPage"), data.optBoolean("nextPage"), data.optBoolean("isCabin"))
+                data.optBoolean("previousPage"), data.optBoolean("nextPage"), data.optBoolean("isCabin"),
+                profileId, profiles, data.optBoolean("canShowClassic"), data.optBoolean("canShowCabin"))
         }
     }
 }

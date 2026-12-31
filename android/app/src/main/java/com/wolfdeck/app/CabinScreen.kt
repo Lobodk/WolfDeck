@@ -114,7 +114,7 @@ private fun Dial(label: String, tile: DeckTile, value: String, tint: Color, scal
 @Composable
 internal fun CabinScreen(state: DeckState, icons: Map<String, DeckIconShape>, fps: Int, asset: (String) -> File?,
     press: (DeckTile, Boolean) -> Unit, navigate: (Boolean) -> Unit, settings: () -> Unit, devices: () -> Unit,
-    status: Int, hold: (DeckTile, UUID, Boolean) -> Unit) {
+    status: Int, hold: (DeckTile, UUID, Boolean) -> Unit, select: (String, String) -> Unit) {
     val grouped = remember(state.cells) { state.cells.values.sortedBy { it.slot }.groupBy { it.cabin?.group ?: "command" } }
     val playing = remember(state.cells) { state.cells.values.filter {
         it.art.asset?.substringAfterLast('.') in listOf("mp4", "webm", "gif")
@@ -128,10 +128,13 @@ internal fun CabinScreen(state: DeckState, icons: Map<String, DeckIconShape>, fp
         val s = (if (split) min(maxWidth.value/1600, maxHeight.value/720) else maxWidth.value/720).coerceIn(.41f, 1.6f)
         val gap = 14*s
         val header = max(48f, 67*s)
+        val inlineSelectors = maxWidth >= 540.dp
+        val selectorsHeight = if (!inlineSelectors && state.profiles.isNotEmpty()) 48f else 0f
         val metrics = max(49f, 114*s)
         val command = max(48f, (if (split) 96 else 88)*s)
         val atc = max(48f, (if (split) 94 else 83)*s)
-        val total = maxHeight.value - header - metrics - 24*s - (if (split) command + gap*2 else command*2 + gap*4)
+        val total = maxHeight.value - header - selectorsHeight - metrics - 24*s -
+            (if (split) command + gap*2 else command*2 + gap*4)
         val panel = if (split) total else total * .49f
         val top = max(14f, 23*s) + 41*s
         val systems = (panel - top - atc) / (if (wide) 2 else 3) - 11*s
@@ -272,15 +275,22 @@ internal fun CabinScreen(state: DeckState, icons: Map<String, DeckIconShape>, fp
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = (24*s).dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = header.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    label(stringResource(R.string.cabin_title), 27, light, true)
-                    val vehicle = state.cells.values.firstNotNullOfOrNull { tile ->
-                        tile.reading?.takeIf { it.available && (it.vehicleName != null || it.vehicleManufacturer != null) }
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Text(stringResource(R.string.cabin_title), color = light, fontSize = max(10f, 27*s).sp,
+                            fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        val vehicle = state.cells.values.firstNotNullOfOrNull { tile ->
+                            tile.reading?.takeIf { it.available && (it.vehicleName != null || it.vehicleManufacturer != null) }
+                        }
+                        if (vehicle != null) {
+                            val identity = listOfNotNull(vehicle.vehicleName, vehicle.vehicleManufacturer).distinct().joinToString(" · ")
+                            Text(identity, color = secondary, fontSize = max(10f, 16*s).sp,
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
                     }
-                    if (vehicle != null) {
-                        val identity = listOfNotNull(vehicle.vehicleName, vehicle.vehicleManufacturer).distinct().joinToString(" · ")
-                        Text(identity, color = secondary, fontSize = max(10f, 16*s).sp,
-                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (inlineSelectors && state.profiles.isNotEmpty()) {
+                        Spacer(Modifier.width(8.dp))
+                        DeckSelectors(state, select)
                     }
                 }
                 if (state.previousPage || state.nextPage) {
@@ -301,6 +311,7 @@ internal fun CabinScreen(state: DeckState, icons: Map<String, DeckIconShape>, fp
                     Symbol(icons["cabin_settings"], Color(0xff9dbaca), 40*s)
                 }
             }
+            if (!inlineSelectors) DeckSelectors(state, select)
             rows("metric", if (screenWidth < 345.dp) 2 else 3, metrics, gap)
             val ship = grouped.keys.any { it == "system" || it == "atc" }
             val instruments = grouped.keys.any { it == "speed" || it == "instrument" }

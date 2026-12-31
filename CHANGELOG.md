@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## v0.12.5
+
+- Los menús Perfil y Modos de Android permiten elegir un perfil de Windows y alternar entre Stream Deck y Modo Cabina cuando el perfil ofrece ambos diseños.
+- Android now has Profile and Modes menus to select a Windows profile and switch between Stream Deck and Cockpit Mode when both layouts are available.
+
 ## v0.12.4b
 
 - La cabina muestra el modelo y el fabricante cuando la telemetría oficial los entrega. El velocímetro conserva su escala de 1.700 m/s.

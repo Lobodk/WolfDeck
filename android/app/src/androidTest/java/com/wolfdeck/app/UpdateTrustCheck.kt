@@ -3,6 +3,11 @@ package com.wolfdeck.app
 import android.app.Activity
 import android.app.Instrumentation
 import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.signers.Ed25519Signer
 import org.bouncycastle.crypto.util.SubjectPublicKeyInfoFactory
@@ -12,17 +17,22 @@ import java.util.Base64
 
 class UpdateTrustCheck : Instrumentation() {
     private var pairingFixture = false
+    private var cabinFixture = false
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         pairingFixture = arguments?.getString("pairingFixture") == "true"
+        cabinFixture = arguments?.getString("cabinFixture") == "true"
         start()
     }
 
     override fun onStart() {
         val report = Bundle()
         try {
-            if (pairingFixture) {
+            if (cabinFixture) {
+                showCabin()
+                report.putString("stream", "\nPASS: cockpit fixture\n")
+            } else if (pairingFixture) {
                 pairFixture()
                 report.putString("stream", "\nPASS: fixture QR, TLS, manual confirmation and Android Keystore\n")
             } else {
@@ -35,6 +45,42 @@ class UpdateTrustCheck : Instrumentation() {
             report.putString("stream", "\nFAIL: ${error.stackTraceToString()}")
             finish(Activity.RESULT_CANCELED, report)
         }
+    }
+
+    private fun showCabin() {
+        val source = java.io.File(targetContext.filesDir, "cockpit.json")
+        val state = DeckState.read(org.json.JSONObject(source.readText()), null)
+        check(state.isCabin && state.cells.size == 19 && state.cells.values.none { it.authorized })
+        val activity = startActivitySync(android.content.Intent(targetContext, MainActivity::class.java)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+        waitForIdleSync()
+        runOnMainSync {
+            activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(activity.window, false)
+            androidx.core.view.WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                .hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            activity.setContent {
+                androidx.compose.runtime.LaunchedEffect(LocalConfiguration.current) {
+                    androidx.core.view.WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                        .hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                }
+                val config = android.content.res.Configuration(LocalConfiguration.current)
+                config.setLocale(java.util.Locale.forLanguageTag("es-ES"))
+                CompositionLocalProvider(LocalContext provides activity.createConfigurationContext(config),
+                    LocalConfiguration provides config) {
+                    MaterialTheme(colorScheme = WolfDeckColors) {
+                        DeckScreen(state, R.string.lan_connected, 24, { null }, { _, _ -> error("Unauthorized") }, {}, {}, {})
+                    }
+                }
+            }
+        }
+        waitForIdleSync()
+        // The host changes the emulator dimensions while the same composition is mounted.
+        repeat(300) {
+            if (!source.exists()) return
+            Thread.sleep(500)
+        }
+        error("Cockpit fixture timed out")
     }
 
     private fun pairFixture() {

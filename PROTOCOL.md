@@ -51,6 +51,9 @@ Cuando `session.ready.payload.board` vale `true`, el cliente puede usar la boton
 | `board.get` | `operationId: null`, carga `{revision}`. Una cadena vacía solicita la vista inicial. `session.ack` devuelve `status: "unchanged"` o `status: "board"` con revisión, nombres de perfil y página, filas, columnas, separación, `reset`, `cells` y `removed`. Los cambios contienen las celdas que se deben actualizar y los UUID que se deben quitar. |
 | `board.press` | `operationId` UUID único, carga `{revision, button, gesture}` con UUID de botón y gesto `tap` o `hold`. La revisión debe coincidir con la vista vigente del dispositivo. El host devuelve `ok`, `denied`, `ignored` o `failed`, además de los estados existentes de deduplicación. |
 | `board.navigate` | `operationId` UUID único y carga `{revision, direction}` con `previous` o `next`. El host comprueba la revisión y los límites del perfil activo de ese dispositivo. Devuelve `ok` o `denied`. No ejecuta acciones de Windows. |
+| `board.select` | `operationId` UUID único y carga `{revision, kind, value}`. Para `profile`, `value` es un UUID de perfil. Para `mode`, es `classic` o `cabin`. El host valida la revisión y la disponibilidad, y devuelve `ok`, `denied` o `failed`. |
+
+La respuesta `board` anuncia los selectores con `profileId`, `profiles` (hasta 16 pares `{id, name}`), `canShowClassic` y `canShowCabin`. El perfil elegido queda asignado al dispositivo autenticado. El modo modifica su vista durante la ejecución del anfitrión, seleccionando la variante de la misma página cuando existe. Si la página no dispone de ese modo, se muestra la primera página compatible del perfil.
 
 El servidor resuelve las acciones desde la configuración local. La botonera transmite apariencia e identificadores de recursos y mantiene las acciones y sus rutas en Windows.
 

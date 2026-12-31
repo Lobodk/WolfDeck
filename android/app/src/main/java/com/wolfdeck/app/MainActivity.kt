@@ -155,7 +155,8 @@ class MainActivity : ComponentActivity() {
                                     press = { tile, long -> connection?.press(tile.id, long, deck.revision) },
                                     navigate = { previous -> connection?.navigate(previous, deck.revision) },
                                       settings = { showSettings.value = true }, devices = { showDevices.value = true },
-                                      hold = { tile, touch, down -> connection?.hold(tile.id, touch, down, deck.revision) })
+                                    hold = { tile, touch, down -> connection?.hold(tile.id, touch, down, deck.revision) },
+                                    select = { kind, value -> connection?.select(kind, value, deck.revision) })
                             }
                         }
                     }
@@ -365,7 +366,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val WolfDeckColors = darkColorScheme(
+internal val WolfDeckColors = darkColorScheme(
     primary = Color(0xFF62CBFF),
     onPrimary = Color(0xFF09212A),
     secondary = Color(0xFF22D3EE),
